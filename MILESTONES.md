@@ -1,8 +1,17 @@
-# Milestones — rover MVP
+# Milestones
 
-The MVP: anyone can open a link, **build** a wheeled rover from parts,
-**program** it, run it in an **environment**, and **share** a link that
-anyone can **remix**. Wheeled rovers first; arms and legs come later.
+Paya Sim (formerly PAI Sim) is named after *payasam*, the South Indian
+pudding made in batches at festivals and shared with everyone. That is the
+product: robots, programs, policies and results made once and shared with
+everyone, on any device.
+
+- **Phase 0 — rover MVP: done** (M0–M6, below). Build, program, run and share
+  a rover in the browser.
+- **Alpha — the product MVP: in progress.** Alpha invests in the two cores:
+  **UX/UI with accessibility**, and **Paya-share**. Form factors, benchmarks,
+  teaching and learning are features that ride on those cores; alpha ships
+  exactly one showcase feature (a humanoid on a shared pretrained policy) to
+  stress-test them.
 
 Rules for agents (see `CLAUDE.md`):
 
@@ -13,8 +22,270 @@ Rules for agents (see `CLAUDE.md`):
   what's done, and note what's left. The next run continues it.
 - Acceptance criteria are the contract. If one is wrong or impossible, say so
   in the PR instead of quietly changing it.
+- Items marked **(owner)** need the human owner (an account, a real device,
+  an upload). Prepare everything for them, list the exact steps in the PR,
+  and don't block on them: carry on with the rest.
 
 ---
+
+# Alpha — the product MVP
+
+## Alpha exit test
+
+Alpha is done when this works end to end, on the owner's iPhone, with no
+install and no account at any step:
+
+> Someone shares a robot running a trained policy. A person with no robotics
+> background opens the link on an iPhone. The weights download from Hugging
+> Face and their hash checks out. The policy runs on the phone, and its score
+> matches the claimed one exactly. The phone shows "verified on this device".
+> The person remixes it and shares their own link.
+
+## Alpha ground rules
+
+These apply to every alpha milestone, on top of `CLAUDE.md`.
+
+1. **UX and accessibility come before features.** A feature that makes the
+   first screen busier, adds jargon, or breaks keyboard, touch or screen-reader
+   use is not done, however well it works.
+   - Progressive disclosure: advanced controls (policy I/O, hashes, seeds,
+     engine versions) live behind a "Details" or "Advanced" control, never on
+     the first screen.
+   - Plain language: no robotics or ML jargon in default UI text. If a term is
+     unavoidable, explain it inline in one short sentence.
+   - Every PR with UI changes runs the automated accessibility check
+     (A1) on every screen it touches, and includes desktop and phone
+     screenshots.
+2. **Phone first.** Design and test at 390×844 touch before desktop. Touch
+   targets at least 44×44 CSS px.
+3. **Hosting is local for now.** The repo is private; the site runs on the
+   owner's laptop (`npm run dev -- --host` / `npm run preview -- --host`).
+   GitHub Pages is not the target. Share links must work from whatever origin
+   serves the page.
+4. **Tests never touch the network.** Anything fetched from Hugging Face is
+   served from local fixtures in tests (same paths, same bytes). Real
+   Hugging Face fetches are an **(owner)** check.
+5. **Determinism is a feature.** Anything a share link claims (a trajectory,
+   a score) must reproduce bit-for-bit on another device, or the UI must say
+   honestly that it couldn't be checked.
+
+## A1 — Paya identity + design system
+
+Goal: Paya Sim looks and feels like one warm, inviting product, not a lab tool.
+
+- [ ] Rename in the UI, page title, README and `CLAUDE.md` to "Paya Sim"
+      (keep code identifiers and the repo name as they are; that rename is a
+      separate **(owner)** decision). Update `CLAUDE.md`'s "Live site" line
+      to the local-hosting setup (ground rule 3).
+- [ ] Design tokens in one place (`src/ui/theme.ts` or CSS custom
+      properties): colours (light and dark), type scale, spacing, radii,
+      focus ring. Warm, festive palette inspired by the name; every text and
+      icon colour pair meets WCAG 2.2 AA contrast.
+- [ ] A small component set used everywhere: button, icon button, panel or
+      bottom sheet, dialog, toast, toggle, select. Existing panels (builder,
+      code, share, goal banner) move onto it.
+- [ ] Automated accessibility check in the e2e suite with `@axe-core/playwright`
+      (dev dependency only): zero serious or critical violations on every
+      screen, desktop and phone.
+- [ ] Respects `prefers-reduced-motion` and `prefers-color-scheme`.
+- **Acceptance:** the axe check runs on every screen in desktop and 390×844
+  viewports with zero serious or critical violations; a unit test checks every
+  token colour pair used for text against AA contrast; e2e screenshots of every
+  screen, light and dark, phone and desktop, checked by eye and attached to
+  the PR; the perf test still passes.
+
+## A2 — First-run experience
+
+Goal: a person with no robotics background, on a phone, makes a robot do
+something and feels good about it, without reading instructions.
+
+- [ ] A first screen that asks one simple question ("What do you want to
+      try?") with three or four big choices (e.g. drive a robot, build your
+      own, watch a robot walk, open something shared), not a full editor.
+- [ ] A guided first run: pick a ready-made robot → see it move → change one
+      thing → see the difference → "Share it". Skippable at every step, never
+      shown again once finished or skipped (remembered in `localStorage`,
+      wrapped in try/catch).
+- [ ] The full editor (builder, code, environments) stays one tap away for
+      people who want it.
+- [ ] Every default UI string reviewed for jargon (ground rule 1).
+- **Acceptance:** e2e on a 390×844 touch viewport completes the guided run
+  using only taps (no test hooks) and ends with a share link copied; the same
+  run passes with keyboard only on desktop; e2e checks the guide doesn't
+  reappear after finishing or skipping; axe check passes on every step;
+  screenshots of every step attached.
+
+## A3 — Paya-share v2: link format with results and policy slots
+
+Goal: one link format that carries everything alpha needs, so links made
+today keep opening forever.
+
+- [ ] `SHARE_VERSION` 2 in `src/share/`, with a migration: every v1 link
+      still opens exactly as before.
+- [ ] v2 state adds:
+  - an optional **policy** reference: `{ weights: { sha256, url, format },
+    robot: <spec hash>, io: { observation layout, normalization, action
+    scaling, control Hz }, license, deterministic: boolean }`;
+  - an optional **claimed result**: `{ score, traceHash, seeds, engine }`,
+    where `engine` identifies the MuJoCo build and the policy runner version.
+- [ ] Canonical hashing (`src/share/hash.ts`, pure): a stable SHA-256 of a
+      robot spec, a policy reference and a full sim state (canonical JSON:
+      sorted keys, fixed number formatting), so the same thing always gets
+      the same hash on every browser.
+- [ ] Opening a link with a claimed result can play its replay before
+      anything is verified (replay = rendering only).
+- [ ] The remix bar shows the lineage in plain words; details (hashes,
+      engine) sit behind "Details".
+- **Acceptance:** unit round-trip tests for v2, including every optional
+  field; unit tests that a fixed set of v1 links (checked in under
+  `tests/share/`) still decode to the same state; unit tests that hashes are
+  stable (golden hashes checked in) and change when any hashed field
+  changes; `decodeShare()` still never throws on malformed input (fuzz test
+  with random bytes); typical v2 links without a policy stay under 2,000
+  characters.
+
+## A4 — Deterministic policy runner
+
+Goal: a small policy produces bit-identical actions on every device, so a
+shared score can be checked exactly.
+
+- [ ] `src/policy/` (new module, pure, no DOM, no Three.js): load a small MLP
+      (dense layers + common activations such as ReLU, tanh, ELU) from
+      **safetensors** and from the **ONNX** MLP subset (Gemm / MatMul / Add +
+      those activations). Anything outside the subset is rejected with a
+      readable reason, never guessed.
+- [ ] Inference uses only IEEE-754 basic arithmetic in a fixed order. No
+      `Math.exp` / `Math.tanh` / other transcendental `Math.*` (their results
+      can differ between browsers): use our own fixed implementations.
+- [ ] Never load pickle formats (`.pt`, `.pkl`, `.pth`): reject them with a
+      plain-language message (loading a pickle can run code).
+- [ ] Size and shape limits (max file size, max parameters, max layers),
+      checked before parsing; parsing happens in a worker.
+- [ ] Observation builder per robot: turns sim state into the policy's input
+      vector according to the policy's `io` contract; action mapper turns
+      outputs into actuator commands. Stochastic policies run their mean
+      action.
+- [ ] Policies drive the robot through the same control tick as programs
+      (M4), so the sim loop and goals don't change.
+- **Acceptance:** unit tests: a checked-in fixture MLP (safetensors and
+  ONNX versions of the same weights) gives identical outputs from both
+  loaders; golden output vectors checked in; the custom activations match
+  reference values within documented error and are exactly reproducible;
+  a full rollout with a fixture policy gives a golden trace hash in Node;
+  **cross-engine e2e**: the same rollout in Playwright Chromium and WebKit
+  gives the same trace hash as Node (if WebKit can't be installed in the
+  agent's environment, say so in the PR and leave the WebKit run as an
+  **(owner)** check); a pickle file and an oversized file are both rejected
+  with a message, not a crash.
+
+## A5 — First policy: a rover that follows the line
+
+Goal: our own small, trusted policy to prove the pipeline before anything
+third-party.
+
+- [ ] A training script under `scripts/` that runs in Node on CPU with the
+      existing engine (e.g. evolution strategies over a small MLP; no Python,
+      no GPU) and trains the Sensor bot to follow the line track (M5).
+- [ ] Output: safetensors weights + the `io` contract + a claimed result
+      (score over a fixed set of seeds, trace hash), all produced by the
+      script.
+- [ ] Training is reproducible from a seed in the agent's environment;
+      training time and final score reported in the PR.
+- [ ] The weights are checked in as a test fixture (small) and prepared for
+      upload. **(owner)**: create the Hugging Face repo, upload the files,
+      and pin the commit; the PR lists the exact commands.
+- **Acceptance:** unit test: the checked-in policy finishes a lap on the
+  line track for every evaluation seed, with zero instability; its trace hash
+  matches the claimed result; the script's `--check` mode re-evaluates the
+  checked-in weights and reproduces the claimed score exactly.
+
+## A6 — Policy sharing + verify on this device
+
+Goal: the exit test, end to end, on the rover policy.
+
+- [ ] Attach a policy to a robot: by Hugging Face URL (pinned revision), or by
+      any HTTPS URL. A local file can be used to try a policy, with a plain
+      message that sharing needs a URL.
+- [ ] On open: fetch the weights, check the SHA-256 before parsing. A
+      mismatch refuses to run, with a plain-language message ("This robot's
+      brain file has changed since it was shared, so we won't run it").
+- [ ] "Check it on this device" runs the claimed seeds locally (in a worker,
+      with progress, cancellable) and compares trace hashes. Three honest
+      outcomes, in plain words: **verified on this device**, **couldn't
+      verify on this device** (different result, or the policy isn't on the
+      deterministic runner), or **didn't finish** (cancelled or too slow).
+      Never a false "verified".
+- [ ] Remix keeps the policy reference; changing the robot body marks the
+      policy as "made for a different body" instead of silently running it.
+- [ ] Custom user policies follow the same rules: same hash check, same
+      limits, same three outcomes.
+- [ ] Policy details (hash, I/O contract, license, source link) behind
+      "Details"; the license is always one tap away.
+- **Acceptance:** e2e at 390×844 touch, network fully mocked (ground
+  rule 4): open a shared link with the A5 policy served from a local fixture
+  at a Hugging Face-style path → replay plays → "Check it on this device" →
+  "verified on this device" → remix → share → the new link opens in a fresh
+  page with the policy intact. Separate e2e cases: tampered weights are
+  refused; a claimed result that doesn't match shows "couldn't verify"; a
+  pickle URL is refused; the axe check passes on every state of the flow.
+  **(owner)**: the same flow on the owner's iPhone against the real Hugging
+  Face URL, with the site served from the laptop over Wi-Fi; the PR gives
+  step-by-step instructions.
+
+## A7 — Showcase: a plain humanoid on an open pretrained policy
+
+Goal: the "wow" moment, shared through everything above.
+
+- [ ] Pick an open-source humanoid model and an open-source pretrained walking
+      policy whose licenses allow use and redistribution; record both
+      licenses in the PR and in the policy's share details. Don't copy General
+      Robotics' work.
+- [ ] Plain vanilla: the humanoid stands and walks under the policy, with
+      simple steering if the policy supports it. No goals, no pick-and-place.
+- [ ] The humanoid and its policy are shared through A6. If the policy is
+      outside the deterministic subset (A4), it runs on a non-deterministic
+      runtime and the UI says "can't be verified" honestly; that is
+      acceptable for the showcase.
+- [ ] Performance: measured and reported in the PR (real-time factor on
+      software-rendered Chrome, and on the owner's iPhone as an **(owner)**
+      check). No target is set yet; the owner sets one after seeing the
+      numbers.
+- **Acceptance:** unit test: the humanoid stays upright for 20 s under the
+  policy with zero instability; e2e opens the humanoid share link on a
+  390×844 viewport and it walks (base moves ≥ 0.5 m) with no console errors;
+  the axe check passes; screenshots attached; licenses listed.
+
+## A8 — Offerings: a small curated gallery
+
+Goal: someone who opens Paya Sim with no link still finds something
+delightful to open, share and remix.
+
+- [ ] An "Offerings" page listing curated share links (the rover policy, the
+      humanoid, a few fun robots and environments), stored as a static JSON
+      file in the repo; no backend.
+- [ ] Each entry: title, one plain sentence, a preview image, and badges
+      (e.g. "verified policy", "remix me").
+- [ ] Reachable from the first screen (A2).
+- **Acceptance:** unit test: every entry's link decodes with `decodeShare()`
+  and every policy entry's hash matches its fixture; e2e opens the gallery
+  on phone and desktop and opens every entry with no console errors; axe
+  check passes; screenshots attached.
+
+---
+
+When A8 is merged and the **(owner)** exit test passes on the iPhone, alpha
+is done. Not scheduled for alpha: more devices (Android, desktop Safari),
+other hosting platforms besides Hugging Face, batches (collections of links),
+benchmarks and leaderboards, volunteer verification, consented data
+contribution, real-robot pairs and the sim-to-real gap graph.
+
+---
+
+# Phase 0 — rover MVP ✅
+
+The MVP: anyone can open a link, **build** a wheeled rover from parts,
+**program** it, run it in an **environment**, and **share** a link that
+anyone can **remix**. Done; kept here for reference.
 
 ## M0 — Harness + skeleton ✅
 
@@ -88,133 +359,9 @@ Goal: a link is the whole sim.
 
 ---
 
-When M6 is merged, the MVP is done (2026-11-11).
-
----
-
-# Alpha
-
-The alpha widens who can use PAI Sim and what they can build: beginners get
-a guided start, every run can be a verified benchmark, teachers can run a
-class, three new form factors join the rover (mobile manipulator, quadruped,
-humanoid), people can train a controller in the browser, and rover programs
-can drive a cheap real robot.
-
-Alpha-wide rules (in addition to `CLAUDE.md`):
-
-- **Every form factor is shareable.** A share link restores any robot (rover,
-  mobile manipulator, quadruped, humanoid), its environment and its program,
-  and replays the same trajectory. No milestone that adds a form factor is
-  done without a share round-trip e2e for it.
-- **Still no backend.** Policies, models and meshes are static files served
-  from our own site (no CDN), lazy-loaded only when that robot is opened.
-- **Third-party models and policies** need a permissive licence (Apache-2.0,
-  BSD, MIT), checked for both code *and* weights, recorded in
-  `THIRD_PARTY.md` with the exact source URL and commit. Nothing from General
-  Robotics' locomanipulation work (no code, models, weights or UI).
-- **Pretrained walking policies are plugged in, not trained here.** Inference
-  is a small pure-TypeScript MLP (no ONNX runtime unless a PR justifies it),
-  deterministic, unit-tested in Node against reference outputs exported from
-  the original framework. Research notes: `docs/research/locomotion-policies.md`.
-- **Performance test per form factor**: ≥ 80% real time in
-  software-rendered Chrome, like the rover. Use simplified visual meshes and
-  primitive collision geoms where needed.
-- Old share links (v1, rover) keep opening forever.
-
-## M7 — First five minutes (UX for non-robotics users)
-
-Goal: someone who has never touched a robot has one moving in under two
-minutes, on a phone or a cheap laptop, even offline.
-
-- [ ] Guided first run (skippable, re-openable from a "?" button): make it move → make it turn → avoid the wall, each step checked by the sim, in plain language with no jargon
-- [ ] Plain-language glossary tooltips on robotics terms in the builder and code panel (actuator, sensor, rad/s…)
-- [ ] Installable and works offline (PWA: service worker caches the app shell, MuJoCo WASM and bundled scenes; Pyodide and large assets are cached once used)
-- [ ] Accessibility pass: the sim canvas has a live text description (robot position, heading, goal status) for screen readers; visible focus everywhere; respects `prefers-reduced-motion`; text resizes to 200% without loss; contrast meets WCAG AA
-- **Acceptance:** e2e completes the guided run with keyboard only and with touch on a phone viewport; e2e loads the app, goes offline (`context.setOffline`) and reloads successfully; an automated accessibility check (axe-core, dev dependency only) reports no serious violations; perf test still passes.
-
-## M8 — Platform for more bodies (models, assets, share v2)
-
-Goal: the foundation every new form factor needs, before any of them lands.
-
-- [ ] Multi-file MJCF: load a model plus its mesh/texture files into MuJoCo's virtual filesystem (bundled asset packs and user uploads of a folder or `.zip`)
-- [ ] Asset packs are static files under our site, lazy-loaded per robot, with a loading indicator and a friendly error offline-before-cached
-- [ ] Share format v2: `{ v: 2, kind: "rover" | "manipulator" | "quadruped" | "humanoid", … }` with a per-kind spec; models and policies referenced by id + version, never inlined; v1 links migrate transparently
-- [ ] Robot-kind registry in `src/robot/`: each kind declares its spec, compiler or bundled model, controls, and code API; the UI reads it instead of assuming a rover
-- **Acceptance:** unit tests: v1 → v2 migration (every v1 test link still opens identically), v2 round-trip per kind, VFS loading of a multi-file model in Node; e2e: upload a zipped multi-file model; existing rover e2e and perf tests unchanged.
-
-## M9 — Mobile manipulator
-
-Goal: a rover with an arm that a beginner can program to pick something up.
-
-- [ ] Builder parts: 3–4-joint arm (2 sizes) and a parallel gripper, mountable on rover chassis; compiled by our own compiler (no third-party model)
-- [ ] Code API: `arm.reach(x, y, z)` (built-in IK, reports unreachable targets in plain words), `arm.home()`, `gripper.open()` / `gripper.close()`, `gripper.holding()`; same in Python and Blocks
-- [ ] Manual control panel (sliders / on-screen buttons) for the arm on touch and keyboard
-- [ ] "Fetch" environment: carry a block from A to B; goal + timer like M5
-- **Acceptance:** unit tests for IK (reachable / unreachable), grasp-and-hold stability (block held 10 s while driving, instability count 0); reference controller completes Fetch in Node; e2e: build it, run the example, success banner; share round-trip e2e with identical trajectory; perf test.
-
-## M10 — Quadruped (walking policy)
-
-Goal: a dog-like robot anyone can drive like the rover.
-
-- [ ] Go1 from MuJoCo Playground's sim2sim example (Apache-2.0 policy; Menagerie `unitree_go1` model, BSD-3), with the policy's exact timestep, actuators and sensor names
-- [ ] Policy runtime (`src/control/policy.ts`, pure): loads exported weights + observation normalisation, runs the MLP at 50 Hz, deterministic
-- [ ] Drive with the existing keyboard/pad (forward, sideways, turn); code API `robot.walk(vx, vy, turn)` and `robot.stop()` (stands still)
-- [ ] Push it (drag) and it recovers or falls believably; Reset stands it back up
-- **Acceptance:** unit test: TS policy output matches reference outputs exported from the original ONNX within 1e-5; Node test: stands 10 s at zero command without falling, walks ≥ 1 m forward in 5 s, turns on command, instability count 0; e2e: drive it with keys; share round-trip e2e; perf test.
-
-## M11 — Humanoid (stand and walk, plain vanilla)
-
-Goal: a humanoid that stands and walks on command. No manipulation, no
-goals: that comes after the alpha.
-
-- [ ] Booster T1 from `booster_gym` (Apache-2.0; 12-leg-joint MLP with an explicit standing mode); fall back to Playground's Berkeley Humanoid if T1 doesn't hold up in plain MuJoCo — say which in the PR
-- [ ] Arms, waist and head hold their default pose; the policy drives the legs
-- [ ] Same controls as the quadruped: keyboard/pad, `robot.walk(vx, vy, turn)`, `robot.stop()`; push to test balance; Reset
-- [ ] Simplified visual meshes so download and rendering stay light on phones
-- **Acceptance:** same as M10 (policy parity, stand 10 s, walk ≥ 1 m, turn, instability 0, keyboard e2e, share round-trip, perf test), plus a screenshot of it standing and mid-stride checked by eye.
-
-## M12 — Online benchmarks
-
-Goal: verified scores without a server, for every form factor.
-
-- [ ] Benchmarks as data (`src/envs/benchmarks/`): environment + robot kind + scoring rule + version
-- [ ] "Submit" produces a share link with the claimed score; a headless verifier (`npm run verify <link>`) replays it in Node and recomputes the score
-- [ ] Leaderboard page built from a JSON file in the repo; submissions arrive as GitHub issues/PRs and a CI job verifies them (workflow change described in the PR, not pushed by agents)
-- **Acceptance:** verifier unit tests (honest link passes; tampered score, spec or code fails); e2e: run a benchmark, submit, open the leaderboard; one benchmark per form factor.
-
-## M13 — Teaching
-
-Goal: a teacher can run a class with only links.
-
-- [ ] Lesson format: environment + starting robot + goal + step hints + optional locked parts; a lesson editor that outputs a link
-- [ ] Student view: hints, progress, "hand in" produces a result link (verified score from M12)
-- [ ] Teacher view: paste or upload a list of result links → a class table (verified scores, time, code) exportable as CSV; nothing leaves the browser
-- [ ] 5 starter lessons, from "first drive" to "walk the humanoid through a corridor"
-- **Acceptance:** unit tests for the lesson format and grading; e2e: create a lesson, complete it as a student, load the result in the teacher view.
-
-## M14 — Learning in the browser
-
-Goal: anyone can train a controller and watch it improve.
-
-- [ ] Train a small policy (evolution strategies over parallel deterministic rollouts in Web Workers) against a benchmark's score, starting with the rover; progress chart; pause/resume
-- [ ] Watch any generation; use the trained policy as the robot's controller
-- [ ] Trained policies export/import as a small file (too big for a URL); share links reference them
-- **Acceptance:** Node test: training on the line track improves the score within a fixed budget, deterministically with a seed; e2e: start training, see progress, run the result; perf: training never freezes the page.
-
-## M15 — Sim-to-real (bring your own robot)
-
-Goal: the same program drives a cheap real rover.
-
-- [ ] One reference kit (≈ $30–60, e.g. micro:bit or ESP32 rover) with a matching "real kit" part preset
-- [ ] WebSerial / WebBluetooth bridge: run the program in the browser, send wheel commands to the robot, read its sensors back; firmware + flashing guide in `docs/`
-- [ ] "Calibrate my robot": guided drive tests that fit motor speed and friction so the sim matches the real kit
-- [ ] Clear fallback where WebSerial/WebBluetooth isn't supported (Firefox, iOS)
-- **Acceptance:** unit tests for the wire protocol and calibration fit; e2e against a simulated serial device; a hardware test log from the owner in the PR (agents can't run hardware).
-
-Scaling note: in the alpha, real robots are bring-your-own (zero cost per
-user). Shared remote robots (queue, camera, real arena) would need a backend
-and are an owner decision for after the alpha. Quadrupeds and humanoids stay
-sim-only.
+When M6 was merged, the MVP was done (Nov 2026). Original next ideas: weekly
+challenges and leaderboards, arms, legged robots, Python, WebSerial bridge to
+real hardware.
 
 ## Progress notes
 
