@@ -88,9 +88,133 @@ Goal: a link is the whole sim.
 
 ---
 
-When M6 is merged, the MVP is done. Next ideas (not scheduled): weekly
-challenges and leaderboards, arms, legged robots, Python, WebSerial bridge to
-real hardware.
+When M6 is merged, the MVP is done (2026-11-11).
+
+---
+
+# Alpha
+
+The alpha widens who can use PAI Sim and what they can build: beginners get
+a guided start, every run can be a verified benchmark, teachers can run a
+class, three new form factors join the rover (mobile manipulator, quadruped,
+humanoid), people can train a controller in the browser, and rover programs
+can drive a cheap real robot.
+
+Alpha-wide rules (in addition to `CLAUDE.md`):
+
+- **Every form factor is shareable.** A share link restores any robot (rover,
+  mobile manipulator, quadruped, humanoid), its environment and its program,
+  and replays the same trajectory. No milestone that adds a form factor is
+  done without a share round-trip e2e for it.
+- **Still no backend.** Policies, models and meshes are static files served
+  from our own site (no CDN), lazy-loaded only when that robot is opened.
+- **Third-party models and policies** need a permissive licence (Apache-2.0,
+  BSD, MIT), checked for both code *and* weights, recorded in
+  `THIRD_PARTY.md` with the exact source URL and commit. Nothing from General
+  Robotics' locomanipulation work (no code, models, weights or UI).
+- **Pretrained walking policies are plugged in, not trained here.** Inference
+  is a small pure-TypeScript MLP (no ONNX runtime unless a PR justifies it),
+  deterministic, unit-tested in Node against reference outputs exported from
+  the original framework. Research notes: `docs/research/locomotion-policies.md`.
+- **Performance test per form factor**: ≥ 80% real time in
+  software-rendered Chrome, like the rover. Use simplified visual meshes and
+  primitive collision geoms where needed.
+- Old share links (v1, rover) keep opening forever.
+
+## M7 — First five minutes (UX for non-robotics users)
+
+Goal: someone who has never touched a robot has one moving in under two
+minutes, on a phone or a cheap laptop, even offline.
+
+- [ ] Guided first run (skippable, re-openable from a "?" button): make it move → make it turn → avoid the wall, each step checked by the sim, in plain language with no jargon
+- [ ] Plain-language glossary tooltips on robotics terms in the builder and code panel (actuator, sensor, rad/s…)
+- [ ] Installable and works offline (PWA: service worker caches the app shell, MuJoCo WASM and bundled scenes; Pyodide and large assets are cached once used)
+- [ ] Accessibility pass: the sim canvas has a live text description (robot position, heading, goal status) for screen readers; visible focus everywhere; respects `prefers-reduced-motion`; text resizes to 200% without loss; contrast meets WCAG AA
+- **Acceptance:** e2e completes the guided run with keyboard only and with touch on a phone viewport; e2e loads the app, goes offline (`context.setOffline`) and reloads successfully; an automated accessibility check (axe-core, dev dependency only) reports no serious violations; perf test still passes.
+
+## M8 — Platform for more bodies (models, assets, share v2)
+
+Goal: the foundation every new form factor needs, before any of them lands.
+
+- [ ] Multi-file MJCF: load a model plus its mesh/texture files into MuJoCo's virtual filesystem (bundled asset packs and user uploads of a folder or `.zip`)
+- [ ] Asset packs are static files under our site, lazy-loaded per robot, with a loading indicator and a friendly error offline-before-cached
+- [ ] Share format v2: `{ v: 2, kind: "rover" | "manipulator" | "quadruped" | "humanoid", … }` with a per-kind spec; models and policies referenced by id + version, never inlined; v1 links migrate transparently
+- [ ] Robot-kind registry in `src/robot/`: each kind declares its spec, compiler or bundled model, controls, and code API; the UI reads it instead of assuming a rover
+- **Acceptance:** unit tests: v1 → v2 migration (every v1 test link still opens identically), v2 round-trip per kind, VFS loading of a multi-file model in Node; e2e: upload a zipped multi-file model; existing rover e2e and perf tests unchanged.
+
+## M9 — Mobile manipulator
+
+Goal: a rover with an arm that a beginner can program to pick something up.
+
+- [ ] Builder parts: 3–4-joint arm (2 sizes) and a parallel gripper, mountable on rover chassis; compiled by our own compiler (no third-party model)
+- [ ] Code API: `arm.reach(x, y, z)` (built-in IK, reports unreachable targets in plain words), `arm.home()`, `gripper.open()` / `gripper.close()`, `gripper.holding()`; same in Python and Blocks
+- [ ] Manual control panel (sliders / on-screen buttons) for the arm on touch and keyboard
+- [ ] "Fetch" environment: carry a block from A to B; goal + timer like M5
+- **Acceptance:** unit tests for IK (reachable / unreachable), grasp-and-hold stability (block held 10 s while driving, instability count 0); reference controller completes Fetch in Node; e2e: build it, run the example, success banner; share round-trip e2e with identical trajectory; perf test.
+
+## M10 — Quadruped (walking policy)
+
+Goal: a dog-like robot anyone can drive like the rover.
+
+- [ ] Go1 from MuJoCo Playground's sim2sim example (Apache-2.0 policy; Menagerie `unitree_go1` model, BSD-3), with the policy's exact timestep, actuators and sensor names
+- [ ] Policy runtime (`src/control/policy.ts`, pure): loads exported weights + observation normalisation, runs the MLP at 50 Hz, deterministic
+- [ ] Drive with the existing keyboard/pad (forward, sideways, turn); code API `robot.walk(vx, vy, turn)` and `robot.stop()` (stands still)
+- [ ] Push it (drag) and it recovers or falls believably; Reset stands it back up
+- **Acceptance:** unit test: TS policy output matches reference outputs exported from the original ONNX within 1e-5; Node test: stands 10 s at zero command without falling, walks ≥ 1 m forward in 5 s, turns on command, instability count 0; e2e: drive it with keys; share round-trip e2e; perf test.
+
+## M11 — Humanoid (stand and walk, plain vanilla)
+
+Goal: a humanoid that stands and walks on command. No manipulation, no
+goals: that comes after the alpha.
+
+- [ ] Booster T1 from `booster_gym` (Apache-2.0; 12-leg-joint MLP with an explicit standing mode); fall back to Playground's Berkeley Humanoid if T1 doesn't hold up in plain MuJoCo — say which in the PR
+- [ ] Arms, waist and head hold their default pose; the policy drives the legs
+- [ ] Same controls as the quadruped: keyboard/pad, `robot.walk(vx, vy, turn)`, `robot.stop()`; push to test balance; Reset
+- [ ] Simplified visual meshes so download and rendering stay light on phones
+- **Acceptance:** same as M10 (policy parity, stand 10 s, walk ≥ 1 m, turn, instability 0, keyboard e2e, share round-trip, perf test), plus a screenshot of it standing and mid-stride checked by eye.
+
+## M12 — Online benchmarks
+
+Goal: verified scores without a server, for every form factor.
+
+- [ ] Benchmarks as data (`src/envs/benchmarks/`): environment + robot kind + scoring rule + version
+- [ ] "Submit" produces a share link with the claimed score; a headless verifier (`npm run verify <link>`) replays it in Node and recomputes the score
+- [ ] Leaderboard page built from a JSON file in the repo; submissions arrive as GitHub issues/PRs and a CI job verifies them (workflow change described in the PR, not pushed by agents)
+- **Acceptance:** verifier unit tests (honest link passes; tampered score, spec or code fails); e2e: run a benchmark, submit, open the leaderboard; one benchmark per form factor.
+
+## M13 — Teaching
+
+Goal: a teacher can run a class with only links.
+
+- [ ] Lesson format: environment + starting robot + goal + step hints + optional locked parts; a lesson editor that outputs a link
+- [ ] Student view: hints, progress, "hand in" produces a result link (verified score from M12)
+- [ ] Teacher view: paste or upload a list of result links → a class table (verified scores, time, code) exportable as CSV; nothing leaves the browser
+- [ ] 5 starter lessons, from "first drive" to "walk the humanoid through a corridor"
+- **Acceptance:** unit tests for the lesson format and grading; e2e: create a lesson, complete it as a student, load the result in the teacher view.
+
+## M14 — Learning in the browser
+
+Goal: anyone can train a controller and watch it improve.
+
+- [ ] Train a small policy (evolution strategies over parallel deterministic rollouts in Web Workers) against a benchmark's score, starting with the rover; progress chart; pause/resume
+- [ ] Watch any generation; use the trained policy as the robot's controller
+- [ ] Trained policies export/import as a small file (too big for a URL); share links reference them
+- **Acceptance:** Node test: training on the line track improves the score within a fixed budget, deterministically with a seed; e2e: start training, see progress, run the result; perf: training never freezes the page.
+
+## M15 — Sim-to-real (bring your own robot)
+
+Goal: the same program drives a cheap real rover.
+
+- [ ] One reference kit (≈ $30–60, e.g. micro:bit or ESP32 rover) with a matching "real kit" part preset
+- [ ] WebSerial / WebBluetooth bridge: run the program in the browser, send wheel commands to the robot, read its sensors back; firmware + flashing guide in `docs/`
+- [ ] "Calibrate my robot": guided drive tests that fit motor speed and friction so the sim matches the real kit
+- [ ] Clear fallback where WebSerial/WebBluetooth isn't supported (Firefox, iOS)
+- **Acceptance:** unit tests for the wire protocol and calibration fit; e2e against a simulated serial device; a hardware test log from the owner in the PR (agents can't run hardware).
+
+Scaling note: in the alpha, real robots are bring-your-own (zero cost per
+user). Shared remote robots (queue, camera, real arena) would need a backend
+and are an owner decision for after the alpha. Quadrupeds and humanoids stay
+sim-only.
 
 ## Progress notes
 
