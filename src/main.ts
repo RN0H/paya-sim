@@ -71,6 +71,8 @@ export interface TestHooks {
   programTrace(): number[][];
   /** The 3D sky colour as "#rrggbb" (follows light/dark mode). */
   sceneColor(): string;
+  /** The stock floor's colour as "#rrggbb", or "" when the scene has none. */
+  floorColor(): string;
   /** Whether the camera glides after a drag (off with reduced motion). */
   cameraDamping(): boolean;
 }
@@ -111,6 +113,7 @@ async function main(): Promise<void> {
     program: () => ({ state: "none", error: null, wheels: { left: 0, right: 0 }, time: 0, language: null, loaded: false }),
     programTrace: () => [],
     sceneColor: () => "",
+    floorColor: () => "",
     cameraDamping: () => true,
   });
 
@@ -191,10 +194,12 @@ async function main(): Promise<void> {
     const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
     const applyTheme = () => {
       view.setBackground(cssToken("--color-scene"));
+      view.setFloorColor(cssToken("--color-floor"));
       view.setReducedMotion(motionQuery.matches);
     };
     applyTheme();
     hooks.sceneColor = () => view.backgroundHex();
+    hooks.floorColor = () => view.floorHex();
     hooks.cameraDamping = () => view.controls.enableDamping;
     // addEventListener on MediaQueryList needs Safari 14+; older ones keep the first theme.
     darkQuery.addEventListener?.("change", applyTheme);

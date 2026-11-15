@@ -11,6 +11,9 @@ import { meshGeometry } from "./meshGeometry";
 const INFINITE_PLANE_HALF_SIZE = 25;
 const GRID_CELL_METERS = 0.5;
 const HIDDEN_GROUP_START = 3;
+/** The floor colour our own scenes use (rgba="0.9 0.92 0.94 1"); only it follows the theme. */
+const STOCK_FLOOR = [0.9, 0.92, 0.94];
+const isStockFloor = (g: GeomInfo) => g.type === GeomType.PLANE && STOCK_FLOOR.every((v, i) => Math.abs(g.rgba[i]! - v) < 1e-3);
 
 /** A tileable grid texture: one cell per tile, with a thin line on two edges. */
 function makeGridTexture(): THREE.Texture {
@@ -74,6 +77,9 @@ export class SceneRenderer {
   private meshes: Array<{ index: number; mesh: THREE.Mesh }> = [];
   private readonly tmpMat = new THREE.Matrix4();
   private lowQuality = false;
+  /** Theme colour for stock floors (null: the model's own colour). */
+  private floorTint: THREE.Color | null = null;
+  private floors: THREE.MeshStandardMaterial[] = [];
 
   constructor(private readonly container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -128,6 +134,23 @@ export class SceneRenderer {
     return bg instanceof THREE.Color ? `#${bg.getHexString()}` : "";
   }
 
+  /** Colour for the stock grey floor (models' own floor colours are kept). */
+  setFloorColor(color: string): void {
+    const c = new THREE.Color();
+    try {
+      c.setStyle(color);
+    } catch {
+      return;
+    }
+    this.floorTint = c;
+    for (const mat of this.floors) mat.color.copy(c);
+  }
+
+  floorHex(): string {
+    const mat = this.floors[0];
+    return mat ? `#${mat.color.getHexString()}` : "";
+  }
+
   /** With reduced motion the camera stops when the finger does (no gliding). */
   setReducedMotion(reduce: boolean): void {
     this.controls.enableDamping = !reduce;
@@ -143,6 +166,7 @@ export class SceneRenderer {
       mat.dispose();
     }
     this.meshes = [];
+    this.floors = [];
     sim.geoms().forEach((g, index) => {
       // Skip invisible geoms and groups 3+ (hidden by default in MuJoCo's own
       // viewer; real-world models keep their collision geoms there).
@@ -164,6 +188,10 @@ export class SceneRenderer {
         const { width, height } = geometry.parameters;
         tex.repeat.set(width / GRID_CELL_METERS, height / GRID_CELL_METERS);
         material.map = tex;
+      }
+      if (isStockFloor(g)) {
+        this.floors.push(material);
+        if (this.floorTint) material.color.copy(this.floorTint);
       }
       const mesh = new THREE.Mesh(geometry, material);
       mesh.matrixAutoUpdate = false;

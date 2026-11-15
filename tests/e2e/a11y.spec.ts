@@ -40,6 +40,9 @@ async function audit(page: Page, name: string): Promise<void> {
     .filter((v) => v.impact === "serious" || v.impact === "critical")
     .map((v) => `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes.map((n) => n.target.join(" ")).join("\n    ")}`);
   expect(bad, `${name}: serious or critical accessibility violations`).toEqual([]);
+  // "Incomplete" = axe couldn't decide (e.g. text over the 3D canvas): listed in the report for a human to check.
+  const unsure = results.incomplete.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ×${v.nodes.length}`);
+  if (unsure.length) test.info().annotations.push({ type: "axe incomplete", description: `${name}: ${unsure.join(", ")}` });
 }
 
 const panel = (page: Page, name: string) => page.getByRole("complementary", { name });
@@ -139,16 +142,32 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("every visible control is at least 44×44 px", async ({ page }) => {
+    const tooSmall = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("button, select, .file-button, input:not([type=radio]):not([type=checkbox]), .b-choice")]
+          .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden" && !e.closest(".visually-hidden, .blocklyToolboxDiv"))
+          .map((e) => ({ what: e.id || e.getAttribute("aria-label") || e.textContent?.trim().slice(0, 30), box: e.getBoundingClientRect() }))
+          .filter(({ box }) => box.width < 44 - 0.5 || box.height < 44 - 0.5)
+          .map(({ what, box }) => `${what}: ${Math.round(box.width)}×${Math.round(box.height)}`),
+      );
     await open(page, "./?env=line");
     await header(page).getByRole("button", { name: "Build", exact: true }).click();
-    const small = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>("button, select, .file-button, input:not([type=radio]):not([type=checkbox]), .b-choice")]
-        .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden" && !e.closest(".visually-hidden"))
-        .map((e) => ({ what: e.id || e.getAttribute("aria-label") || e.textContent?.trim().slice(0, 30), box: e.getBoundingClientRect() }))
-        .filter(({ box }) => box.width < 44 - 0.5 || box.height < 44 - 0.5)
-        .map(({ what, box }) => `${what}: ${Math.round(box.width)}×${Math.round(box.height)}`),
-    );
-    expect(small).toEqual([]);
+    expect(await tooSmall(), "builder").toEqual([]);
+    await page.getByRole("button", { name: "Close the builder" }).click();
+    await header(page).getByRole("button", { name: "Code", exact: true }).click();
+    await panel(page, "Program your robot").getByRole("button", { name: "Code", exact: true }).click();
+    expect(await tooSmall(), "code panel").toEqual([]);
+    await page.getByRole("button", { name: "Close the code panel" }).click();
+    await header(page).getByRole("button", { name: "Share", exact: true }).click();
+    const share = page.getByRole("dialog", { name: "Share this sim" });
+    await expect(share.getByRole("textbox", { name: "Link" })).toHaveValue(/#s=/);
+    const link = await share.getByRole("textbox", { name: "Link" }).inputValue();
+    expect(await tooSmall(), "share dialog").toEqual([]);
+    await open(page, link.replace(/^https?:\/\/[^/]+\/pai-sim\//, "./"));
+    await expect(page.getByRole("region", { name: "Remix" })).toBeVisible();
+    await page.locator("#file-input").setInputFiles(fixture("invalid.xml"));
+    await expect(page.locator("#load-error")).toBeVisible();
+    expect(await tooSmall(), "remix bar and load error").toEqual([]);
   });
 });
 
@@ -159,10 +178,11 @@ test.describe("follows the device's colour scheme", () => {
       await open(page, "./");
       const colors = await page.evaluate(() => {
         const v = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-        return { bg: v("--color-bg"), scene: v("--color-scene"), sky: window.__paiSim.sceneColor() };
+        return { bg: v("--color-bg"), scene: v("--color-scene"), floor: v("--color-floor"), sky: window.__paiSim.sceneColor() };
       });
       expect(colors.bg).toBe(scheme === "light" ? "#fbf4e8" : "#1c1512");
       expect(colors.sky).toBe(colors.scene);
+      expect(await page.evaluate(() => window.__paiSim.floorColor())).toBe(colors.floor);
     });
   }
 

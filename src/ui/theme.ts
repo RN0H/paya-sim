@@ -29,6 +29,7 @@ export const TEXT_PAIRS: ReadonlyArray<readonly [fg: string, bg: string]> = [
   ["--color-link", "--color-accent-soft"],
   ["--color-danger", "--color-surface"],
   ["--color-danger", "--color-danger-soft"],
+  ["--color-ink", "--color-danger-soft"], // the load error's second line
   ["--color-success", "--color-success-soft"],
   ["--color-code-ink", "--color-code-bg"],
   ["--color-bg", "--color-ink"], // toasts
@@ -41,7 +42,13 @@ export const UI_PAIRS: ReadonlyArray<readonly [fg: string, bg: string]> = [
   ["--color-focus", "--color-surface"],
   ["--color-focus", "--color-surface-2"],
   ["--color-focus", "--color-accent-soft"],
+  ["--color-focus", "--color-danger-soft"],
+  ["--color-focus", "--color-success-soft"],
+  ["--color-focus", "--color-scene"], // controls over the 3D view
   ["--color-accent", "--color-surface"],
+  // Field and switch borders are their only outline.
+  ["--color-line-strong", "--color-surface"],
+  ["--color-line-strong", "--color-surface-2"],
 ];
 
 export const AA_TEXT = 4.5;
