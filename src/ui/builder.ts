@@ -18,6 +18,7 @@ import {
   withSensor,
   type PartField,
 } from "./builderModel";
+import { button, el } from "./components";
 
 export interface BuilderOptions {
   initial: RobotSpec;
@@ -32,16 +33,6 @@ const PART_LEGENDS: Record<PartField, string> = { chassis: "Chassis", wheels: "W
 const DEFAULT_COLOR = "#3366cc";
 
 let uid = 0;
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> & { className?: string } = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...children);
-  return e;
-}
 
 export class BuilderPanel {
   private current: RobotSpec;
@@ -65,7 +56,7 @@ export class BuilderPanel {
     form.addEventListener("submit", (e) => e.preventDefault());
 
     // ---- Not-showing notice ------------------------------------------------
-    const showBtn = el("button", { type: "button", className: "b-show" }, "Show my robot");
+    const showBtn = button("Show my robot", { small: true, className: "b-show" });
     showBtn.addEventListener("click", () => this.apply(this.current, `${this.current.name} is in the scene.`));
     this.notice = el("p", { className: "b-notice" }, "Another scene is running. ", showBtn);
     this.notice.hidden = true;
@@ -73,12 +64,8 @@ export class BuilderPanel {
     // ---- Templates ---------------------------------------------------------
     const templates = el("fieldset", { className: "b-templates" }, el("legend", {}, "Start from a template"));
     for (const t of TEMPLATES) {
-      const btn = el(
-        "button",
-        { type: "button", className: "b-template" },
-        el("span", { className: "b-template-name" }, t.spec.name),
-        el("span", { className: "b-detail" }, t.blurb),
-      );
+      const btn = button(el("span", { className: "b-template-name" }, t.spec.name), { className: "b-template" });
+      btn.append(el("span", { className: "b-detail" }, t.blurb));
       btn.dataset.template = t.id;
       btn.addEventListener("click", () => this.apply(templateSpec(t.id), `Started from ${t.spec.name}.`, true));
       templates.append(btn);

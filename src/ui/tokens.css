@@ -1,0 +1,108 @@
+/*
+ * Paya Sim design tokens: the one place colours, type, spacing, radii, focus
+ * and motion are defined. Everything else uses these custom properties
+ * (a unit test checks there are no raw colours elsewhere in the CSS, and that
+ * every text colour on every background it's used on meets WCAG AA).
+ *
+ * The palette is named after payasam: cream milk, jaggery brown, saffron and
+ * cardamom. Warm and festive, but readable first.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- Colour (light) ---- */
+  --color-bg: #fbf4e8; /* cream: the page */
+  --color-surface: #fffdf8; /* panels, dialogs, bars */
+  --color-surface-2: #f5ecdc; /* quiet fills: notices, inline code, fields */
+  --color-ink: #2b1d14; /* jaggery: body text */
+  --color-muted: #6b5546; /* secondary text */
+  --color-line: #e6d8c2; /* borders */
+  --color-line-strong: #b9a184; /* hovered borders */
+  --color-accent: #b4440c; /* saffron: primary buttons, selection */
+  --color-accent-hover: #9a3a0b;
+  --color-on-accent: #ffffff; /* text on the accent */
+  --color-accent-soft: #fde9d6; /* selected cards, pressed toggles */
+  --color-link: #9a3a0b;
+  --color-focus: #a33b08; /* focus ring (≥ 3:1 on every surface) */
+  --color-danger: #b3261e;
+  --color-danger-soft: #fdecea;
+  --color-danger-line: #e9b4ad;
+  --color-success: #1f6b31;
+  --color-success-soft: #e8f6ea;
+  --color-success-line: #9fd3aa;
+  --color-code-bg: #2b1d14; /* program output */
+  --color-code-ink: #f6ead8;
+  --color-scene: #efe3cf; /* the 3D sky (read by the renderer) */
+  --color-blocks-bg: #fffdf8; /* the blocks editor stays light (Blockly's own theme) */
+  --color-blocks-ink: #2b1d14;
+  --shadow-color: 43 29 20; /* jaggery, as r g b for rgb(… / alpha) */
+
+  /* ---- Type ---- */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --weight-strong: 600;
+  --weight-brand: 700;
+
+  /* ---- Spacing, size, radii ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --touch: 44px; /* minimum touch target */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* ---- Focus ---- */
+  --focus-width: 3px;
+  --focus-offset: 2px;
+
+  /* ---- Motion ---- */
+  --motion-fast: 120ms;
+  --motion-slow: 220ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1c1512;
+    --color-surface: #261d18;
+    --color-surface-2: #33271f;
+    --color-ink: #f6ead8;
+    --color-muted: #c9b6a2;
+    --color-line: #4a3a2f;
+    --color-line-strong: #7a6352;
+    --color-accent: #f08a3c;
+    --color-accent-hover: #f5a263;
+    --color-on-accent: #1c1512;
+    --color-accent-soft: #4a2c18;
+    --color-link: #ffb27a;
+    --color-focus: #ffb27a;
+    --color-danger: #ff8a7a;
+    --color-danger-soft: #3d1d18;
+    --color-danger-line: #7a3a31;
+    --color-success: #8fd19e;
+    --color-success-soft: #1d3322;
+    --color-success-line: #3f6b49;
+    --color-code-bg: #120d0b;
+    --color-code-ink: #f6ead8;
+    --color-scene: #3a2e27;
+    --color-blocks-bg: #fffdf8;
+    --color-blocks-ink: #2b1d14;
+    --shadow-color: 0 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-slow: 0ms;
+  }
+}

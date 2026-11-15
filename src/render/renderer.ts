@@ -111,6 +111,28 @@ export class SceneRenderer {
     new ResizeObserver(() => this.resize()).observe(container);
   }
 
+  /** Sky and fog colour (any CSS colour Three.js understands, e.g. "#efe3cf"). */
+  setBackground(color: string): void {
+    const c = new THREE.Color();
+    try {
+      c.setStyle(color);
+    } catch {
+      return; // not a colour: keep the current one
+    }
+    this.scene.background = c;
+    (this.scene.fog as THREE.Fog).color.copy(c);
+  }
+
+  backgroundHex(): string {
+    const bg = this.scene.background;
+    return bg instanceof THREE.Color ? `#${bg.getHexString()}` : "";
+  }
+
+  /** With reduced motion the camera stops when the finger does (no gliding). */
+  setReducedMotion(reduce: boolean): void {
+    this.controls.enableDamping = !reduce;
+  }
+
   /** Rebuild meshes for a (new) model. */
   load(sim: Sim): void {
     for (const { mesh } of this.meshes) {
