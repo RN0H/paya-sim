@@ -20,6 +20,7 @@ import { EXAMPLES, findExample } from "../control/examples";
 import type { BlocksJson } from "../control/blocks";
 import type { SharedProgram } from "../share/link";
 import type { BlocksEditor } from "./blocksEditor";
+import { button, el, select } from "./components";
 
 export type EditorView = "code" | "blocks";
 
@@ -35,15 +36,6 @@ export interface CodePanelOptions {
 /** Console lines kept in the output box. */
 const MAX_OUTPUT_LINES = 50;
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> & { className?: string } = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...children);
-  return e;
-}
 
 export class CodePanel {
   readonly editor: HTMLTextAreaElement;
@@ -94,7 +86,7 @@ export class CodePanel {
   ) {
     // ---- Examples ----------------------------------------------------------
     const exampleId = "code-example";
-    const examples = (this.firstControl = el("select", { id: exampleId }));
+    const examples = (this.firstControl = select(exampleId));
     examples.add(new Option("Choose an example…", ""));
     for (const ex of EXAMPLES) examples.add(new Option(ex.name, ex.id));
     examples.addEventListener("change", () => {
@@ -125,7 +117,7 @@ export class CodePanel {
 
     // ---- Blocks / Code switch --------------------------------------------------
     const viewButton = (view: EditorView, text: string) => {
-      const b = el("button", { type: "button", className: "c-view" }, text);
+      const b = button(text, { className: "c-view" });
       b.setAttribute("aria-pressed", String(view === this.view));
       b.addEventListener("click", () => void this.setView(view));
       return b;
@@ -158,7 +150,7 @@ export class CodePanel {
 
     // ---- Language (Code view) ---------------------------------------------------
     const languageId = "code-language";
-    this.languageSelect = el("select", { id: languageId });
+    this.languageSelect = select(languageId);
     this.languageSelect.add(new Option("JavaScript", "javascript"));
     this.languageSelect.add(new Option("Python", "python"));
     this.languageSelect.addEventListener("change", () => this.setLanguage(this.languageSelect.value === "python" ? "python" : "javascript"));
@@ -196,8 +188,8 @@ export class CodePanel {
     this.showHelp();
 
     // ---- Run / stop ----------------------------------------------------------
-    this.runBtn = el("button", { type: "button", className: "c-run" }, "Run");
-    this.stopBtn = el("button", { type: "button", className: "c-stop", disabled: true }, "Stop");
+    this.runBtn = button("Run", { variant: "primary", className: "c-run" });
+    this.stopBtn = button("Stop", { className: "c-stop", disabled: true });
     this.onRun = opts.onRun;
     this.runBtn.addEventListener("click", () => this.run());
     this.stopBtn.addEventListener("click", () => opts.onStop());
@@ -206,7 +198,7 @@ export class CodePanel {
 
     // ---- Error + output ------------------------------------------------------
     this.errorText = el("span");
-    this.errorLineBtn = el("button", { type: "button", className: "b-show" }, "Show line");
+    this.errorLineBtn = button("Show line", { small: true, className: "b-show" });
     this.errorLineBtn.addEventListener("click", () => this.selectLine(this.errorLine));
     this.errorBox = el(
       "div",

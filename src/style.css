@@ -1,14 +1,15 @@
+@import "./ui/tokens.css";
+
+/*
+ * Colours, type, spacing and radii come from tokens.css only: no raw colours
+ * here (a unit test checks). Components are the `.ui-*` rules; the older
+ * class names (b-*, c-*, share-*) stay as hooks for layout and tests.
+ */
+
 :root {
-  --bg: #eef1f5;
-  --ink: #1d2230;
-  --muted: #5b6475;
-  --panel: rgba(255, 255, 255, 0.86);
-  --line: #d6dbe3;
-  --accent: #e9733f;
-  --danger: #b4321f;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--ink);
-  background: var(--bg);
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-bg);
 }
 
 * {
@@ -34,74 +35,29 @@ body {
   /* Stop iOS rubber-band scrolling the whole page. */
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+  background: var(--color-bg);
+  color: var(--color-ink);
 }
 
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 16px;
-  /* Keep clear of the notch / Dynamic Island when the page runs edge to edge. */
-  padding-top: max(10px, env(safe-area-inset-top));
-  padding-left: max(16px, env(safe-area-inset-left));
-  padding-right: max(16px, env(safe-area-inset-right));
-  border-bottom: 1px solid var(--line);
-  background: #fff;
+a {
+  color: var(--color-link);
 }
 
-.brand {
-  font-weight: 700;
-  letter-spacing: 0.01em;
+/* One focus ring everywhere: thick, high-contrast, only for keyboard focus. */
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
 }
 
-.tag {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 1px 7px;
-  margin-left: 6px;
-  vertical-align: 2px;
-}
-
-.hud {
-  flex: 1;
-  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.scene-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-select,
-.file-button {
-  font: inherit;
-  font-size: 14px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: #fff;
-  color: var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-select:hover,
-.file-button:hover {
-  border-color: #aab2bf;
-}
-
-select:focus-visible,
-#file-input:focus-visible + .file-button {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .visually-hidden {
@@ -116,6 +72,427 @@ select:focus-visible,
   border: 0;
 }
 
+/* ======================================================================
+   Components
+   ====================================================================== */
+
+/* ---- Button ---- */
+
+.ui-btn,
+.ui-select,
+.file-button {
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.25;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.ui-btn:hover:not(:disabled),
+.ui-select:hover,
+.file-button:hover {
+  border-color: var(--color-line-strong);
+}
+
+.ui-btn--primary {
+  font-weight: var(--weight-strong);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.ui-btn--primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
+.ui-btn--quiet {
+  background: transparent;
+  border-color: transparent;
+}
+
+.ui-btn--quiet:hover:not(:disabled) {
+  background: var(--color-surface-2);
+  border-color: transparent;
+}
+
+.ui-btn--small {
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: var(--text-sm);
+}
+
+.ui-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* A toggle-style button that is on (panels open, view chosen). */
+.ui-btn[aria-expanded="true"],
+.ui-btn[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.ui-icon-btn {
+  min-width: 34px;
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+.ui-icon-btn svg {
+  display: block;
+}
+
+/* ---- Select ---- */
+
+.ui-select {
+  padding-right: 8px;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* ---- Toggle (a checkbox drawn as a switch) ---- */
+
+.ui-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  cursor: pointer;
+}
+
+.ui-toggle-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.ui-toggle-track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-surface-2);
+  transition: background-color var(--motion-fast);
+}
+
+.ui-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-muted);
+  transition: transform var(--motion-fast);
+}
+
+.ui-toggle-input:checked + .ui-toggle-track {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.ui-toggle-input:checked + .ui-toggle-track::after {
+  background: var(--color-on-accent);
+  transform: translateX(16px);
+}
+
+.ui-toggle-input:focus-visible + .ui-toggle-track {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---- Panel: side panel on wide screens, bottom sheet on phones ---- */
+
+.ui-panel {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  flex: none;
+  border-left: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  min-height: 0;
+}
+
+.ui-panel[hidden] {
+  display: none;
+}
+
+.ui-panel-head,
+.ui-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ui-panel-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.ui-panel-head h2,
+.ui-dialog-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.ui-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 14px 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+/* ---- Dialog: a small card over the sim ---- */
+
+.ui-dialog {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: min(420px, calc(100% - 24px));
+  padding: 10px 14px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 6px 24px rgb(var(--shadow-color) / 0.18);
+  font-size: var(--text-md);
+  z-index: 4;
+}
+
+.ui-dialog[hidden] {
+  display: none;
+}
+
+/* Focus lands on the heading when a dialog opens (for screen readers); no ring needed. */
+.ui-dialog-head h2:focus {
+  outline: none;
+}
+
+/* ---- Banner: a message over the sim (goal, errors) ---- */
+
+.ui-banner {
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 2px 10px rgb(var(--shadow-color) / 0.1);
+  font-size: var(--text-md);
+}
+
+.ui-banner[data-tone="success"] {
+  border-color: var(--color-success-line);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.ui-banner[data-tone="danger"] {
+  border-color: var(--color-danger-line);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+/* ---- Toast ---- */
+
+.ui-toasts {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.ui-toast {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-bg);
+  font-size: var(--text-md);
+  box-shadow: 0 4px 16px rgb(var(--shadow-color) / 0.2);
+  animation: ui-toast-in var(--motion-slow) ease-out;
+}
+
+@keyframes ui-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Touch screens: every control is at least a 44×44 px target. */
+@media (pointer: coarse) {
+  .ui-btn,
+  .ui-select,
+  .file-button,
+  .ui-toggle {
+    min-height: var(--touch);
+  }
+  .ui-icon-btn {
+    min-width: var(--touch);
+  }
+}
+
+/* ======================================================================
+   Layout
+   ====================================================================== */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  /* Keep clear of the notch / Dynamic Island when the page runs edge to edge. */
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-brand);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  flex: none;
+}
+
+.brand-bowl {
+  fill: var(--color-accent);
+}
+
+.brand-milk {
+  fill: var(--color-surface-2);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.brand-steam {
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.tag {
+  font-size: 11px;
+  font-weight: var(--weight-strong);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  padding: 1px 7px;
+  margin-left: 2px;
+}
+
+.hud {
+  flex: 1;
+  font: var(--text-xs) var(--font-mono);
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+#file-input:focus-visible + .file-button {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.status[hidden] {
+  display: none;
+}
+
+.status.error {
+  color: var(--color-danger);
+  padding: 24px;
+  text-align: center;
+}
+
+/* ---- Load error ---- */
+
 .load-error {
   position: absolute;
   top: 16px;
@@ -123,12 +500,6 @@ select:focus-visible,
   transform: translateX(-50%);
   width: min(560px, calc(100% - 32px));
   padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid #e6b3a9;
-  background: #fff4f1;
-  color: var(--danger);
-  box-shadow: 0 4px 16px rgba(29, 34, 48, 0.12);
-  font-size: 14px;
   z-index: 2;
 }
 
@@ -145,11 +516,12 @@ select:focus-visible,
 }
 
 .load-error .load-error-sub {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
 }
 
-/* Environment goal: what to do, the time left, and the result. */
+/* ---- Environment goal: what to do, the time left, and the result ---- */
+
 .goal {
   position: absolute;
   top: 12px;
@@ -157,12 +529,6 @@ select:focus-visible,
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 24px);
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  box-shadow: 0 2px 10px rgba(29, 34, 48, 0.08);
-  font-size: 14px;
   z-index: 1;
 }
 
@@ -177,42 +543,13 @@ select:focus-visible,
 
 .goal-timer {
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
   margin-left: 4px;
   white-space: nowrap;
 }
 
 .goal-tip {
   margin-top: 4px !important;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.goal-tip button {
-  font: inherit;
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: #fff;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.goal-tip button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.goal[data-state="success"] {
-  border-color: #8fd19e;
-  background: #ebfbee;
-  color: #1f6b31;
-}
-
-.goal[data-state="fail"] {
-  border-color: #e6b3a9;
-  background: #fff4f1;
-  color: var(--danger);
+  font-size: var(--text-sm);
 }
 
 .drop-overlay {
@@ -220,469 +557,17 @@ select:focus-visible,
   inset: 12px;
   display: grid;
   place-items: center;
-  border: 3px dashed var(--accent);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.7);
-  font-size: 18px;
-  font-weight: 600;
+  border: 3px dashed var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-strong);
   pointer-events: none;
   z-index: 3;
 }
 
-.actions {
-  display: flex;
-  gap: 8px;
-}
-
-button {
-  font: inherit;
-  font-size: 14px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: #fff;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-button:hover {
-  border-color: #aab2bf;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.workspace {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.viewport {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-}
-
-/* ---- Builder panel: a side panel on wide screens, a bottom sheet on phones. */
-
-.builder {
-  display: flex;
-  flex-direction: column;
-  width: 320px;
-  flex: none;
-  border-left: 1px solid var(--line);
-  background: #fff;
-  min-height: 0;
-}
-
-.builder[hidden] {
-  display: none;
-}
-
-.builder-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
-}
-
-.builder-head h2 {
-  margin: 0;
-  font-size: 16px;
-}
-
-.builder-form {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 4px 14px 16px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
-}
-
-.builder fieldset {
-  border: 0;
-  margin: 12px 0 0;
-  padding: 0;
-  min-width: 0;
-}
-
-.builder legend,
-.builder label[for] {
-  display: block;
-  padding: 0;
-  margin-bottom: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.b-templates {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.b-templates legend {
-  grid-column: 1 / -1;
-}
-
-.b-template {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 8px;
-  text-align: left;
-  min-width: 0;
-}
-
-.b-template-name,
-.b-choice-name {
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.b-detail {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.3;
-}
-
-.b-template .b-detail {
-  overflow-wrap: anywhere;
-}
-
-.b-row {
-  display: flex;
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.b-name {
-  flex: 1;
-  min-width: 0;
-}
-
-.b-name input {
-  width: 100%;
-  font: inherit;
-  font-size: 14px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-}
-
-.b-name input[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-
-.b-color input {
-  width: 48px;
-  height: 34px;
-  padding: 2px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: #fff;
-  cursor: pointer;
-}
-
-.builder input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.b-field-error,
-.b-errors {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--danger);
-  overflow-wrap: anywhere;
-}
-
-.b-field-error[hidden],
-.b-errors[hidden] {
-  display: none;
-}
-
-.b-errors {
-  margin-top: 14px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid #e6b3a9;
-  background: #fff4f1;
-}
-
-.b-choice {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 8px;
-  align-items: center;
-  padding: 7px 10px;
-  margin-bottom: 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.b-choice:hover {
-  border-color: #aab2bf;
-}
-
-/* Kept in its own rule: older Safari (< 15.4) drops rules using :has(). */
-.b-choice:has(input:checked) {
-  border-color: var(--accent);
-  background: #fff6f1;
-}
-
-.b-choice input {
-  grid-row: span 2;
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
-}
-
-.b-notice {
-  margin: 12px 0 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #f1f4f8;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.b-notice[hidden] {
-  display: none;
-}
-
-.b-show {
-  margin-left: 4px;
-  padding: 3px 8px;
-  font-size: 13px;
-}
-
-/* Touch screens: iOS zooms into inputs under 16px when they get focus. */
-@media (pointer: coarse) {
-  .b-name input {
-    font-size: 16px;
-  }
-}
-
-#builder-toggle[aria-expanded="true"] {
-  border-color: var(--accent);
-  background: #fff6f1;
-}
-
-/* ---- Code panel (shares the builder's panel layout) ---- */
-
-.code-panel {
-  width: min(440px, 42vw);
-}
-
-.code-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-}
-
-.c-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.c-row select {
-  flex: 1;
-  min-width: 0;
-}
-
-.code-panel label[for] {
-  margin: 0;
-}
-
-.c-editor {
-  width: 100%;
-  min-height: 240px;
-  flex: 1 0 auto;
-  resize: vertical;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: var(--ink);
-  background: #fbfcfd;
-  tab-size: 2;
-  white-space: pre;
-  overflow: auto;
-}
-
-.c-editor:focus-visible,
-.code-panel select:focus-visible,
-.c-output:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.c-help {
-  margin: 0;
-}
-
-.c-help code {
-  font-size: 12px;
-  background: #f1f4f8;
-  padding: 0 3px;
-  border-radius: 4px;
-}
-
-.c-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.c-run {
-  flex: 1;
-  font-weight: 600;
-  color: #fff;
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.c-run:hover {
-  background: #d9622f;
-}
-
-.c-stop {
-  flex: 1;
-}
-
-.c-stop:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.c-status {
-  margin: 0;
-  min-height: 1.2em;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.c-error {
-  margin: 0;
-}
-
-.c-error[hidden],
-.c-output[hidden] {
-  display: none;
-}
-
-.c-output {
-  margin: 0;
-  max-height: 140px;
-  overflow: auto;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #1d2230;
-  color: #e8ecf2;
-  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.c-views {
-  display: flex;
-  gap: 0;
-}
-
-.c-view {
-  flex: 1;
-  border-radius: 0;
-}
-
-.c-view:first-child {
-  border-radius: 8px 0 0 8px;
-}
-
-.c-view:last-child {
-  border-radius: 0 8px 8px 0;
-  margin-left: -1px;
-}
-
-.c-view[aria-pressed="true"] {
-  position: relative;
-  border-color: var(--accent);
-  background: #fff6f1;
-  font-weight: 600;
-}
-
-.c-view[aria-busy="true"] {
-  cursor: progress;
-}
-
-.c-blocks {
-  position: relative;
-  width: 100%;
-  height: 380px;
-  flex: 1 0 auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.c-blocks:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.code-body > [hidden] {
-  /* Beats `.builder label[for] { display: block }`: hidden always hides. */
-  display: none !important;
-}
-
-#code-toggle[aria-expanded="true"] {
-  border-color: var(--accent);
-  background: #fff6f1;
-}
-
-@media (pointer: coarse) {
-  .c-editor {
-    font-size: 16px;
-  }
-}
-
-.viewport canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-}
-
-.status {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  color: var(--muted);
-}
-
-.status[hidden] {
-  display: none;
-}
-
-.status.error {
-  color: var(--danger);
-  padding: 24px;
-  text-align: center;
-}
+/* ---- Drive pad and hint over the sim ---- */
 
 .pad {
   position: absolute;
@@ -699,10 +584,7 @@ button:focus-visible {
 
 .pad button {
   padding: 0;
-  font-size: 18px;
-  background: var(--panel);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  font-size: var(--text-xl);
   touch-action: none;
   /* iOS: holding a button must not select its arrow or open the callout menu
      (either cancels the touch and stops the robot). */
@@ -736,27 +618,352 @@ button:focus-visible {
   bottom: max(16px, env(safe-area-inset-bottom));
   margin: 0;
   max-width: calc(100% - 220px);
-  font-size: 13px;
-  color: var(--muted);
-  background: var(--panel);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  background: var(--color-surface);
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
-/* Share dialog: the link to the sim, top right over the viewport. */
-.share {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: min(420px, calc(100% - 24px));
-  padding: 10px 14px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: #fff;
-  box-shadow: 0 6px 24px rgba(29, 34, 48, 0.16);
-  font-size: 14px;
-  z-index: 4;
+/* ======================================================================
+   Builder panel
+   ====================================================================== */
+
+.builder fieldset {
+  border: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  min-width: 0;
 }
+
+.builder legend,
+.builder label[for] {
+  display: block;
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  color: var(--color-muted);
+}
+
+.b-templates {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.b-templates legend {
+  grid-column: 1 / -1;
+}
+
+.b-template {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 8px;
+  text-align: left;
+  min-width: 0;
+}
+
+.b-template-name,
+.b-choice-name {
+  font-weight: var(--weight-strong);
+  font-size: var(--text-md);
+}
+
+.b-detail {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  line-height: 1.35;
+}
+
+.b-template .b-detail {
+  overflow-wrap: anywhere;
+}
+
+.b-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.b-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.b-name input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--text-md);
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.b-name input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.b-color input {
+  width: 48px;
+  height: 34px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.b-field-error,
+.b-errors {
+  margin: 6px 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
+}
+
+.b-field-error[hidden],
+.b-errors[hidden] {
+  display: none;
+}
+
+.b-errors {
+  margin-top: 14px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-danger-line);
+  background: var(--color-danger-soft);
+}
+
+.b-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  padding: 7px 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.b-choice:hover {
+  border-color: var(--color-line-strong);
+}
+
+/* Kept in its own rule: older Safari (< 15.4) drops rules using :has(). */
+.b-choice:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.b-choice input {
+  grid-row: span 2;
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+}
+
+.b-notice {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.b-notice[hidden] {
+  display: none;
+}
+
+.b-show {
+  margin-left: 4px;
+}
+
+/* Touch screens: iOS zooms into inputs under 16px when they get focus. */
+@media (pointer: coarse) {
+  .b-name input {
+    font-size: 16px;
+    min-height: var(--touch);
+  }
+  .b-color input {
+    width: var(--touch);
+    height: var(--touch);
+  }
+  .b-choice {
+    min-height: var(--touch);
+  }
+}
+
+/* ======================================================================
+   Code panel
+   ====================================================================== */
+
+.code-panel {
+  width: min(440px, 42vw);
+}
+
+.code-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.c-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.c-row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.code-panel label[for] {
+  margin: 0;
+}
+
+.c-editor {
+  width: 100%;
+  min-height: 240px;
+  flex: 1 0 auto;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  font: var(--text-sm) / 1.45 var(--font-mono);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+
+.c-help {
+  margin: 0;
+}
+
+.c-help code {
+  font-size: var(--text-xs);
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.c-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.c-run,
+.c-stop {
+  flex: 1;
+}
+
+.c-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.c-error {
+  margin: 0;
+}
+
+.c-error[hidden],
+.c-output[hidden] {
+  display: none;
+}
+
+.c-output {
+  margin: 0;
+  max-height: 140px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-code-bg);
+  color: var(--color-code-ink);
+  font: var(--text-xs) / 1.4 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Blocks / Code: a two-part switch. */
+.c-views {
+  display: flex;
+  gap: 0;
+}
+
+.c-view {
+  flex: 1;
+  border-radius: 0;
+}
+
+.c-view:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.c-view:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  margin-left: -1px;
+}
+
+.c-view[aria-pressed="true"] {
+  position: relative;
+}
+
+/* A focused segment sits above its neighbours so its ring isn't covered. */
+.c-view:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.c-view[aria-pressed="true"] {
+  font-weight: var(--weight-strong);
+}
+
+.c-view[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* Blockly draws its own light theme: keep its surroundings light in dark mode too. */
+.c-blocks {
+  background: var(--color-blocks-bg);
+  color: var(--color-blocks-ink);
+  color-scheme: light;
+  position: relative;
+  width: 100%;
+  height: 380px;
+  flex: 1 0 auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.c-blocks:focus-within {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.code-body > [hidden] {
+  /* Beats `.builder label[for] { display: block }`: hidden always hides. */
+  display: none !important;
+}
+
+/* ======================================================================
+   Share dialog and remix bar
+   ====================================================================== */
 
 .share[hidden],
 .remix[hidden],
@@ -765,27 +972,10 @@ button:focus-visible {
   display: none;
 }
 
-.share-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.share-head h2 {
-  margin: 0;
-  font-size: 16px;
-}
-
-/* Focus lands on the heading when the dialog opens (for screen readers); no ring needed. */
-.share-head h2:focus {
-  outline: none;
-}
-
 .share-link label {
   display: block;
   margin: 8px 0 4px;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .share-row {
@@ -796,17 +986,12 @@ button:focus-visible {
 .share-field {
   flex: 1;
   min-width: 0;
-  font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: var(--text-sm) var(--font-mono);
   padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  background: #f7f8fa;
-}
-
-.share-field:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  background: var(--color-surface-2);
 }
 
 .share p {
@@ -814,11 +999,15 @@ button:focus-visible {
 }
 
 .share-status {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .share-status:empty {
   display: none;
+}
+
+.share-row .c-run {
+  flex: none;
 }
 
 /* "Remixed from …": a strip under the header on pages opened from a link. */
@@ -830,9 +1019,10 @@ button:focus-visible {
   padding: 6px 16px;
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
-  border-bottom: 1px solid #f3c7ad;
-  background: #fff6ef;
-  font-size: 14px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+  font-size: var(--text-md);
 }
 
 .remix-text {
@@ -841,38 +1031,27 @@ button:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.remix a,
-.share a {
-  color: #b34d1b;
-}
-
 .remix-buttons {
   display: flex;
   gap: 8px;
 }
 
-.remix-buttons button {
-  padding: 4px 10px;
-}
-
-.share-icon {
-  display: none;
-  vertical-align: -3px;
-}
-
-#share-toggle[aria-expanded="true"] {
-  border-color: var(--accent);
-  color: #b34d1b;
-}
-
-.share-row .c-run,
 .remix-buttons .c-run {
   flex: none;
 }
 
-/* Narrow phones: keep the header's four buttons on one row with the name. */
+.share-icon {
+  display: none;
+}
+
+/* ======================================================================
+   Phones
+   ====================================================================== */
+
+/* Narrow phones: keep the header's buttons on one row with the name. */
 @media (max-width: 420px) {
-  .tag {
+  .tag,
+  .brand-mark {
     display: none;
   }
 }
@@ -882,19 +1061,22 @@ button:focus-visible {
   .bar {
     flex-wrap: wrap;
     gap: 8px 6px;
-    padding: 8px 10px;
+    padding: 8px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
   }
   .actions {
     margin-left: auto;
-    gap: 4px;
+    gap: 3px;
   }
-  .actions button {
+  .actions .ui-btn {
     flex: none;
-    padding: 6px 7px;
+    padding: 6px 5px;
   }
   /* Phones: Share is an icon (its name stays "Share" for screen readers), so the buttons fit beside the name. */
   .share-icon {
-    display: inline-block;
+    display: block;
   }
   .share-label {
     position: absolute;
@@ -904,6 +1086,9 @@ button:focus-visible {
     clip: rect(0 0 0 0);
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  #share-toggle {
+    min-width: var(--touch);
   }
   .scene-controls {
     order: 3;
@@ -915,9 +1100,9 @@ button:focus-visible {
     min-width: 0;
   }
   /* iOS Safari zooms the page when a control under 16px gets focus. */
-  select,
+  .ui-select,
   .file-button,
-  button {
+  .ui-btn {
     font-size: 16px;
   }
   .pad {
@@ -929,7 +1114,7 @@ button:focus-visible {
   }
   .goal {
     top: 8px;
-    font-size: 13px;
+    font-size: var(--text-sm);
     padding: 6px 10px;
   }
   .hint {
@@ -938,19 +1123,19 @@ button:focus-visible {
   .workspace {
     flex-direction: column;
   }
-  .builder {
+  .ui-panel {
     width: auto;
     max-height: 48vh; /* iOS Safari < 15.4 has no dvh */
     max-height: 48dvh;
     border-left: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 14px 14px 0 0;
-    box-shadow: 0 -4px 16px rgba(29, 34, 48, 0.1);
+    border-top: 1px solid var(--color-line);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 -4px 16px rgb(var(--shadow-color) / 0.12);
   }
-  .builder-head {
+  .ui-panel-head {
     padding: 8px 12px;
   }
-  .builder-form {
+  .ui-panel-body {
     padding: 0 12px 12px;
   }
   .code-body {

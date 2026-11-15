@@ -73,21 +73,21 @@ These apply to every alpha milestone, on top of `CLAUDE.md`.
 
 Goal: Paya Sim looks and feels like one warm, inviting product, not a lab tool.
 
-- [ ] Rename in the UI, page title, README and `CLAUDE.md` to "Paya Sim"
+- [x] Rename in the UI, page title, README and `CLAUDE.md` to "Paya Sim"
       (keep code identifiers and the repo name as they are; that rename is a
       separate **(owner)** decision). Update `CLAUDE.md`'s "Live site" line
       to the local-hosting setup (ground rule 3).
-- [ ] Design tokens in one place (`src/ui/theme.ts` or CSS custom
+- [x] Design tokens in one place (`src/ui/theme.ts` or CSS custom
       properties): colours (light and dark), type scale, spacing, radii,
       focus ring. Warm, festive palette inspired by the name; every text and
       icon colour pair meets WCAG 2.2 AA contrast.
 - [ ] A small component set used everywhere: button, icon button, panel or
       bottom sheet, dialog, toast, toggle, select. Existing panels (builder,
       code, share, goal banner) move onto it.
-- [ ] Automated accessibility check in the e2e suite with `@axe-core/playwright`
+- [x] Automated accessibility check in the e2e suite with `@axe-core/playwright`
       (dev dependency only): zero serious or critical violations on every
       screen, desktop and phone.
-- [ ] Respects `prefers-reduced-motion` and `prefers-color-scheme`.
+- [x] Respects `prefers-reduced-motion` and `prefers-color-scheme`.
 - **Acceptance:** the axe check runs on every screen in desktop and 390×844
   viewports with zero serious or critical violations; a unit test checks every
   token colour pair used for text against AA contrast; e2e screenshots of every
@@ -521,3 +521,27 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     step from Run; the e2e uses it to check a shared sim drives identically.
   - Typical links are 650–900 characters (blocks: ~1,000–1,400; remixes of
     typical robots stay under 2,000).
+- 2026-11-15 (A1, part 1): done: rename, design tokens (light + dark),
+  axe checks, reduced motion and colour scheme. Left: the component-set box,
+  because `toggle()` and `iconButton()` exist (in `src/ui/components.ts`,
+  styled) but no screen uses them yet; A2's first-run screens should, with
+  an axe step for each. Notes for later milestones:
+  - Tokens live only in `src/ui/tokens.css`; `src/ui/theme.ts` lists the
+    text pairs (`TEXT_PAIRS`) and outline pairs (`UI_PAIRS`) that
+    `tests/unit/theme.test.ts` checks against AA in both schemes. A new
+    colour pairing must be added there; the test also rejects raw colours in
+    any `.css` file except tokens.css (TS colours aren't scanned: the 3D
+    sky and stock floor come from `--color-scene` / `--color-floor`).
+  - Controls: `button()`, `select()`, `toast()`, `toggle()`,
+    `iconButton()` from `src/ui/components.ts`; static markup uses the same
+    `.ui-btn`, `.ui-select`, `.ui-panel` (+ `-head`, `-body`), `.ui-dialog`,
+    `.ui-banner` (`data-tone="success|danger"`) classes. There's no generic
+    `button {}` style any more: an unclassed button is unstyled.
+  - Touch screens: every control is at least 44×44 px (`--touch`); an e2e
+    checks the builder, code panel, share dialog, remix bar and load error.
+    The phone header is tight: "Paya Sim" + five buttons fit 390 px with
+    ~8 px to spare in DejaVu Sans; the brand mark and "alpha" tag hide
+    under 420 px.
+  - `tests/e2e/a11y.spec.ts` walks every screen (phone/desktop ×
+    light/dark) with axe; add a step there for every new screen or state.
+  - Blockly keeps its own light theme in dark mode (`--color-blocks-*`).

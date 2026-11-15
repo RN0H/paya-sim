@@ -14,18 +14,11 @@ export interface ShareDialogOptions {
   makeLink(): Promise<LinkResult>;
 }
 
+import { button, el } from "./components";
+
 /** Links longer than this may be cut by some chat apps and browsers. */
 const LONG_LINK = 2000;
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> & { className?: string } = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...children);
-  return e;
-}
 
 /**
  * Start copying a link that's still being made. Must be called during the
@@ -89,7 +82,7 @@ export class ShareDialog {
     this.field = el("input", { id: fieldId, type: "text", readOnly: true, className: "share-field" });
     this.field.setAttribute("aria-describedby", "share-about");
     this.field.addEventListener("focus", () => this.field.select());
-    this.copyBtn = el("button", { type: "button", className: "c-run" }, "Copy link");
+    this.copyBtn = button("Copy link", { variant: "primary", className: "c-run" });
     this.copyBtn.addEventListener("click", () => void this.copy());
     this.status = el("p", { className: "share-status", role: "status" });
     this.note = el("p", { className: "b-detail share-note" });
@@ -208,11 +201,11 @@ export class RemixBar {
     const buttons = el("div", { className: "remix-buttons" });
     if (info.run) {
       const run = info.run;
-      const runBtn = el("button", { type: "button", className: "c-run" }, "Run its program");
+      const runBtn = button("Run its program", { variant: "primary", className: "c-run" });
       runBtn.addEventListener("click", () => run());
       buttons.append(runBtn);
     }
-    const close = el("button", { type: "button" }, "Dismiss");
+    const close = button("Dismiss");
     close.setAttribute("aria-label", "Dismiss the remix note");
     close.addEventListener("click", () => {
       this.root.hidden = true;

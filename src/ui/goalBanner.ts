@@ -96,6 +96,9 @@ export class GoalBanner {
     if (!this.env) return;
     const key = `${status.state}|${status.message}`;
     this.root.dataset.state = status.state;
+    const tone = status.state === "success" ? "success" : status.state === "fail" ? "danger" : "";
+    if (tone) this.root.dataset.tone = tone;
+    else delete this.root.dataset.tone;
     if (status.state === "running") {
       this.text.textContent = status.message;
       this.timer.textContent = status.started

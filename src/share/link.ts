@@ -203,7 +203,7 @@ function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; 
   const v = own(data, "v");
   if (v !== SHARE_VERSION) {
     return typeof v === "number" && v > SHARE_VERSION
-      ? { ok: false, error: "This link was made by a newer version of PAI Sim. Reload the page to get the latest version." }
+      ? { ok: false, error: "This link was made by a newer version of Paya Sim. Reload the page to get the latest version." }
       : { ok: false, error: BROKEN };
   }
   const core: ShareCore = { v: SHARE_VERSION };

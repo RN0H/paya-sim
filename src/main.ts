@@ -16,6 +16,7 @@ import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
 import { decodeShare, payloadFromHash, remixOf, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
+import { cssToken, toast } from "./ui/components";
 import "./style.css";
 
 /** Larger files are almost certainly not a single-file MJCF model. */
@@ -68,6 +69,12 @@ export interface TestHooks {
    * (the first 2,000): [sim time, x, y, z of the "rover" body, ...all of qpos].
    */
   programTrace(): number[][];
+  /** The 3D sky colour as "#rrggbb" (follows light/dark mode). */
+  sceneColor(): string;
+  /** The stock floor's colour as "#rrggbb", or "" when the scene has none. */
+  floorColor(): string;
+  /** Whether the camera glides after a drag (off with reduced motion). */
+  cameraDamping(): boolean;
 }
 
 declare global {
@@ -105,6 +112,9 @@ async function main(): Promise<void> {
     cameraPos: () => [0, 0, 0],
     program: () => ({ state: "none", error: null, wheels: { left: 0, right: 0 }, time: 0, language: null, loaded: false }),
     programTrace: () => [],
+    sceneColor: () => "",
+    floorColor: () => "",
+    cameraDamping: () => true,
   });
 
   const status = $("#status");
@@ -179,6 +189,21 @@ async function main(): Promise<void> {
     trackGoal();
 
     const view = new SceneRenderer($("#viewport"));
+    // Follow the device's light/dark and reduced-motion settings, live.
+    const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+    const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+    const applyTheme = () => {
+      view.setBackground(cssToken("--color-scene"));
+      view.setFloorColor(cssToken("--color-floor"));
+      view.setReducedMotion(motionQuery.matches);
+    };
+    applyTheme();
+    hooks.sceneColor = () => view.backgroundHex();
+    hooks.floorColor = () => view.floorHex();
+    hooks.cameraDamping = () => view.controls.enableDamping;
+    // addEventListener on MediaQueryList needs Safari 14+; older ones keep the first theme.
+    darkQuery.addEventListener?.("change", applyTheme);
+    motionQuery.addEventListener?.("change", applyTheme);
     view.load(cur.sim);
     view.frame(cur.sim);
 
@@ -582,6 +607,7 @@ async function main(): Promise<void> {
       if (loadXml(text, "custom")) {
         customXml = text;
         setSceneParam(null);
+        toast(`Opened "${file.name}".`);
       }
     };
 

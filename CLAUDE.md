@@ -1,9 +1,13 @@
-# PAI Sim — guide for agents
+# Paya Sim — guide for agents
 
-PAI Sim is a robotics simulator that runs entirely in the browser. The goal is
+Paya Sim (formerly PAI Sim) is a robotics simulator that runs entirely in the browser. The goal is
 **accessibility**: anyone with a link and a cheap laptop or phone can build a
 robot, program it, run it, and share it, with no install and no robotics
-background. Live site: https://rn0h.github.io/pai-sim/
+background. Hosting is local for now: the repo is private and the site runs on
+the owner's laptop (`npm run dev -- --host` or `npm run build && npm run
+preview -- --host`, then open the printed Network URL on a phone on the same
+Wi-Fi). GitHub Pages is not the target. Code identifiers, the `/pai-sim/`
+base path and the `__paiSim` test hooks keep the old name.
 
 Most implementation is done by agents. A human reviews and merges every PR.
 Read this file fully before changing anything, then read `MILESTONES.md`.
@@ -36,6 +40,7 @@ user costs nothing.
 | App loop | `src/app/loop.ts` | Fixed-timestep physics decoupled from render rate; tracks fps and real-time factor. |
 | Input | `src/app/drive.ts` | Keyboard and on-screen drive pad → wheel speeds. |
 | Scenes | `src/scenes/` | MJCF models (as TS strings). |
+| UI | `src/ui/` | Panels (builder, code, share, goal banner). `tokens.css` = design tokens (the only place colours live, light + dark); `components.ts` + the `.ui-*` rules in `style.css` = the component set (button, icon button, select, panel/bottom sheet, dialog, banner, toast, toggle); `theme.ts` = contrast checks (pure). |
 | Entry | `src/main.ts` | Wires everything; exposes `window.__paiSim` test hooks. |
 
 Planned modules (see `MILESTONES.md`): `src/robot/` (parts library, robot
@@ -66,7 +71,13 @@ import Three.js or touch the DOM, so it stays unit-testable in Node.
 6. **Free MuJoCo handles.** Embind objects aren't garbage-collected. Call
    `.delete()` on what you create (`Sim.dispose()` does this for model/data).
 7. **No secrets, no tracking, no backend.**
-8. **TypeScript strict**, no `any` unless unavoidable (comment why).
+8. **Use the design system.** Colours come from `src/ui/tokens.css` only
+   (a unit test rejects raw colours elsewhere and checks every text colour
+   pair in `TEXT_PAIRS` against WCAG AA in light and dark). Build controls
+   with `src/ui/components.ts`. Any new screen or UI state gets a step in
+   `tests/e2e/a11y.spec.ts` (axe: zero serious/critical, phone + desktop,
+   light + dark).
+9. **TypeScript strict**, no `any` unless unavoidable (comment why).
 
 ## Physics gotchas (learned the hard way)
 

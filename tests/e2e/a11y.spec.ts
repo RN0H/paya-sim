@@ -1,0 +1,235 @@
+/**
+ * A1 browser checks: accessibility and the design system.
+ *
+ * axe-core checks every screen (the sim, the builder, the code panel in both
+ * views, the share dialog, an environment's goal, the remix bar, a load
+ * error and a toast) on desktop and on a 390×844 touch phone, in light and
+ * dark mode: zero serious or critical violations. Each state is
+ * screenshotted for a by-eye check. Separate checks: light/dark follow the
+ * device setting (page and 3D sky), and reduced motion stops animations and
+ * camera gliding.
+ */
+import { fileURLToPath } from "node:url";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const SHOTS = "test-results/screenshots";
+const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(`console: ${m.text()}`);
+  });
+  page.on("dialog", (d) => void d.accept());
+  return errors;
+}
+
+async function open(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  await page.waitForFunction(() => window.__paiSim?.ready || window.__paiSim?.error, null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.__paiSim.error), "simulator failed to load").toBeNull();
+}
+
+/** Run axe on the page as it is now; fail on serious or critical violations. */
+async function audit(page: Page, name: string): Promise<void> {
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  const bad = results.violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes.map((n) => n.target.join(" ")).join("\n    ")}`);
+  expect(bad, `${name}: serious or critical accessibility violations`).toEqual([]);
+  // "Incomplete" = axe couldn't decide (e.g. text over the 3D canvas): listed in the report for a human to check.
+  const unsure = results.incomplete.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ×${v.nodes.length}`);
+  if (unsure.length) test.info().annotations.push({ type: "axe incomplete", description: `${name}: ${unsure.join(", ")}` });
+}
+
+const panel = (page: Page, name: string) => page.getByRole("complementary", { name });
+const header = (page: Page) => page.getByRole("banner");
+
+/** Walk every screen, checking and screenshotting each. */
+async function everyScreen(page: Page, tag: string): Promise<void> {
+  const shot = (screen: string) => page.screenshot({ path: `${SHOTS}/a11y-${screen}-${tag}.png` });
+
+  await open(page, "./");
+  await expect(page.locator("#status")).toBeHidden();
+  await audit(page, "the sim");
+  await shot("home");
+
+  // Builder.
+  await header(page).getByRole("button", { name: "Build", exact: true }).click();
+  const builder = panel(page, "Build your robot");
+  await expect(builder).toBeVisible();
+  await audit(page, "the builder");
+  await shot("builder");
+  await builder.getByRole("button", { name: "Close the builder" }).click();
+
+  // Code panel: the code view, then the blocks view.
+  await header(page).getByRole("button", { name: "Code", exact: true }).click();
+  const code = panel(page, "Program your robot");
+  await expect(code).toBeVisible();
+  await code.getByRole("button", { name: "Code", exact: true }).click();
+  await expect(code.getByRole("textbox", { name: "Program" })).toBeVisible();
+  await audit(page, "the code panel");
+  await shot("code");
+  await code.getByRole("button", { name: "Blocks", exact: true }).click();
+  await expect(code.locator(".blocklySvg").first()).toBeVisible({ timeout: 20_000 });
+  await audit(page, "the blocks editor");
+  await shot("blocks");
+  await code.getByRole("button", { name: "Close the code panel" }).click();
+
+  // Share dialog.
+  await header(page).getByRole("button", { name: "Share", exact: true }).click();
+  const share = page.getByRole("dialog", { name: "Share this sim" });
+  await expect(share.getByRole("textbox", { name: "Link" })).toHaveValue(/#s=/);
+  const link = await share.getByRole("textbox", { name: "Link" }).inputValue();
+  await audit(page, "the share dialog");
+  await shot("share");
+  await share.getByRole("button", { name: "Close sharing" }).click();
+
+  // An environment's goal banner.
+  await open(page, "./?env=line");
+  await expect(page.locator("#goal")).toBeVisible();
+  await audit(page, "the goal banner");
+  await shot("goal");
+
+  // A page opened from a link: the remix bar.
+  await open(page, link.replace(/^https?:\/\/[^/]+\/pai-sim\//, "./"));
+  await expect(page.getByRole("region", { name: "Remix" })).toBeVisible();
+  await audit(page, "the remix bar");
+  await shot("remix");
+
+  // A file that isn't a model: the load error.
+  await page.locator("#file-input").setInputFiles(fixture("invalid.xml"));
+  await expect(page.locator("#load-error")).toBeVisible();
+  await audit(page, "the load error");
+  await shot("load-error");
+  await page.getByRole("button", { name: "Dismiss error" }).click();
+
+  // A model that opens: a toast says so.
+  await page.locator("#file-input").setInputFiles(fixture("pendulum.xml"));
+  await expect(page.locator(".ui-toast")).toHaveText(/Opened "pendulum.xml"/);
+  await audit(page, "the toast");
+  await shot("toast");
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test.describe(`${scheme} mode`, () => {
+    test.use({ colorScheme: scheme });
+
+    test(`desktop: every screen passes the accessibility check (${scheme})`, async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors = watchErrors(page);
+      await everyScreen(page, `desktop-${scheme}`);
+      expect(errors).toEqual([]);
+    });
+
+    test.describe("on a phone", () => {
+      test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+      test(`phone: every screen passes the accessibility check (${scheme})`, async ({ page }) => {
+        test.setTimeout(180_000);
+        const errors = watchErrors(page);
+        await everyScreen(page, `phone-${scheme}`);
+        expect(errors).toEqual([]);
+      });
+    });
+  });
+}
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("every visible control is at least 44×44 px", async ({ page }) => {
+    const tooSmall = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("button, select, .file-button, input:not([type=radio]):not([type=checkbox]), .b-choice")]
+          .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden" && !e.closest(".visually-hidden, .blocklyToolboxDiv"))
+          .map((e) => ({ what: e.id || e.getAttribute("aria-label") || e.textContent?.trim().slice(0, 30), box: e.getBoundingClientRect() }))
+          .filter(({ box }) => box.width < 44 - 0.5 || box.height < 44 - 0.5)
+          .map(({ what, box }) => `${what}: ${Math.round(box.width)}×${Math.round(box.height)}`),
+      );
+    await open(page, "./?env=line");
+    await header(page).getByRole("button", { name: "Build", exact: true }).click();
+    expect(await tooSmall(), "builder").toEqual([]);
+    await page.getByRole("button", { name: "Close the builder" }).click();
+    await header(page).getByRole("button", { name: "Code", exact: true }).click();
+    await panel(page, "Program your robot").getByRole("button", { name: "Code", exact: true }).click();
+    expect(await tooSmall(), "code panel").toEqual([]);
+    await page.getByRole("button", { name: "Close the code panel" }).click();
+    await header(page).getByRole("button", { name: "Share", exact: true }).click();
+    const share = page.getByRole("dialog", { name: "Share this sim" });
+    await expect(share.getByRole("textbox", { name: "Link" })).toHaveValue(/#s=/);
+    const link = await share.getByRole("textbox", { name: "Link" }).inputValue();
+    expect(await tooSmall(), "share dialog").toEqual([]);
+    await open(page, link.replace(/^https?:\/\/[^/]+\/pai-sim\//, "./"));
+    await expect(page.getByRole("region", { name: "Remix" })).toBeVisible();
+    await page.locator("#file-input").setInputFiles(fixture("invalid.xml"));
+    await expect(page.locator("#load-error")).toBeVisible();
+    expect(await tooSmall(), "remix bar and load error").toEqual([]);
+  });
+});
+
+test.describe("follows the device's colour scheme", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`${scheme}: page and 3D sky use the ${scheme} tokens`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await open(page, "./");
+      const colors = await page.evaluate(() => {
+        const v = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+        return { bg: v("--color-bg"), scene: v("--color-scene"), floor: v("--color-floor"), sky: window.__paiSim.sceneColor() };
+      });
+      expect(colors.bg).toBe(scheme === "light" ? "#fbf4e8" : "#1c1512");
+      expect(colors.sky).toBe(colors.scene);
+      expect(await page.evaluate(() => window.__paiSim.floorColor())).toBe(colors.floor);
+    });
+  }
+
+  test("switching light/dark while open updates the 3D sky", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await open(page, "./");
+    const light = await page.evaluate(() => window.__paiSim.sceneColor());
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect.poll(() => page.evaluate(() => window.__paiSim.sceneColor())).not.toBe(light);
+  });
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("no animations and no camera gliding", async ({ page }) => {
+    await open(page, "./");
+    expect(await page.evaluate(() => window.__paiSim.cameraDamping())).toBe(false);
+    await page.locator("#file-input").setInputFiles(fixture("pendulum.xml"));
+    const toastEl = page.locator(".ui-toast");
+    await expect(toastEl).toBeVisible();
+    const seconds = await toastEl.evaluate((e) => parseFloat(getComputedStyle(e).animationDuration));
+    expect(seconds).toBeLessThan(0.01);
+  });
+
+  test("without the setting the camera glides as before", async ({ browser }) => {
+    const ctx = await browser.newContext({ baseURL: "http://localhost:4173/pai-sim/", reducedMotion: "no-preference" });
+    const page = await ctx.newPage();
+    await open(page, "./");
+    expect(await page.evaluate(() => window.__paiSim.cameraDamping())).toBe(true);
+    await ctx.close();
+  });
+});
+
+test("the accessibility check catches real problems (so a pass means something)", async ({ page }) => {
+  await open(page, "./");
+  await page.evaluate(() => {
+    const b = document.createElement("button");
+    b.className = "ui-btn";
+    document.querySelector(".actions")!.append(b); // a button with no name
+    const p = document.createElement("p");
+    p.textContent = "faint text";
+    p.style.cssText = "color:#ccc;background:#fff;position:absolute;top:60px;left:10px";
+    document.body.append(p);
+  });
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  const ids = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id);
+  expect(ids).toContain("button-name");
+  expect(ids).toContain("color-contrast");
+});
