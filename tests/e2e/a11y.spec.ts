@@ -77,6 +77,8 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await shot("tour");
   await guide.getByRole("button", { name: "Skip the tour" }).click();
   await expect(guide).toBeHidden();
+  // Skipping shows a toast; let it go so a half-faded toast isn't audited with the next screen.
+  await expect(page.locator(".ui-toast")).toHaveCount(0, { timeout: 8_000 });
 
   // Builder.
   await header(page).getByRole("button", { name: "Build", exact: true }).click();
