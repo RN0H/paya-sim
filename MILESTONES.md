@@ -15,7 +15,8 @@ everyone, on any device.
 
 Rules for agents (see `CLAUDE.md`):
 
-- Work on the **first milestone that isn't done**. One milestone per PR.
+- Work on the **first milestone in your lane that isn't done** (see
+  "Alpha lanes" below). One milestone per PR.
 - Tick a box only when it's done *and* tested. Leave a short note under
   "Progress notes" when you stop partway.
 - If a milestone is too big for one session, finish a coherent subset, tick
@@ -40,6 +41,45 @@ install and no account at any step:
 > Face and their hash checks out. The policy runs on the phone, and its score
 > matches the claimed one exactly. The phone shows "verified on this device".
 > The person remixes it and shares their own link.
+
+## Alpha lanes
+
+Alpha is built by two scheduled agents working in parallel, one per lane.
+Each agent works only on its own lane's milestones, in the order listed, and
+uses its own branch prefix so the two never collide.
+
+| Lane | Milestones, in order | Branch prefix | Mainly touches |
+|---|---|---|---|
+| **Experience** | A1 → A2 → A9 → A8 | `daily/ux-` | `src/ui/`, styles, first run, ingredient import and card editor, gallery |
+| **Share and policy** | A3 → A4 → A5 → A6 → A7 | `daily/core-` | `src/share/`, `src/policy/`, `src/robot/` (ingredient format), `scripts/` |
+
+- Stay inside your lane's modules. If a milestone needs a small change in the
+  other lane's area (for example the share lane adding a "Details" panel),
+  keep it minimal, use the existing components from `src/ui/components.ts`,
+  and call it out in the PR.
+- Before starting, rebase on the latest `main`; the other lane may have
+  merged since your last run.
+- Edit only your own milestone's boxes in this file, and add Progress notes
+  as new dated lines at the end, so the two lanes don't conflict here.
+- A9 is split across the lanes: the ingredient format and validator
+  (pure logic) are built by the share lane as part of A3; the import, card
+  editor and agent skill are built by the experience lane in A9.
+
+## The Paya kitchen
+
+The product's language, used in the UI and docs (A1 sets it up, every later
+milestone follows it):
+
+| Kitchen word | What it is |
+|---|---|
+| **Ingredient** | A part: wheel, body, link, sensor, or a user's uploaded mesh or MJCF |
+| **Cooking** | Combining ingredients into a robot: drag and drop, or a user's own agent |
+| **Recipe** | A share link: robot + environment + program or policy |
+| **Taste test** | Running a recipe against a challenge; "whose payasam is sweeter?" |
+| **Offerings** | The curated gallery (A8) |
+
+Keep the words friendly but never at the cost of clarity: where a kitchen
+word could confuse, show the plain word next to it ("Ingredients (parts)").
 
 ## Alpha ground rules
 
@@ -88,6 +128,9 @@ Goal: Paya Sim looks and feels like one warm, inviting product, not a lab tool.
       (dev dependency only): zero serious or critical violations on every
       screen, desktop and phone.
 - [x] Respects `prefers-reduced-motion` and `prefers-color-scheme`.
+- [ ] Kitchen vocabulary (see "The Paya kitchen" above) across the UI:
+      parts panel → "Ingredients (parts)", share → "Share recipe", gallery
+      → "Offerings". Plain words stay visible next to kitchen words.
 - **Acceptance:** the axe check runs on every screen in desktop and 390×844
   viewports with zero serious or critical violations; a unit test checks every
   token colour pair used for text against AA contrast; e2e screenshots of every
@@ -127,7 +170,19 @@ today keep opening forever.
     robot: <spec hash>, io: { observation layout, normalization, action
     scaling, control Hz }, license, deterministic: boolean }`;
   - an optional **claimed result**: `{ score, traceHash, seeds, engine }`,
-    where `engine` identifies the MuJoCo build and the policy runner version.
+    where `engine` identifies the MuJoCo build and the policy runner version;
+  - optional **ingredient** references for user-made parts, same shape as
+    policy weights: `{ sha256, url, format, license }`, so recipes with
+    uploaded parts can be shared later without changing the format.
+- [ ] Ingredient format + validator (`src/robot/ingredient.ts`, pure, also
+      usable headlessly; the gate for A9): an ingredient package = a mesh
+      (STL) or MJCF fragment plus its card (name, material or mass, attachment
+      points, joint type if any, collision shape, license). The validator
+      checks the schema, size and mesh limits (max file size, max triangles),
+      that nothing executable is included, and runs a physics sanity test
+      (drop the part in an empty scene for 2 s: zero instability, mass and
+      inertia valid). Every ingredient passes this gate before use, whoever
+      made it.
 - [ ] Canonical hashing (`src/share/hash.ts`, pure): a stable SHA-256 of a
       robot spec, a policy reference and a full sim state (canonical JSON:
       sorted keys, fixed number formatting), so the same thing always gets
@@ -271,12 +326,47 @@ delightful to open, share and remix.
   on phone and desktop and opens every entry with no console errors; axe
   check passes; screenshots attached.
 
+## A9 — Bring your own ingredient
+
+Goal: anyone can add their own part, either by having their own agent build
+it or by uploading a file, and it stays private until they share it.
+
+- [ ] Import an ingredient package (drag and drop or file picker). It passes
+      the A3 validator or is refused with a plain-language reason. Imported
+      ingredients are stored only in the browser (IndexedDB, wrapped in
+      try/catch) and appear in the parts panel under "My ingredients".
+- [ ] Traditional upload: an STL or MJCF file plus a guided card editor with
+      sensible defaults: pick a material (mass and inertia computed from
+      shape and density), place attachment points by tapping the model, pick
+      a joint type, and an automatic simplified collision shape. Phone first.
+- [ ] Agent route: an agent skill (`docs/agents/ingredient-skill.md`) that
+      teaches any user's agent the ingredient rules and how to run the
+      validator headlessly (`npx`/Node, using the same module) before handing
+      the package to the user. The agent works for the user only; nothing is
+      sent to Paya Sim.
+- [ ] Sharing: "Share this ingredient" explains in plain words that it will be
+      published (to Hugging Face, by the user) and shows the license; the
+      recipe then carries the ingredient's hash and URL, and the receiver's
+      browser checks the hash. A recipe that uses a private ingredient can't
+      be shared until the ingredient is shared; the UI says so instead of
+      making a link that breaks for the receiver.
+- **Acceptance:** unit tests: fixture ingredient packages (a valid wheel STL,
+  a valid MJCF bracket, an oversized mesh, a missing card field, a part that
+  blows up in the drop test) are accepted or refused correctly with the right
+  reason; e2e at 390×844 touch: upload an STL, fill the card using taps only,
+  attach it to a rover, drive it, reload and find it under "My ingredients";
+  e2e: a recipe with a private ingredient shows the "share the ingredient
+  first" message; with the ingredient served from a local fixture at a
+  Hugging Face-style path, the shared recipe opens in a fresh page with the
+  ingredient intact and a tampered file is refused; axe check passes on every
+  new screen and state; screenshots attached.
+
 ---
 
-When A8 is merged and the **(owner)** exit test passes on the iPhone, alpha
-is done. Not scheduled for alpha: more devices (Android, desktop Safari),
+When every alpha milestone (A1–A9) is merged and the **(owner)** exit
+test passes on the iPhone, alpha is done. Not scheduled for alpha: more devices (Android, desktop Safari),
 other hosting platforms besides Hugging Face, batches (collections of links),
-benchmarks and leaderboards, volunteer verification, consented data
+benchmarks and leaderboards (taste tests), cooking by chat, volunteer verification, consented data
 contribution, real-robot pairs and the sim-to-real gap graph.
 
 ---
