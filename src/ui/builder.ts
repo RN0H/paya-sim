@@ -158,6 +158,11 @@ export class BuilderPanel {
     this.apply(spec, `Started from ${spec.name}.`, true);
   }
 
+  /** Build `spec` as if the user had picked it here (the guided tour changes the robot this way). */
+  useSpec(spec: RobotSpec, said: string): void {
+    this.apply(cloneSpec(spec), said, true);
+  }
+
   /**
    * Tell the panel whether the sim is running its robot. When it isn't (the
    * user picked another scene), the panel says so and offers to show it.

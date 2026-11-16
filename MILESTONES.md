@@ -81,7 +81,7 @@ Goal: Paya Sim looks and feels like one warm, inviting product, not a lab tool.
       properties): colours (light and dark), type scale, spacing, radii,
       focus ring. Warm, festive palette inspired by the name; every text and
       icon colour pair meets WCAG 2.2 AA contrast.
-- [ ] A small component set used everywhere: button, icon button, panel or
+- [x] A small component set used everywhere: button, icon button, panel or
       bottom sheet, dialog, toast, toggle, select. Existing panels (builder,
       code, share, goal banner) move onto it.
 - [x] Automated accessibility check in the e2e suite with `@axe-core/playwright`
@@ -99,16 +99,16 @@ Goal: Paya Sim looks and feels like one warm, inviting product, not a lab tool.
 Goal: a person with no robotics background, on a phone, makes a robot do
 something and feels good about it, without reading instructions.
 
-- [ ] A first screen that asks one simple question ("What do you want to
+- [x] A first screen that asks one simple question ("What do you want to
       try?") with three or four big choices (e.g. drive a robot, build your
       own, watch a robot walk, open something shared), not a full editor.
-- [ ] A guided first run: pick a ready-made robot → see it move → change one
+- [x] A guided first run: pick a ready-made robot → see it move → change one
       thing → see the difference → "Share it". Skippable at every step, never
       shown again once finished or skipped (remembered in `localStorage`,
       wrapped in try/catch).
-- [ ] The full editor (builder, code, environments) stays one tap away for
+- [x] The full editor (builder, code, environments) stays one tap away for
       people who want it.
-- [ ] Every default UI string reviewed for jargon (ground rule 1).
+- [x] Every default UI string reviewed for jargon (ground rule 1).
 - **Acceptance:** e2e on a 390×844 touch viewport completes the guided run
   using only taps (no test hooks) and ends with a share link copied; the same
   run passes with keyboard only on desktop; e2e checks the guide doesn't
@@ -545,3 +545,27 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - `tests/e2e/a11y.spec.ts` walks every screen (phone/desktop ×
     light/dark) with axe; add a step there for every new screen or state.
   - Blockly keeps its own light theme in dark mode (`--color-blocks-*`).
+- 2026-11-16 (A2): done, and A1's component-set box with it (the tour uses
+  `toggle()` and `iconButton()`). Notes for later milestones:
+  - `src/ui/firstRunModel.ts` (pure, unit-tested) + `src/ui/firstRun.ts`
+    (DOM: `Welcome`, the modal "What do you want to try?" screen, and
+    `Guide`, the tour card over the sim). Main wires them at the end of
+    `main()`. Remembered as `localStorage["paya.firstRun"]` = `done` |
+    `skipped`; the welcome only shows on a plain visit (no `#s=`, no
+    `?scene=` / `?env=`). The "Paya Sim" name in the header (`#home`)
+    reopens it on purpose.
+  - Every e2e file starts as a returning visitor: `playwright.config.ts`
+    sets that storage by default. `tests/e2e/firstRun.spec.ts` (and any new
+    first-visit test) uses `test.use({ storageState: { cookies: [], origins: [] } })`.
+  - The tour's demo drive is an ordinary program (`GUIDE_PROGRAM`) run
+    through the M4 runner; the distance is measured inside the physics step
+    at exactly 3 s of sim time, so it's the same on every device. A unit test
+    checks every template moves and every switch makes a visible difference.
+  - Start-screen choices: drive a robot (the tour), build your own (builder
+    open), take on a challenge (line track), open something shared (paste a
+    link; only its `#s=` part is used, so links from any origin open here).
+    A8's gallery should become a fifth choice or replace the last one.
+  - Jargon pass: HUD reads "Time 4.2 s" (+ "running slow", "simple
+    graphics"; the numbers are in its tooltip), "Open file", "drag to look
+    around", scenes "Robot arm" / "Pole on a cart". The Code panel keeps
+    "every tick" (it's the advanced editor; the blocks are named that).

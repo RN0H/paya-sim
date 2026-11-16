@@ -1,7 +1,8 @@
 /**
  * A1 browser checks: accessibility and the design system.
  *
- * axe-core checks every screen (the sim, the builder, the code panel in both
+ * axe-core checks every screen (the sim, the start screen and the tour (A2;
+ * every tour step is also checked in firstRun.spec.ts), the builder, the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
  * error and a toast) on desktop and on a 390×844 touch phone, in light and
  * dark mode: zero serious or critical violations. Each state is
@@ -56,6 +57,26 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.locator("#status")).toBeHidden();
   await audit(page, "the sim");
   await shot("home");
+
+  // A2: the start screen (a returning visitor opens it from the Paya Sim name),
+  // its pasted-link form with an error, and the tour's first step.
+  await header(page).getByRole("button", { name: /Paya Sim/ }).click();
+  const welcome = page.getByRole("dialog", { name: "What do you want to try?" });
+  await expect(welcome).toBeVisible();
+  await audit(page, "the start screen");
+  await shot("welcome");
+  await welcome.getByRole("button", { name: /^Open something shared/ }).click();
+  await welcome.getByRole("textbox", { name: "Shared link" }).fill("nope");
+  await welcome.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(welcome.getByRole("alert")).not.toBeEmpty();
+  await audit(page, "the start screen's link form");
+  await welcome.getByRole("button", { name: /^Drive a robot/ }).click();
+  const guide = page.locator("#guide");
+  await expect(guide.getByRole("heading", { name: "Pick a robot" })).toBeVisible();
+  await audit(page, "the tour");
+  await shot("tour");
+  await guide.getByRole("button", { name: "Skip the tour" }).click();
+  await expect(guide).toBeHidden();
 
   // Builder.
   await header(page).getByRole("button", { name: "Build", exact: true }).click();

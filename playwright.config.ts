@@ -17,6 +17,12 @@ export default defineConfig({
     ...(executablePath ? {} : { channel: "chromium" }),
     baseURL: "http://localhost:4173/pai-sim/",
     viewport: { width: 1280, height: 800 },
+    // A returning visitor: the first-run welcome (A2) has been seen, so tests
+    // start on the sim as before. tests/e2e/firstRun.spec.ts clears this.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: "http://localhost:4173", localStorage: [{ name: "paya.firstRun", value: "done" }] }],
+    },
     launchOptions: {
       ...(executablePath ? { executablePath } : {}),
       args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
