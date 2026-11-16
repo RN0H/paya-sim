@@ -11,6 +11,7 @@ import { loadEngine, Sim, type Mujoco } from "../../src/physics/engine";
 import {
   checkPackage,
   dropScene,
+  ingredientMjcf,
   MAX_PACKAGE_BYTES,
   MAX_TRIANGLES,
   mjcfToXml,
@@ -102,12 +103,40 @@ describe("schema", () => {
     for (const re of [/needs a name/, /material must be one of/, /mass must be/, /attachment point/, /joint type/, /collision shape/, /license/, /scale/]) expect(why).toMatch(re);
   });
 
-  it("needs a material or a mass; a mass alone is fine", () => {
+  it("needs a material or a mass; for an STL part a mass alone is fine", () => {
     const { material: _m, ...noMaterial } = good().card;
     expect(reasons(checkPackage({ ...good(), card: noMaterial }))).toMatch(/material .* or a mass/);
-    const r = validateIngredient(mj, JSON.stringify({ ...good(), card: { ...noMaterial, mass: 0.2 } }));
+    const wheel = fixtureJson("wheel-stl.json");
+    const { material: _w, ...wheelCard } = wheel.card;
+    const r = validateIngredient(mj, JSON.stringify({ ...wheel, card: { ...wheelCard, mass: 0.2 } }));
     expect(reasons(r)).toBe("");
     if (r.ok) expect(r.value.drop.mass).toBeCloseTo(0.2, 9);
+  });
+
+  it("an MJCF part takes its mass from its geoms: a material is needed, a card mass is refused", () => {
+    const { material: _m, ...noMaterial } = good().card;
+    expect(reasons(checkPackage({ ...good(), card: { ...noMaterial, mass: 0.2 } }))).toMatch(/needs a material.*mass=/);
+    expect(reasons(checkPackage({ ...good(), card: { ...good().card, mass: 0.2 } }))).toMatch(/mass comes from its geoms/);
+    // Geoms with their own mass keep it; the others are made of the material.
+    const xml = '<geom type="box" size="0.01 0.01 0.01" mass="0.5"/><geom type="box" size="0.01 0.01 0.01" pos="0 0 0.03"/>';
+    const r = validateIngredient(mj, JSON.stringify({ ...good(), shape: { kind: "mjcf", xml } }));
+    expect(reasons(r)).toBe("");
+    if (r.ok) expect(r.value.drop.mass).toBeCloseTo(0.5 + 2700 * 0.02 ** 3, 9);
+  });
+
+  it("the drop test checks exactly the MJCF a robot would get (no test-only mass settings)", () => {
+    const prep = prepareIngredient(good());
+    if (!prep.ok) throw new Error(reasons(prep));
+    const { body } = ingredientMjcf(prep.value);
+    expect(dropScene(prep.value)).toContain(body);
+    expect(dropScene(prep.value)).not.toMatch(/settotalmass/);
+  });
+
+  it("accepts base64 wrapped over lines, and refuses bidi tricks in the name", () => {
+    const wheel = fixtureJson("wheel-stl.json");
+    const data = (wheel.shape as { data: string }).data.replace(/.{76}/g, "$&\n");
+    expect(reasons(validateIngredient(mj, JSON.stringify({ ...wheel, shape: { kind: "stl", data } })))).toBe("");
+    expect(reasons(checkPackage({ ...wheel, card: { ...wheel.card, name: "wheel\u202egnp.exe" } }))).toMatch(/name must be/);
   });
 
   it("checks attachment points", () => {
@@ -170,6 +199,26 @@ describe("nothing executable", () => {
       ["<geom type=box size=1/>", /isn't well-formed/],
     ] as const;
     for (const [xml, re] of bad) expect(reasons(parseMjcfFragment(xml)), xml).toMatch(re);
+  });
+
+  it("a joint must be inside a child body (the part's own joint is on the card)", () => {
+    expect(reasons(parseMjcfFragment('<joint type="hinge"/><geom type="box" size="1 1 1"/>'))).toMatch(/joint> can only go inside a child <body>/);
+  });
+
+  it("hostile values can't make the checker slow (no regex backtracking blow-ups)", () => {
+    const cases = [
+      `<geom type="box" size="${"1".repeat(99_000)}x"/>`,
+      `<geom type="box" size="${"1 ".repeat(49_000)}x"/>`,
+      "<" + " ".repeat(99_000),
+      "<geom" + " ".repeat(99_000) + "x",
+      `<geom type="box" size="1 1 1"${' a="1"'.repeat(14_000)}`,
+      "<geom " + "a=".repeat(40_000),
+    ];
+    for (const xml of cases) {
+      const t = performance.now();
+      expect(parseMjcfFragment(xml).ok).toBe(false);
+      expect(performance.now() - t, xml.slice(0, 30)).toBeLessThan(250);
+    }
   });
 
   it("deep nesting and too many elements are refused", () => {

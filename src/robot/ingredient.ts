@@ -21,6 +21,9 @@
  * Pure logic plus the physics engine wrapper: no DOM, no Three.js, so it
  * runs in Node (tests, a user's own agent) exactly as in the browser.
  * Every refusal is a plain-language sentence.
+ *
+ * Units: metres, kilograms, and angles in radians (MJCF `euler`, `range` and
+ * `axisangle` values are read as radians, unlike MuJoCo's degree default).
  */
 import { Sim, friendlyLoadError, type Mujoco } from "../physics/engine";
 import { xmlAttr } from "./compile";
@@ -111,7 +114,8 @@ export type Checked<T> = { ok: true; value: T } | { ok: false; reasons: string[]
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const own = (o: Record<string, unknown>, k: string): unknown => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 const isVec3 = (x: unknown): x is [number, number, number] => Array.isArray(x) && x.length === 3 && x.every((v) => typeof v === "number" && Number.isFinite(v));
-const PRINTABLE = /^[^\u0000-\u001f\u007f]*$/;
+/** No control characters and no bidirectional overrides (which can make a name display as something else). */
+const PRINTABLE = /^[^\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]*$/;
 const NAME_TOKEN = /^[A-Za-z0-9_-]{1,40}$/;
 
 function unknownKeys(o: Record<string, unknown>, allowed: readonly string[], where: string, reasons: string[]): void {
@@ -167,6 +171,14 @@ export function checkPackage(data: unknown): Checked<IngredientPackage> {
   const card = checkCard(own(data, "card"), reasons);
   const shape = checkShape(own(data, "shape"), reasons);
   if (card && shape && shape.kind === "mjcf" && card.scale !== undefined) reasons.push("The card's \"scale\" is only for STL meshes; write MJCF sizes in metres.");
+  if (card && shape && shape.kind === "mjcf" && card.material === undefined) {
+    // One rule for the gate and for robots: an MJCF part's mass comes from its geoms, made of the card's material
+    // unless a geom gives its own mass or density. A total mass on the card would mean something else in each.
+    reasons.push("An MJCF ingredient needs a material on the card (its geoms are made of it). To set exact masses, put mass=\"…\" on the geoms.");
+  }
+  if (card && shape && shape.kind === "mjcf" && card.mass !== undefined) {
+    reasons.push("An MJCF ingredient's mass comes from its geoms: remove the card's mass and give a material (or put mass=\"…\" on the geoms).");
+  }
   if (reasons.length || !card || !shape) return { ok: false, reasons: reasons.length ? reasons : ["This ingredient file is incomplete."] };
   return { ok: true, value: { format: INGREDIENT_FORMAT, version: INGREDIENT_VERSION, card, shape } };
 }
@@ -244,7 +256,9 @@ function checkShape(x: unknown, reasons: string[]): IngredientShape | null {
   const kind = own(x, "kind");
   if (kind === "stl") {
     unknownKeys(x, ["kind", "data"], "shape", reasons);
-    const data = own(x, "data");
+    const raw = own(x, "data");
+    // Accept base64 wrapped over lines (the \`base64\` command's default output).
+    const data = typeof raw === "string" && raw.length <= MAX_PACKAGE_BYTES ? raw.replace(/[\r\n]/g, "") : raw;
     if (typeof data !== "string" || !/^[A-Za-z0-9+/]*={0,2}$/.test(data) || data.length % 4 !== 0 || data.length === 0) {
       reasons.push("The STL mesh isn't readable (it should be base64 text).");
       return null;
@@ -402,7 +416,15 @@ export interface MjcfElement {
   children: MjcfElement[];
 }
 
-const NUMS = /^\s*-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?(\s+-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?)*\s*$/;
+/** One decimal number. Unambiguous (no nested quantifiers that can split a digit run two ways), so it's linear time. */
+const NUMBER = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d{1,3})?$/;
+/** Longest attribute value we look at (checked before any pattern runs). */
+const MAX_ATTR_CHARS = 400;
+/** A space-separated list of numbers, checked token by token (no regex backtracking over the whole value). */
+const isNumberList = (value: string): boolean => {
+  const parts = value.trim().split(/\s+/);
+  return parts.length > 0 && parts.length <= 40 && parts.every((t) => NUMBER.test(t));
+};
 const GEOM_TYPES = ["sphere", "capsule", "ellipsoid", "cylinder", "box"];
 const POSE = ["pos", "quat", "euler", "axisangle"];
 /** Every element and attribute an ingredient's MJCF may use. Anything else is refused. */
@@ -434,7 +456,8 @@ export function parseMjcfFragment(xml: string): Checked<MjcfElement[]> {
   const roots: MjcfElement[] = [];
   const stack: MjcfElement[] = [];
   let count = 0;
-  const tagRe = /<\s*(\/?)\s*([A-Za-z_][\w.-]*)((?:\s+[A-Za-z_][\w.-]*\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)\s*>/y;
+  // XML allows no space after "<" or between "/" and ">": the pattern has no two adjacent optional runs, so it stays linear.
+  const tagRe = /<(\/?)([A-Za-z_][\w.-]*)((?:\s+[A-Za-z_][\w.-]*\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>/y;
   let at = 0;
   while (at < src.length) {
     const lt = src.indexOf("<", at);
@@ -472,7 +495,8 @@ export function parseMjcfFragment(xml: string): Checked<MjcfElement[]> {
       if (!rule) return fail(`<${tag}> can't have the attribute "${key}" in an ingredient.`);
       if (seen.has(key)) return fail(`<${tag}> has "${key}" twice.`);
       seen.add(key);
-      if (rule === "name" ? !NAME_TOKEN.test(value) : rule === "nums" ? !NUMS.test(value) || value.length > 400 : !rule.includes(value)) {
+      if (value.length > MAX_ATTR_CHARS) return fail(`<${tag} ${key}> is too long.`);
+      if (rule === "name" ? !NAME_TOKEN.test(value) : rule === "nums" ? !isNumberList(value) : !rule.includes(value)) {
         return fail(`<${tag} ${key}="${value.slice(0, 30)}"> isn't a value we accept${rule === "nums" ? " (it should be numbers)" : rule === "name" ? " (names use letters, digits, - and _)" : ` (use one of: ${(rule as readonly string[]).join(", ")})`}.`);
       }
       if (rule === "nums" && value.trim().split(/\s+/).map(Number).some((v) => !Number.isFinite(v) || Math.abs(v) > 1e6)) return fail(`<${tag} ${key}> has a number that's far too large.`);
@@ -480,6 +504,9 @@ export function parseMjcfFragment(xml: string): Checked<MjcfElement[]> {
     }
     const el: MjcfElement = { tag, attrs, children: [] };
     const parent = stack[stack.length - 1];
+    if (!parent && tag === "joint") {
+      return fail("a <joint> can only go inside a child <body> (it joins that body to the part). The part's own joint to the robot is the card's joint type.");
+    }
     if (parent) {
       if (!CAN_HAVE_CHILDREN.has(parent.tag)) return fail(`<${parent.tag}> can't contain other elements.`);
       parent.children.push(el);
@@ -573,11 +600,8 @@ function renameFragment(els: MjcfElement[], prefix: string): MjcfElement[] {
 /** A complete test scene: a floor and the part on a free joint, `height` m up. */
 export function dropScene(prep: PreparedIngredient, height = 0.5): string {
   const { asset, body } = ingredientMjcf(prep);
-  // A mass on the card is the whole part's mass. The part is the only thing
-  // with mass here, so MuJoCo's settotalmass scales an MJCF part to it.
-  const total = prep.fragment && prep.pkg.card.mass !== undefined ? ` settotalmass="${num(prep.pkg.card.mass)}"` : "";
   return `<mujoco model="ingredient drop test">
-  <compiler angle="radian" autolimits="true"${total}/>
+  <compiler angle="radian" autolimits="true"/>
   <option timestep="0.002" integrator="implicitfast"/>
   <asset>${asset}</asset>
   <worldbody>

@@ -1,12 +1,12 @@
 {
   "bytes:empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "bytes:paya": "d753fb336acd0ae809a7f3dcf618d2c51a45fbea3515a72c18c28f244e9ce5cd",
-  "robot:scout": "eb3f7e1b108ebfbf0a21347117c6f4e170b7803bd0eb8ea10967ed5ce3c3e275",
-  "robot:hauler": "dea5c2105ef13e2f52ca683413ec683b1e0ac7e7b1a668c6f42521b9741baf3e",
-  "robot:sensor-bot": "5985b8a9616183ee1f5481d5ff831565d9b6e6ae023ca897d0bc3059a17e16e9",
-  "robot:unicode": "4cbe1d3c50585514d017a6d3f5562111fc302a1baea3212ef9a0b75d68348d3d",
-  "policy:line-rover": "995915c48a86be99a313beaebca53bccde1f01fe9d989cdfc0cb83e233538bd4",
-  "policy:no-normalization": "8eeb7525b6e749739e0af5857909c3027dadc645743c6e1f6d4e568b58733222",
+  "robot:scout": "158148413c4194ecd7323e9f70340ac4f0112171008b6a70aaacc2953492442e",
+  "robot:hauler": "9767866c093e3c66925a89f156a9581fb332ae1294cb2f1214e612423904d3d8",
+  "robot:sensor-bot": "4f6d5254465959928351eff2b8b6f983941729c47ebc2c2391b8c68d4d5a03ec",
+  "robot:sensor-bot-line-only": "b0fd9361085f8fc7226e7b92051fcf4ad6bd7433cc0b197405c807d4f7a67456",
+  "policy:line-rover": "87ee8ce4694a3034ed536d1c3e9120b3056180b76e8ac4a65bb3ba2f468f3d46",
+  "policy:no-normalization": "235b1b150aaf698e59ea488ad165b13bce1c405912cea904f6ec5bfbbe2e1a3f",
   "state:rest": "5aa32c5b332bad6a380bf2af6b226943b78fa790a4ecf965b17aca0d8918607c",
   "state:moving": "cd8c08ccdd9f66425cb831359e1825bb5521a3ee08a0864c344a06eecb55945e"
 }

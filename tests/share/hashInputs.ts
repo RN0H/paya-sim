@@ -4,8 +4,13 @@
  * and claimed result refers to.
  */
 import { hashPolicyRef, hashRobotSpec, hashSimState, sha256Hex } from "../../src/share/hash";
-import { templateSpec } from "../../src/robot/templates";
+import type { RobotSpec } from "../../src/robot/spec";
 import type { PolicyRef } from "../../src/share/link";
+
+// Literal specs (not templateSpec()), so a template change can never move a golden hash.
+const SCOUT: RobotSpec = { version: 1, name: "Scout", chassis: "chassis_small", wheels: "wheel_large", motor: "motor_fast", caster: "caster_ball", sensors: [], color: "#e8590c" };
+const HAULER: RobotSpec = { version: 1, name: "Hauler", chassis: "chassis_large", wheels: "wheel_small", motor: "motor_strong", caster: "caster_ball", sensors: [], color: "#2f9e44" };
+const SENSOR_BOT: RobotSpec = { version: 1, name: "Sensor bot", chassis: "chassis_medium", wheels: "wheel_small", motor: "motor_fast", caster: "caster_ball", sensors: ["distance", "line"], color: "#1c7ed6" };
 
 const policy = (): PolicyRef => ({
   weights: {
@@ -13,7 +18,7 @@ const policy = (): PolicyRef => ({
     url: "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567/policy.safetensors",
     format: "safetensors",
   },
-  robot: hashRobotSpec(templateSpec("sensor-bot")),
+  robot: hashRobotSpec(SENSOR_BOT),
   io: {
     observation: [
       { source: "sensor:line_left", size: 1 },
@@ -31,10 +36,10 @@ const policy = (): PolicyRef => ({
 export const GOLDEN_INPUTS: Record<string, () => string> = {
   "bytes:empty": () => sha256Hex(new Uint8Array(0)),
   "bytes:paya": () => sha256Hex("payasam 🍮"),
-  "robot:scout": () => hashRobotSpec(templateSpec("scout")),
-  "robot:hauler": () => hashRobotSpec(templateSpec("hauler")),
-  "robot:sensor-bot": () => hashRobotSpec(templateSpec("sensor-bot")),
-  "robot:unicode": () => hashRobotSpec({ ...templateSpec("scout"), name: "Robo 🤖 Ünï", color: "#3366cc" }),
+  "robot:scout": () => hashRobotSpec(SCOUT),
+  "robot:hauler": () => hashRobotSpec(HAULER),
+  "robot:sensor-bot": () => hashRobotSpec(SENSOR_BOT),
+  "robot:sensor-bot-line-only": () => hashRobotSpec({ ...SENSOR_BOT, sensors: ["line"] }),
   "policy:line-rover": () => hashPolicyRef(policy()),
   "policy:no-normalization": () => {
     const p = policy();

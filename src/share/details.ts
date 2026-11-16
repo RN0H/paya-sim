@@ -7,6 +7,18 @@
 import { hashRobotSpec } from "./hash";
 import type { ShareState } from "./link";
 
+/**
+ * A web address as the browser will really use it (punycode hosts, escaped
+ * characters), so a lookalike or right-to-left trick can't hide the real host.
+ */
+function shownUrl(url: string): string {
+  try {
+    return new URL(url).href;
+  } catch {
+    return url;
+  }
+}
+
 export interface DetailRow {
   /** Plain label, e.g. "Robot fingerprint (hash)". */
   term: string;
@@ -26,13 +38,15 @@ export function shareDetails(state: ShareState): DetailRow[] {
   const p = state.policy;
   if (p) {
     rows.push({ term: "Brain file (policy) fingerprint", value: p.weights.sha256, code: true });
-    rows.push({ term: "Brain file source", value: p.weights.url, href: p.weights.url, code: true });
+    rows.push({ term: "Brain file source", value: shownUrl(p.weights.url), href: shownUrl(p.weights.url), code: true });
     rows.push({ term: "Brain file license", value: p.license });
     rows.push({ term: "Brain file type", value: p.weights.format });
-    rows.push({
-      term: "Made for",
-      value: robotHash === p.robot ? "this robot's body" : "a different body (it may not work on this robot)",
-    });
+    if (robotHash) {
+      rows.push({
+        term: "Made for",
+        value: robotHash === p.robot ? "this robot's body" : "a different body (it may not work on this robot)",
+      });
+    }
     rows.push({ term: "Can be checked exactly", value: p.deterministic ? "yes (runs the same on every device)" : "no (results can differ between devices)" });
     rows.push({
       term: "Inputs and outputs",
@@ -49,7 +63,7 @@ export function shareDetails(state: ShareState): DetailRow[] {
   for (const [i, ing] of (state.ingredients ?? []).entries()) {
     const n = (state.ingredients ?? []).length > 1 ? ` ${i + 1}` : "";
     rows.push({ term: `Ingredient${n} (part) fingerprint`, value: ing.sha256, code: true });
-    rows.push({ term: `Ingredient${n} source`, value: ing.url, href: ing.url, code: true });
+    rows.push({ term: `Ingredient${n} source`, value: shownUrl(ing.url), href: shownUrl(ing.url), code: true });
     rows.push({ term: `Ingredient${n} license`, value: ing.license });
   }
   return rows;

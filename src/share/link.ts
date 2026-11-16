@@ -365,7 +365,7 @@ function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; 
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-const PICKLE = "This robot's brain file is a kind (a Python \"pickle\" file) that can run hidden code when it's opened, so we won't open it.";
+const PICKLE = "This link points to a Python \"pickle\" file, a kind of file that can run hidden code when it's opened, so we won't open it.";
 const isHex64 = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
 const isLicense = (x: unknown): x is string => typeof x === "string" && x.length > 0 && x.length <= MAX_LICENSE_CHARS && /^[\x20-\x7e]+$/.test(x);
 const isFiniteNumber = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);

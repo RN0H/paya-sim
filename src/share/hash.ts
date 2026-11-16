@@ -154,7 +154,7 @@ export function canonicalJson(value: unknown): string {
     else if (typeof x === "number") {
       if (!Number.isFinite(x)) throw new Error("canonicalJson: NaN and infinities can't be hashed");
       out.push(Object.is(x, -0) ? "0" : String(x));
-    } else if (typeof x === "string") out.push(JSON.stringify(x));
+    } else if (typeof x === "string") out.push(str(x));
     else if (Array.isArray(x)) {
       if (seen.has(x)) throw new Error("canonicalJson: cycle");
       seen.add(x);
@@ -167,6 +167,9 @@ export function canonicalJson(value: unknown): string {
       out.push("]");
       seen.delete(x);
     } else if (typeof x === "object") {
+      const proto = Object.getPrototypeOf(x) as unknown;
+      // Typed arrays, Maps, Dates… have no single JSON form: convert them first.
+      if (proto !== Object.prototype && proto !== null) throw new Error("canonicalJson: only plain objects and arrays can be hashed");
       if (seen.has(x)) throw new Error("canonicalJson: cycle");
       seen.add(x);
       const rec = x as Record<string, unknown>;
@@ -175,7 +178,7 @@ export function canonicalJson(value: unknown): string {
       out.push("{");
       keys.forEach((k, i) => {
         if (i) out.push(",");
-        out.push(JSON.stringify(k), ":");
+        out.push(str(k), ":");
         walk(rec[k]);
       });
       out.push("}");
@@ -184,6 +187,24 @@ export function canonicalJson(value: unknown): string {
   };
   walk(value);
   return out.join("");
+}
+
+/** True when `s` has an unpaired UTF-16 surrogate (RFC 8785 refuses them: they have no UTF-8 form). */
+function hasLoneSurrogate(s: string): boolean {
+  // A loop, not a lookbehind regex: Safari before 16.4 can't parse lookbehind.
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const next = s.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) i++;
+      else return true;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+  }
+  return false;
+}
+function str(s: string): string {
+  if (hasLoneSurrogate(s)) throw new Error("canonicalJson: text with a lone surrogate can't be hashed");
+  return JSON.stringify(s);
 }
 
 /** SHA-256 of the canonical JSON of `value`. */
@@ -195,9 +216,22 @@ export function hashJson(value: unknown): string {
 // Each hash is domain-separated with a tag, so a robot spec and a policy
 // reference that happen to have the same JSON never share a hash.
 
-/** The hash a policy names as the body it was trained for (`policy.robot`). */
+/**
+ * The robot's body fingerprint: the hash a policy names as the body it was
+ * trained for (`policy.robot`). Only what changes the physics counts: the
+ * name and colour don't, and sensors are a set (their order doesn't matter),
+ * so renaming or recolouring a robot keeps its policy's "made for this body".
+ */
 export function hashRobotSpec(spec: RobotSpec): string {
-  return hashJson({ kind: "paya/robot", v: 1, spec });
+  const body = {
+    version: spec.version,
+    chassis: spec.chassis,
+    wheels: spec.wheels,
+    motor: spec.motor,
+    caster: spec.caster,
+    sensors: [...new Set(spec.sensors)].sort(),
+  };
+  return hashJson({ kind: "paya/robot", v: 1, body });
 }
 
 /** A full physics state, as a policy runner or verifier records it. */

@@ -72,6 +72,14 @@ describe("canonical JSON (RFC 8785)", () => {
     expect(canonicalJson({ a: 1, u: undefined })).toBe(canonicalJson({ a: 1 }));
   });
 
+  it("refuses text with lone surrogates and objects that aren't plain JSON", () => {
+    expect(() => canonicalJson("\ud800")).toThrow();
+    expect(() => canonicalJson({ ["\udc00"]: 1 })).toThrow();
+    expect(canonicalJson("\ud83d\ude00")).toBe('"\ud83d\ude00"');
+    for (const x of [new Float64Array([1]), new Map(), new Date(0), new (class A {})()]) expect(() => canonicalJson(x)).toThrow();
+    expect(canonicalJson(Object.create(null) as object)).toBe("{}");
+  });
+
   it("refuses values JSON can't hold exactly", () => {
     for (const x of [NaN, Infinity, -Infinity, () => 1, undefined, [undefined], 1n, Symbol("s")]) expect(() => canonicalJson(x)).toThrow();
     const cyc: Record<string, unknown> = {};
@@ -95,28 +103,29 @@ describe("golden hashes", () => {
 });
 
 describe("hashes change when any hashed field changes", () => {
-  it("robot spec: every field", () => {
+  it("robot body: every physical field changes it; name, colour and sensor order don't", () => {
     const base = templateSpec("sensor-bot");
     const h = hashRobotSpec(base);
     expect(isSha256(h)).toBe(true);
     expect(hashRobotSpec(templateSpec("sensor-bot"))).toBe(h);
     const changes = [
-      { ...base, name: base.name + "!" },
       { ...base, chassis: "chassis_large" },
       { ...base, wheels: "wheel_large" },
       { ...base, motor: "motor_strong" },
-      { ...base, color: "#000001" },
-      { ...base, color: undefined },
+      { ...base, caster: "caster_other" },
       { ...base, sensors: ["distance"] },
-      { ...base, sensors: ["line", "distance"] },
+      { ...base, sensors: [] },
       { ...base, version: 2 },
     ];
-
     const seen = new Set([h]);
     for (const c of changes) {
       const hc = hashRobotSpec(c as typeof base);
       expect(seen.has(hc), JSON.stringify(c)).toBe(false);
       seen.add(hc);
+    }
+    // Cosmetic changes keep the fingerprint, so a renamed or recoloured robot keeps its policy.
+    for (const same of [{ ...base, name: "Renamed" }, { ...base, color: "#000001" }, { ...base, color: undefined }, { ...base, sensors: ["line", "distance"] }]) {
+      expect(hashRobotSpec(same as typeof base), JSON.stringify(same)).toBe(h);
     }
   });
 

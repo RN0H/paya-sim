@@ -524,22 +524,27 @@ async function main(): Promise<void> {
       onStop: () => stopProgram("Stopped."),
     });
     if (opened?.program) code.restore(opened.program);
+    // A link without a program opens with the starter program; while that's
+    // untouched, re-sharing leaves it out, so the same recipe gives the same link.
+    const starterProgram = opened && !opened.program ? JSON.stringify(code.program()) : null;
     syncUi();
 
     // ---- Share + remix ---------------------------------------------------------
     /** The sim as a link describes it, or why it can't be shared. */
     const snapshot = (): ShareCore | string => {
       const p = code.program();
-      const program = p.blocks ? { ...p, blocks: stripBlockIds(p.blocks) } : p;
-      // A policy and ingredients from the opened link travel with it (nothing here edits them yet).
-      const carried: Pick<ShareCore, "policy" | "ingredients"> = {};
-      if (opened?.policy) carried.policy = opened.policy;
-      if (opened?.ingredients) carried.ingredients = opened.ingredients;
-      if (cur.sceneId === BUILD_SCENE) return { v: SHARE_VERSION, robot: builtSpec, env: cur.envId ?? DEFAULT_ENV_ID, program, ...carried };
+      const extra: Pick<ShareCore, "program" | "policy" | "ingredients"> = {};
+      if (starterProgram === null || JSON.stringify(p) !== starterProgram) extra.program = p.blocks ? { ...p, blocks: stripBlockIds(p.blocks) } : p;
+      // A policy and ingredients from the opened link travel with its robot or
+      // scene (nothing here edits them yet), but not to a different scene.
+      const sameKind = cur.sceneId === BUILD_SCENE ? !!opened?.robot : cur.sceneId === opened?.scene;
+      if (sameKind && opened?.policy) extra.policy = opened.policy;
+      if (sameKind && opened?.ingredients) extra.ingredients = opened.ingredients;
+      if (cur.sceneId === BUILD_SCENE) return { v: SHARE_VERSION, robot: builtSpec, env: cur.envId ?? DEFAULT_ENV_ID, ...extra };
       if (cur.sceneId === "custom") {
         return "A model opened from a file can't go in a link yet. Pick “My robot” or one of the bundled scenes to share.";
       }
-      return { v: SHARE_VERSION, scene: cur.sceneId, program, ...carried };
+      return { v: SHARE_VERSION, scene: cur.sceneId, ...extra };
     };
     /** Where links point: this page without its query (the link holds everything). */
     const siteUrl = () => location.origin + location.pathname;

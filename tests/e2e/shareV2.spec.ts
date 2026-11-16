@@ -153,6 +153,22 @@ test("re-sharing keeps the claim; a remix keeps the policy but not the claim", a
   expect(errors).toEqual([]);
 });
 
+test("a recipe with no program re-shares as the same link, claim kept; switching scene drops the policy", async ({ page }) => {
+  const errors = watchErrors(page);
+  const { program: _p, ...s } = recipe();
+  const payload = await encodeShare(s);
+  await open(page, `./#s=${payload}`);
+  const same = await share(page);
+  expect(same.slice(same.indexOf("#s=") + 3)).toBe(payload);
+  // Another scene isn't the body the policy was made for: the policy stays behind.
+  await page.locator("#scene-picker").selectOption("arm");
+  await expect.poll(() => page.evaluate(() => window.__paiSim.scene())).toBe("arm");
+  const other = await decodeUrl(await share(page));
+  expect(other.policy).toBeUndefined();
+  expect(other.result).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
 test("a link to a pickle brain file is refused in plain words", async ({ page }) => {
   const s = recipe();
   s.policy!.weights.url = `${HF}/policy.pt`;
