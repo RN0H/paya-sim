@@ -14,7 +14,7 @@ import { isSoftwareRenderer } from "./render/software";
 import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
-import { decodeShare, payloadFromHash, remixOf, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
+import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import "./style.css";
@@ -131,7 +131,8 @@ async function main(): Promise<void> {
     if (payload !== null) {
       status.textContent = "Opening the shared sim…";
       const read = await decodeShare(payload);
-      if (read.ok) opened = read.state;
+      // Old (v1) links open exactly as before; re-sharing them makes a current link.
+      if (read.ok) opened = migrateShare(read.state);
       else linkError = read.error;
     }
     const openedUrl = location.href;
@@ -529,11 +530,15 @@ async function main(): Promise<void> {
     const snapshot = (): ShareCore | string => {
       const p = code.program();
       const program = p.blocks ? { ...p, blocks: stripBlockIds(p.blocks) } : p;
-      if (cur.sceneId === BUILD_SCENE) return { v: 1, robot: builtSpec, env: cur.envId ?? DEFAULT_ENV_ID, program };
+      // A policy and ingredients from the opened link travel with it (nothing here edits them yet).
+      const carried: Pick<ShareCore, "policy" | "ingredients"> = {};
+      if (opened?.policy) carried.policy = opened.policy;
+      if (opened?.ingredients) carried.ingredients = opened.ingredients;
+      if (cur.sceneId === BUILD_SCENE) return { v: SHARE_VERSION, robot: builtSpec, env: cur.envId ?? DEFAULT_ENV_ID, program, ...carried };
       if (cur.sceneId === "custom") {
         return "A model opened from a file can't go in a link yet. Pick “My robot” or one of the bundled scenes to share.";
       }
-      return { v: 1, scene: cur.sceneId, program };
+      return { v: SHARE_VERSION, scene: cur.sceneId, program, ...carried };
     };
     /** Where links point: this page without its query (the link holds everything). */
     const siteUrl = () => location.origin + location.pathname;
