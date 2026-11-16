@@ -212,6 +212,8 @@ async function main(): Promise<void> {
      */
     let demo: { ctl: Controller; start: [number, number] | null; distance: number | null } | null = null;
     let onDemoDone: ((distance: number) => void) | null = null;
+    /** Runs the current demo drive again from the start (Reset, or after an interruption). */
+    let demoRetry: (() => void) | null = null;
     const measureDemo = (s: Sim) => {
       if (!demo || demo.distance !== null) return;
       const id = s.bodyId("rover");
@@ -696,6 +698,12 @@ async function main(): Promise<void> {
     const hud = $("#hud");
     setInterval(() => {
       if (goal) banner.update(goal.status);
+      // The tour's drive was stopped or replaced (scene change, Run, Stop, an error): let the tour offer a retry.
+      if (demo && program !== demo.ctl && demo.distance === null) {
+        demo = null;
+        onDemoDone = null;
+        guide.showInterrupted();
+      }
       // Plain words on screen; the numbers (frame rate, real-time factor) are in the tooltip.
       const { fps, realtimeFactor } = loop.stats;
       const slow = !loop.paused && fps > 0 && realtimeFactor < 0.8;
@@ -706,6 +714,10 @@ async function main(): Promise<void> {
 
     // Reset restarts a running program too, so it starts from the beginning.
     const resetAll = () => {
+      if (demo && program === demo.ctl && demoRetry) {
+        demoRetry(); // the tour's drive starts over (and stays the tour's)
+        return;
+      }
       if (program && programCode !== null) startProgram(programCode, programLanguage);
       else cur.sim.reset();
       // A fresh attempt now, even while paused (the loop only checks the goal when it steps).
@@ -759,12 +771,14 @@ async function main(): Promise<void> {
     let lastDistance: number | null = null;
     const stopDemo = () => {
       onDemoDone = null;
+      demoRetry = null;
       if (demo && program === demo.ctl) stopProgram("Stopped.");
       demo = null;
     };
     /** Run the demo drive on the robot as it is; `then` gets the distance. */
     const runDemo = (then: (distance: number) => void) => {
       stopDemo();
+      demoRetry = () => runDemo(then);
       // Look at the whole drive from the side, so the robot crosses the screen.
       view.frameRegion(DEMO_VIEW.center, DEMO_VIEW.radius, DEMO_VIEW.from);
       startProgram(GUIDE_PROGRAM, "javascript");
@@ -775,6 +789,7 @@ async function main(): Promise<void> {
         if (!demo || demo.ctl !== ctl) return;
         lastDistance = d;
         onDemoDone = null;
+        demoRetry = null;
         // The demo has stopped the wheels: hand the robot back (the pad returns).
         if (program === ctl) stopProgram("Stopped.");
         demo = null;
@@ -790,6 +805,7 @@ async function main(): Promise<void> {
     const guide = new Guide({
       onPick: (id) => {
         envId = DEFAULT_ENV_ID; // the tour drives on the open playground
+        opened = null; // a template, not the link this page opened: its share link isn't a remix
         builder.useTemplate(id);
         tourBefore = null;
         guide.showMove(robotName(), null);
@@ -801,6 +817,29 @@ async function main(): Promise<void> {
       onReplay: () => {
         guide.showMove(robotName(), null);
         runDemo((d) => guide.showMove(robotName(), d));
+      },
+      onRetry: (step) => {
+        // Back to the tour's robot if another scene was picked meanwhile.
+        if (cur.sceneId !== BUILD_SCENE) {
+          envId = DEFAULT_ENV_ID;
+          const failure = loadBuild(builder.spec);
+          if (failure) showError(failure);
+        }
+        if (step === "move") {
+          guide.showMove(robotName(), null);
+          runDemo((d) => {
+            tourBefore ??= { choice: choiceOf(builtSpec), distance: d };
+            guide.showMove(robotName(), d);
+          });
+        } else {
+          const before = tourBefore ?? { choice: choiceOf(builtSpec), distance: lastDistance ?? 0 };
+          guide.showCompare(null, backToChange);
+          runDemo((d) => {
+            const after = { choice: choiceOf(builtSpec), distance: d };
+            guide.showCompare(compareText(before, after), backToChange);
+            tourBefore = after;
+          });
+        }
       },
       onTry: (choice) => {
         const before = tourBefore ?? { choice: choiceOf(builtSpec), distance: lastDistance ?? 0 };
@@ -854,7 +893,9 @@ async function main(): Promise<void> {
       onOpenLink: (hash) => {
         markFirstRun(storage, "skipped");
         // The link's sim, on this site (links work from whatever site serves the page).
-        location.assign(siteUrl() + hash);
+        // The same link as the one open doesn't change the address: reload it instead.
+        if (location.hash === hash) location.reload();
+        else location.assign(siteUrl() + hash);
       },
     });
     // The name in the header goes back to the start screen.

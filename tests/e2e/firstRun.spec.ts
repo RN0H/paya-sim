@@ -188,7 +188,7 @@ test.describe("desktop, keyboard only", () => {
     // Tab stays inside the welcome.
     for (let i = 0; i < 8; i++) await page.keyboard.press("Tab");
     expect(await welcome(page).evaluate((w) => w.contains(document.activeElement))).toBe(true);
-    await welcome(page).getByRole("button", { name: /^Drive a robot/ }).focus();
+    await tabTo(page, /^Drive a robot/);
     await page.keyboard.press("Enter");
 
     await expect(guideHeading(page)).toHaveText("Pick a robot");
@@ -225,12 +225,15 @@ test.describe("desktop, keyboard only", () => {
     await page.keyboard.press("Enter");
 
     await expect(guideHeading(page)).toHaveText("Share it");
+    await audit(page, "tour: share (desktop)");
+    await shot("5-share");
     await tabTo(page, /^Share it$/);
     await page.keyboard.press("Enter");
     await expect(shareDialog(page).getByRole("status")).toHaveText(/Link copied/);
+    await audit(page, "tour: shared (desktop)");
     const link = await shareDialog(page).getByRole("textbox", { name: "Link" }).inputValue();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
-    await shot("5-shared");
+    await shot("6-shared");
 
     await open(page);
     await page.waitForTimeout(300);
@@ -289,6 +292,44 @@ test.describe("skipping", () => {
     await page.getByRole("button", { name: /Paya Sim/ }).click();
     await expect(welcome(page)).toBeVisible();
     await expect(welcome(page).getByRole("button", { name: /^Drive a robot/ })).toBeFocused();
+  });
+});
+
+test.describe("interruptions", () => {
+  test("Reset during the drive starts the tour's drive over; it still finishes", async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await welcome(page).getByRole("button", { name: /^Drive a robot/ }).click();
+    await guide(page).getByRole("button", { name: /^Hauler/ }).click();
+    await expect(guideStatus(page)).toContainText("is driving");
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect(guideStatus(page)).toContainText(/Hauler went \d+\.\d m/, { timeout: DRIVE_TIMEOUT });
+    // Same robot, same drive: the same distance as an uninterrupted run (see firstRun.test.ts).
+    await expect.poll(() => page.evaluate(() => window.__paiSim.program().state)).toBe("none");
+    expect(errors).toEqual([]);
+  });
+
+  test("picking another scene mid-drive: the tour says so and can drive again", async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await welcome(page).getByRole("button", { name: /^Drive a robot/ }).click();
+    await guide(page).getByRole("button", { name: /^Scout/ }).click();
+    await expect(guideStatus(page)).toContainText("is driving");
+    await page.locator("#scene-picker").selectOption("arm");
+    await expect(guideStatus(page)).toHaveText("The drive stopped before it finished.");
+    await audit(page, "tour: interrupted");
+    await guide(page).getByRole("button", { name: "Drive again" }).click();
+    await expect(guideStatus(page)).toContainText(/Scout went \d+\.\d m/, { timeout: DRIVE_TIMEOUT });
+    expect(await page.evaluate(() => window.__paiSim.scene())).toBe("build");
+    expect(errors).toEqual([]);
+  });
+
+  test("Escape in the tour card doesn't end the tour", async ({ page }) => {
+    await open(page);
+    await welcome(page).getByRole("button", { name: /^Drive a robot/ }).click();
+    await expect(guideHeading(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(guideHeading(page)).toHaveText("Pick a robot");
   });
 });
 

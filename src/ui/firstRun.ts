@@ -196,6 +196,8 @@ export interface GuideOptions {
   onPick(templateId: string): void;
   /** Run the demo drive again on the robot as it is. */
   onReplay(): void;
+  /** The drive of `step` was interrupted (Reset, a scene change, Run): drive it again. */
+  onRetry(step: "move" | "compare"): void;
   /** Apply the "one thing" and run the demo drive again. */
   onTry(choice: GuideChoice): void;
   /** Make and copy the share link (the tour is finished). */
@@ -234,13 +236,7 @@ export class Guide {
     this.root.setAttribute("aria-labelledby", "guide-title");
     this.root.dataset.noDrive = "";
     this.root.hidden = true;
-    this.root.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      this.hide();
-      opts.onSkip();
-    });
+    // No Escape here: skipping is for good, so it takes the × button (Escape keeps closing panels).
   }
 
   get current(): GuideStep | null {
@@ -274,6 +270,14 @@ export class Guide {
     const next = button("Next", { variant: "primary", disabled: distance === null });
     next.dataset.next = "change";
     this.render("move", "Watch it go", [el("div", { className: "fr-actions" }, again, next)], said, distance === null);
+  }
+
+  /** The drive on this step stopped before it finished: say so and offer to drive again. */
+  showInterrupted(): void {
+    const step = this.current;
+    if (step !== "move" && step !== "compare") return;
+    const again = button("Drive again", { variant: "primary", onClick: () => this.opts.onRetry(step) });
+    this.render(step, step === "move" ? "Watch it go" : "See the difference", [el("div", { className: "fr-actions" }, again)], "The drive stopped before it finished.");
   }
 
   /** Step 3: change one thing. */
