@@ -1,0 +1,42 @@
+{
+  "format": "paya-ingredient",
+  "version": 1,
+  "card": {
+    "name": "L bracket",
+    "material": "aluminium",
+    "attachments": [
+      {
+        "name": "base",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "name": "face",
+        "pos": [
+          -0.03,
+          0,
+          0.031
+        ],
+        "axis": [
+          -1,
+          0,
+          0
+        ]
+      }
+    ],
+    "joint": "none",
+    "collision": "box"
+  },
+  "shape": {
+    "kind": "mjcf",
+    "xml": "<!-- An L-shaped bracket: a base plate and an upright. -->\n<geom name=\"base\" type=\"box\" size=\"0.03 0.02 0.003\" pos=\"0 0 0.003\"/>\n<geom name=\"upright\" type=\"box\" size=\"0.003 0.02 0.025\" pos=\"-0.027 0 0.031\"/>\n<site name=\"mount\" pos=\"0 0 0\" size=\"0.004\"/>"
+  }
+}
