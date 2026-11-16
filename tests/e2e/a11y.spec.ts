@@ -3,7 +3,7 @@
  *
  * axe-core checks every screen (the sim, the builder, the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
- * error and a toast) on desktop and on a 390×844 touch phone, in light and
+ * error, a toast, and a shared recipe's Details) on desktop and on a 390×844 touch phone, in light and
  * dark mode: zero serious or critical violations. Each state is
  * screenshotted for a by-eye check. Separate checks: light/dark follow the
  * device setting (page and 3D sky), and reduced motion stops animations and
@@ -12,6 +12,9 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { encodeShare, type ShareState } from "../../src/share/link";
+import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
+import { templateSpec } from "../../src/robot/templates";
 
 const SHOTS = "test-results/screenshots";
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
@@ -43,6 +46,26 @@ async function audit(page: Page, name: string): Promise<void> {
   // "Incomplete" = axe couldn't decide (e.g. text over the 3D canvas): listed in the report for a human to check.
   const unsure = results.incomplete.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ×${v.nodes.length}`);
   if (unsure.length) test.info().annotations.push({ type: "axe incomplete", description: `${name}: ${unsure.join(", ")}` });
+}
+
+/** A v2 recipe with every Details row: a policy, a claimed result and an ingredient. */
+function v2Recipe(): ShareState {
+  const robot = templateSpec("sensor-bot");
+  const hf = "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567";
+  return {
+    v: 2,
+    robot,
+    env: "line",
+    policy: {
+      weights: { sha256: sha256Hex("weights"), url: `${hf}/policy.safetensors`, format: "safetensors" },
+      robot: hashRobotSpec(robot),
+      io: { observation: [{ source: "sensor:line_left", size: 1 }], action: { actuators: ["left", "right"], scale: [1, 1] }, controlHz: 50 },
+      license: "MIT",
+      deterministic: true,
+    },
+    result: { score: 0.875, traceHash: sha256Hex("trace"), seeds: [1, 2, 3], engine: { mujoco: "3.3.7", runner: "paya-mlp/1" } },
+    ingredients: [{ sha256: sha256Hex("part"), url: "https://huggingface.co/someone/parts/resolve/main/bracket.json", format: "paya-ingredient", license: "CC0-1.0" }],
+  };
 }
 
 const panel = (page: Page, name: string) => page.getByRole("complementary", { name });
@@ -112,6 +135,15 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.locator(".ui-toast")).toHaveText(/Opened "pendulum.xml"/);
   await audit(page, "the toast");
   await shot("toast");
+
+  // A3: a recipe with a policy and a claimed result: its Details, opened.
+  await open(page, `./#s=${await encodeShare(v2Recipe())}`);
+  const details = page.getByRole("region", { name: "Remix" }).getByText("Details", { exact: true });
+  await audit(page, "the remix bar with Details closed");
+  await details.click();
+  await expect(page.getByRole("region", { name: "Remix" })).toContainText("Claimed score");
+  await audit(page, "the remix bar's Details");
+  await shot("remix-details");
 }
 
 for (const scheme of ["light", "dark"] as const) {

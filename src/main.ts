@@ -14,6 +14,7 @@ import { isSoftwareRenderer } from "./render/software";
 import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
+import { shareDetails } from "./share/details";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
@@ -558,6 +559,7 @@ async function main(): Promise<void> {
       new RemixBar($("#remix")).show({
         name: coreName(shared),
         url: openedUrl,
+        details: shareDetails(shared),
         parent: shared.parent ? { name: coreName(shared.parent), url: await shareUrl(siteUrl(), shared.parent) } : null,
         run: shared.program
           ? () => {
