@@ -43,8 +43,8 @@ async function freshPage(browser: Browser, opts: Parameters<Browser["newContext"
 const builder = (page: Page) => page.getByRole("complementary", { name: "Build your robot" });
 const codePanel = (page: Page) => page.getByRole("complementary", { name: "Program your robot" });
 const editor = (page: Page) => codePanel(page).getByRole("textbox", { name: "Program" });
-const shareButton = (page: Page) => page.getByRole("button", { name: "Share", exact: true });
-const shareDialog = (page: Page) => page.getByRole("dialog", { name: "Share this sim" });
+const shareButton = (page: Page) => page.getByRole("button", { name: "Share recipe", exact: true });
+const shareDialog = (page: Page) => page.getByRole("dialog", { name: "Share recipe" });
 const remixBar = (page: Page) => page.getByRole("region", { name: "Remix" });
 const spec = (page: Page) => page.evaluate(() => window.__paiSim.builderSpec());
 const program = (page: Page) => page.evaluate(() => window.__paiSim.program());
