@@ -14,8 +14,8 @@ export interface SceneInfo {
 
 export const SCENES: readonly SceneInfo[] = [
   { id: "hello", name: "Hello rover", xml: HELLO_XML },
-  { id: "arm", name: "2-link arm", xml: ARM_XML },
-  { id: "cartpole", name: "Cart-pole", xml: CARTPOLE_XML },
+  { id: "arm", name: "Robot arm", xml: ARM_XML },
+  { id: "cartpole", name: "Pole on a cart", xml: CARTPOLE_XML },
   { id: "sensors", name: "Sensor playground", xml: SENSORS_XML },
 ];
 

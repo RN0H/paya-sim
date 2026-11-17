@@ -384,10 +384,24 @@ a {
   align-items: center;
   gap: 6px;
   margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: var(--text-lg);
   font-weight: var(--weight-brand);
   letter-spacing: 0.01em;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The name goes back to the start screen: a full touch target on touch screens. */
+@media (pointer: coarse) {
+  .brand {
+    min-height: var(--touch);
+  }
 }
 
 .brand-mark {
@@ -1113,6 +1127,278 @@ a {
 
 .share-icon {
   display: none;
+}
+
+/* ======================================================================
+   First run: the welcome question and the guided tour
+   ====================================================================== */
+
+.fr-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  background: rgb(var(--shadow-color) / 0.45);
+  overflow-y: auto;
+}
+
+.fr-welcome[hidden],
+.fr-link-form[hidden] {
+  display: none;
+}
+
+.fr-welcome .fr-card {
+  position: relative;
+  top: auto;
+  right: auto;
+  width: min(620px, 100%);
+  padding: var(--space-5);
+}
+
+.fr-hello {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.fr-card h2 {
+  margin: 2px 0 4px;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.fr-lede {
+  margin: 0 0 var(--space-4);
+  color: var(--color-muted);
+}
+
+.fr-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.fr-choice,
+.fr-robot {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.fr-choice:hover,
+.fr-robot:hover,
+.fr-choice[aria-expanded="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.fr-choice-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.fr-choice-text,
+.fr-robot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fr-choice-text strong,
+.fr-robot strong {
+  font-size: var(--text-lg);
+}
+
+.fr-choice-text span,
+.fr-robot span {
+  color: var(--color-muted);
+}
+
+.fr-link-form {
+  margin-top: var(--space-3);
+}
+
+.fr-link-form label {
+  display: block;
+  font-weight: var(--weight-strong);
+  margin-bottom: var(--space-1);
+}
+
+.fr-link-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.fr-link-field {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 6px 10px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px; /* iOS zooms into smaller fields */
+}
+
+.fr-link-row .ui-btn {
+  min-height: var(--touch);
+}
+
+.fr-link-error {
+  margin: var(--space-1) 0 0;
+  color: var(--color-danger);
+}
+
+.fr-link-error:empty {
+  display: none;
+}
+
+.fr-skip {
+  display: flex;
+  margin: var(--space-4) auto 0;
+  min-height: var(--touch);
+  color: var(--color-ink);
+  text-decoration: underline;
+}
+
+/* ---- The tour card, over the sim ---- */
+
+.fr-guide {
+  top: auto;
+  right: auto;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(380px, calc(100% - 24px));
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.fr-guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.fr-count {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+.fr-guide h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.fr-guide h2:focus {
+  outline: none;
+}
+
+.fr-guide-skip {
+  margin: -4px -8px 0 0;
+}
+
+.fr-status {
+  margin: var(--space-2) 0 0;
+}
+
+.fr-status:empty {
+  display: none;
+}
+
+.fr-robots {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.fr-robot {
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.fr-robot strong {
+  font-size: var(--text-md);
+}
+
+.fr-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-3);
+}
+
+.fr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.fr-actions .ui-btn {
+  min-height: var(--touch);
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
+}
+
+/* While touring, the tour card stands in for the hint (they share the corner). */
+.touring .hint {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .fr-welcome .fr-card {
+    padding: var(--space-4);
+  }
+  .fr-card h2 {
+    font-size: 22px;
+  }
+  .fr-choices {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  .fr-choice {
+    min-height: 0;
+    padding: 10px var(--space-3);
+  }
+  .fr-guide {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+  }
+  /* The tour card takes the bottom of the screen: the pad would sit under it. */
+  .touring .pad {
+    display: none;
+  }
 }
 
 /* ======================================================================

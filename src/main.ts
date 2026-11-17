@@ -18,6 +18,20 @@ import { shareDetails } from "./share/details";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
+import { Guide, Welcome } from "./ui/firstRun";
+import {
+  applyChoice,
+  choiceOf,
+  compareText,
+  GUIDE_PROGRAM,
+  GUIDE_SECONDS,
+  markFirstRun,
+  pageStorage,
+  readFirstRun,
+  shouldWelcome,
+  type GuideChoice,
+  type GuideStep,
+} from "./ui/firstRunModel";
 import "./style.css";
 
 /** Larger files are almost certainly not a single-file MJCF model. */
@@ -76,6 +90,8 @@ export interface TestHooks {
   floorColor(): string;
   /** Whether the camera glides after a drag (off with reduced motion). */
   cameraDamping(): boolean;
+  /** First run: is the welcome showing, which tour step is showing (null: none), and the last demo drive's distance. */
+  firstRun(): { welcome: boolean; step: GuideStep | null; distance: number | null };
 }
 
 declare global {
@@ -116,6 +132,7 @@ async function main(): Promise<void> {
     sceneColor: () => "",
     floorColor: () => "",
     cameraDamping: () => true,
+    firstRun: () => ({ welcome: false, step: null, distance: null }),
   });
 
   const status = $("#status");
@@ -190,6 +207,29 @@ async function main(): Promise<void> {
     };
     trackGoal();
 
+    /**
+     * The guided tour's demo drive (see firstRunModel.ts): where the robot
+     * started and how far it got after GUIDE_SECONDS of sim time. Measured
+     * inside the physics step, so it's the same on every device.
+     */
+    let demo: { ctl: Controller; start: [number, number] | null; distance: number | null } | null = null;
+    let onDemoDone: ((distance: number) => void) | null = null;
+    /** Runs the current demo drive again from the start (Reset, or after an interruption). */
+    let demoRetry: (() => void) | null = null;
+    const measureDemo = (s: Sim) => {
+      if (!demo || demo.distance !== null) return;
+      const id = s.bodyId("rover");
+      if (id < 0) return;
+      const x = s.data.xpos[3 * id]!;
+      const y = s.data.xpos[3 * id + 1]!;
+      if (!demo.start) demo.start = [x, y];
+      if (s.time < GUIDE_SECONDS) return;
+      const d = (demo.distance = Math.hypot(x - demo.start[0], y - demo.start[1]));
+      // Tell the UI after the step, not from inside it.
+      const done = onDemoDone;
+      setTimeout(() => done?.(d), 0);
+    };
+
     const view = new SceneRenderer($("#viewport"));
     // Follow the device's light/dark and reduced-motion settings, live.
     const darkQuery = matchMedia("(prefers-color-scheme: dark)");
@@ -227,6 +267,7 @@ async function main(): Promise<void> {
       (s) => {
         if (goal && goalView) goal.update(goalView);
         if (program) {
+          if (demo && program === demo.ctl) measureDemo(s);
           const go = program.beforeStep();
           if (go !== false && trace.length < TRACE_STEPS) {
             const x = s.data.xpos as ArrayLike<number>;
@@ -287,7 +328,7 @@ async function main(): Promise<void> {
       pad.hidden = !hasDrive || program !== null;
       // Touch screens (phones, tablets) get touch wording.
       const touch = window.matchMedia("(pointer: coarse)").matches;
-      const view = touch ? "drag to orbit · pinch to zoom" : "drag to orbit · scroll to zoom";
+      const view = touch ? "drag to look around · pinch to zoom" : "drag to look around · scroll to zoom";
       hint.textContent = program
         ? `Your program is driving · ${view}`
         : hasDrive
@@ -669,13 +710,26 @@ async function main(): Promise<void> {
     const hud = $("#hud");
     setInterval(() => {
       if (goal) banner.update(goal.status);
+      // The tour's drive was stopped or replaced (scene change, Run, Stop, an error): let the tour offer a retry.
+      if (demo && program !== demo.ctl && demo.distance === null) {
+        demo = null;
+        onDemoDone = null;
+        guide.showInterrupted();
+      }
+      // Plain words on screen; the numbers (frame rate, real-time factor) are in the tooltip.
       const { fps, realtimeFactor } = loop.stats;
-      const q = view.isLowQuality ? " · lite" : "";
-      hud.textContent = `t ${cur.sim.time.toFixed(1)}s · ${fps.toFixed(0)} fps · ${(realtimeFactor * 100).toFixed(0)}% real-time${q}`;
+      const slow = !loop.paused && fps > 0 && realtimeFactor < 0.8;
+      const graphics = view.isLowQuality ? " · simple graphics" : "";
+      hud.textContent = `Time ${cur.sim.time.toFixed(1)} s${slow ? " · running slow" : ""}${graphics}`;
+      hud.title = `${fps.toFixed(0)} frames a second · ${(realtimeFactor * 100).toFixed(0)}% of real time${view.isLowQuality ? " · simple graphics to keep up" : ""}`;
     }, 250);
 
     // Reset restarts a running program too, so it starts from the beginning.
     const resetAll = () => {
+      if (demo && program === demo.ctl && demoRetry) {
+        demoRetry(); // the tour's drive starts over (and stays the tour's)
+        return;
+      }
       if (program && programCode !== null) startProgram(programCode, programLanguage);
       else cur.sim.reset();
       // A fresh attempt now, even while paused (the loop only checks the goal when it steps).
@@ -722,9 +776,155 @@ async function main(): Promise<void> {
       }),
       programTrace: () => trace.map((r) => [...r]),
     } satisfies Partial<TestHooks>);
+    // ---- First run: "What do you want to try?" and the guided tour --------------
+    const storage = pageStorage();
+    /** The tour's first drive, kept to compare against after the change. */
+    let tourBefore: { choice: GuideChoice; distance: number } | null = null;
+    let lastDistance: number | null = null;
+    const stopDemo = () => {
+      onDemoDone = null;
+      demoRetry = null;
+      if (demo && program === demo.ctl) stopProgram("Stopped.");
+      demo = null;
+    };
+    /** Run the demo drive on the robot as it is; `then` gets the distance. */
+    const runDemo = (then: (distance: number) => void) => {
+      stopDemo();
+      demoRetry = () => runDemo(then);
+      // Look at the whole drive from the side, so the robot crosses the screen.
+      view.frameRegion(DEMO_VIEW.center, DEMO_VIEW.radius, DEMO_VIEW.from);
+      startProgram(GUIDE_PROGRAM, "javascript");
+      if (!program) return;
+      demo = { ctl: program, start: null, distance: null };
+      const ctl = program;
+      onDemoDone = (d) => {
+        if (!demo || demo.ctl !== ctl) return;
+        lastDistance = d;
+        onDemoDone = null;
+        demoRetry = null;
+        // The demo has stopped the wheels: hand the robot back (the pad returns).
+        if (program === ctl) stopProgram("Stopped.");
+        demo = null;
+        then(d);
+      };
+    };
+    const endTour = (how: "done" | "skipped") => {
+      markFirstRun(storage, how);
+      stopDemo();
+      document.body.classList.remove("touring");
+    };
+    const robotName = () => builtSpec.name;
+    const guide = new Guide({
+      onPick: (id) => {
+        envId = DEFAULT_ENV_ID; // the tour drives on the open playground
+        opened = null; // a template, not the link this page opened: its share link isn't a remix
+        builder.useTemplate(id);
+        tourBefore = null;
+        guide.showMove(robotName(), null);
+        runDemo((d) => {
+          tourBefore = { choice: choiceOf(builtSpec), distance: d };
+          guide.showMove(robotName(), d);
+        });
+      },
+      onReplay: () => {
+        guide.showMove(robotName(), null);
+        runDemo((d) => guide.showMove(robotName(), d));
+      },
+      onRetry: (step) => {
+        // Back to the tour's robot if another scene was picked meanwhile.
+        if (cur.sceneId !== BUILD_SCENE) {
+          envId = DEFAULT_ENV_ID;
+          const failure = loadBuild(builder.spec);
+          if (failure) showError(failure);
+        }
+        if (step === "move") {
+          guide.showMove(robotName(), null);
+          runDemo((d) => {
+            tourBefore ??= { choice: choiceOf(builtSpec), distance: d };
+            guide.showMove(robotName(), d);
+          });
+        } else {
+          const before = tourBefore ?? { choice: choiceOf(builtSpec), distance: lastDistance ?? 0 };
+          guide.showCompare(null, backToChange);
+          runDemo((d) => {
+            const after = { choice: choiceOf(builtSpec), distance: d };
+            guide.showCompare(compareText(before, after), backToChange);
+            tourBefore = after;
+          });
+        }
+      },
+      onTry: (choice) => {
+        const before = tourBefore ?? { choice: choiceOf(builtSpec), distance: lastDistance ?? 0 };
+        builder.useSpec(applyChoice(builtSpec, choice), "Changed by the tour.");
+        guide.showCompare(null, backToChange);
+        runDemo((d) => {
+          const after = { choice: choiceOf(builtSpec), distance: d };
+          guide.showCompare(compareText(before, after), backToChange);
+          tourBefore = after;
+        });
+      },
+      onShare: () => {
+        endTour("done");
+        guide.hide();
+        void shareDialog.open();
+      },
+      onSkip: () => {
+        endTour("skipped");
+        toast("Tour skipped. Build, Code and Share are at the top whenever you want them.");
+        $<HTMLButtonElement>("#builder-toggle").focus();
+      },
+    });
+    const backToChange = () => guide.showChange(choiceOf(builtSpec));
+    guide.onNext((to) => {
+      if (to === "change") guide.showChange(choiceOf(builtSpec));
+      else if (to === "share") guide.showShare();
+    });
+    $("#viewport").append(guide.root);
+
+    const startTour = () => {
+      document.body.classList.add("touring");
+      if (builderOpen) setBuilderOpen(false);
+      if (codeOpen) setCodeOpen(false, false);
+      guide.showPick();
+    };
+    const welcome = new Welcome({
+      background: [$(".bar"), $("#remix"), $(".workspace")],
+      onChoose: (choice) => {
+        if (choice === "tour") return startTour();
+        markFirstRun(storage, "skipped");
+        if (choice === "build") {
+          const failure = cur.sceneId === BUILD_SCENE ? null : loadBuild(builder.spec);
+          if (failure) showError(failure);
+          setBuilderOpen(true);
+        } else if (choice === "challenge") {
+          const line = findEnv("line");
+          envId = line.id;
+          builder.useTemplate(line.suggestedTemplate);
+        }
+      },
+      onOpenLink: (hash) => {
+        markFirstRun(storage, "skipped");
+        // The link's sim, on this site (links work from whatever site serves the page).
+        // The same link as the one open doesn't change the address: reload it instead.
+        if (location.hash === hash) location.reload();
+        else location.assign(siteUrl() + hash);
+      },
+    });
+    // The name in the header goes back to the start screen.
+    $("#home").addEventListener("click", () => {
+      if (guide.current) {
+        stopDemo();
+        guide.hide();
+        document.body.classList.remove("touring");
+      }
+      welcome.show();
+    });
+    hooks.firstRun = () => ({ welcome: welcome.isOpen, step: guide.current, distance: lastDistance });
+
     if (linkError) showError(linkError, "link");
     hooks.ready = true;
     status.hidden = true;
+    if (shouldWelcome({ stored: readFirstRun(storage), hasLink: payload !== null, search: location.search })) welcome.show();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     hooks.error = msg;
@@ -733,6 +933,9 @@ async function main(): Promise<void> {
     console.error(err);
   }
 }
+
+/** Where the camera looks during the tour's demo drive: the robot starts at the origin and drives up to ~2.5 m along +x. */
+const DEMO_VIEW = { center: [1.2, 0, 0.1], radius: 1.5, from: [0.3, -1, 0.7] } as const;
 
 /** What the code editor starts with. */
 const STARTER_CODE = `// Your robot's program. Pick an example above, or write your own.

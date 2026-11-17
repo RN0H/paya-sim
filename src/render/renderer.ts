@@ -229,15 +229,23 @@ export class SceneRenderer {
   /** Point the camera at a model so the whole thing is in view. */
   frame(sim: Sim): void {
     const { center, extent } = sim.bounds();
+    this.frameRegion(center, 0.6 * extent);
+  }
+
+  /**
+   * Point the camera at a sphere (MuJoCo coordinates: x, y, z-up) so all of
+   * it is in view. `from` is the direction to look from, also in MuJoCo
+   * coordinates (default: front-right, above).
+   */
+  frameRegion(center: readonly [number, number, number], radius: number, from: readonly [number, number, number] = [1, -1, 0.75]): void {
     // MuJoCo z-up (x, y, z) -> Three y-up (x, z, -y).
     const target = new THREE.Vector3(center[0], center[2], -center[1]);
-    // Fit a sphere around the model in the narrower of the two fields of view,
-    // so tall phone screens don't crop it sideways.
+    // Fit the sphere in the narrower of the two fields of view, so tall
+    // phone screens don't crop it sideways.
     const vfov = THREE.MathUtils.degToRad(this.camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
-    const radius = 0.6 * extent;
     const dist = Math.min(Math.max(radius / Math.sin(Math.min(vfov, hfov) / 2), 1.2), 30);
-    const dir = new THREE.Vector3(1, 0.75, 1).normalize();
+    const dir = new THREE.Vector3(from[0], from[2], -from[1]).normalize();
     this.controls.target.copy(target);
     this.camera.position.copy(target).addScaledVector(dir, dist);
     this.camera.near = Math.max(0.005, dist / 500);
