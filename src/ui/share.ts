@@ -15,6 +15,7 @@ export interface ShareDialogOptions {
 }
 
 import { button, el } from "./components";
+import type { DetailRow } from "../share/details";
 
 /** Links longer than this may be cut by some chat apps and browsers. */
 const LONG_LINK = 2000;
@@ -183,6 +184,8 @@ export interface RemixInfo {
   run?: () => void;
   /** Where focus goes when the bar is dismissed. */
   afterDismiss?: HTMLElement;
+  /** Fingerprints, policy and claimed result: shown only behind "Details". */
+  details?: DetailRow[];
 }
 
 /** The "Remixed from …" bar on a page opened from a share link. */
@@ -213,6 +216,21 @@ export class RemixBar {
     });
     buttons.append(close);
     this.root.replaceChildren(text, buttons);
+    if (info.details?.length) this.root.append(detailsList(info.details));
     this.root.hidden = false;
   }
+}
+
+/** A collapsed "Details" list (native <details>: keyboard, touch and screen readers for free). */
+function detailsList(rows: DetailRow[]): HTMLElement {
+  const list = el("dl", { className: "remix-details-list" });
+  for (const r of rows) {
+    const value = r.href ? el("a", { href: r.href, target: "_blank", rel: "noopener noreferrer" }, r.value) : document.createTextNode(r.value);
+    list.append(el("dt", {}, r.term), el("dd", { className: r.code ? "remix-code" : "" }, value));
+  }
+  // A focusable, labelled scroll box, so keyboard users can scroll it when it's taller than the bar allows.
+  const scroller = el("div", { className: "remix-details-scroll", tabIndex: 0 }, list);
+  scroller.setAttribute("role", "region");
+  scroller.setAttribute("aria-label", "Details of this recipe");
+  return el("details", { className: "remix-details" }, el("summary", {}, "Details"), scroller);
 }

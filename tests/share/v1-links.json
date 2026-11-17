@@ -1,0 +1,736 @@
+{
+  "note": "Share links made by SHARE_VERSION 1 (M6). Protected: they must keep decoding to exactly `state`. Never regenerate.",
+  "links": [
+    {
+      "name": "scene only",
+      "compressed": "1eJyrVipTsjLUUSpOTs1LVbJSSizKVaoFAEMmBlo",
+      "plain": "0eyJ2IjoxLCJzY2VuZSI6ImFybSJ9",
+      "state": {
+        "v": 1,
+        "scene": "arm"
+      }
+    },
+    {
+      "name": "hello scene",
+      "compressed": "1eJyrVipTsjLUUSpOTs1LVbJSykjNyclXqgUAUXcHLg",
+      "plain": "0eyJ2IjoxLCJzY2VuZSI6ImhlbGxvIn0",
+      "state": {
+        "v": 1,
+        "scene": "hello"
+      }
+    },
+    {
+      "name": "scene + python",
+      "compressed": "1eJyNkUFL5TAUhf_KIW_TQi1Vxk3RxcA464G3LUje620biLkl9z6LiP99SFLUhYLL5Jx-55z01Tyb_roxcqZApjdCQTiKacwaeY72yfSvxtswX-yc9PVFFw6mMWce0_mAv-w9b7DwLhA4QBfC5JkjNqdLPurGRV4jn0hwCSPFrAQWaodwwO-igZ93Jfsj2VFgIU_We4oYnagNZ0L1bnFJPzlNkGid0Fg3EM4McSNBF6s7yJMIFisfAaWJ09zhqDbqR-tsOJFuRGXV3r6yAldujvm5sHr7Mke-hLFuh3D89_DwB_fo2l9DGMJIEzzzWtX9EADA06S4R-QTa5uKVYNJWY9JGExdXNHNy9e2rLz73FSAd_sXV-jarrvZszIpE4T0cVuIvFRd2902yDVr4PD5JfLuhMtbe-glhnxRcOTdtOfcFd8P4nJQk3y3X8UV3Oe8MnAPFPoBe99y-O6f9RCNtmDN29t_wi_4ZA",
+      "plain": "0eyJ2IjoxLCJzY2VuZSI6InNlbnNvcnMiLCJwcm9ncmFtIjp7Imxhbmd1YWdlIjoicHl0aG9uIiwiY29kZSI6IiMgRm9sbG93IGEgbGluZSBvbiB0aGUgZmxvb3Igd2l0aCB0aGUgdHdvIGxpbmUgcHJvYmVzIHVuZGVyIHRoZSBub3NlLlxuIyBBIHByb2JlIG92ZXIgdGhlIGxpbmUgcmVhZHMgYSBzbWFsbGVyIGRpc3RhbmNlICh0aGUgbGluZSBpcyBhIGJpdFxuIyByYWlzZWQpLCBzbyB0aGUgc2lkZSB0aGF0IHJlYWRzIGxlc3MgaGFzIHRoZSBsaW5lIHVuZGVyIGl0LlxuIyBTdGFydCB3aXRoIHRoZSBsaW5lIGJldHdlZW4gdGhlIHByb2JlcyAoYXMgaW4gdGhlIFNlbnNvciBwbGF5Z3JvdW5kKS5cblNQRUVEID0gMC40XG5cbmRlZiBsb29wKCk6XG4gICAgbGVmdCA9IHJvYm90LnJlYWQoXCJsaW5lX2xlZnRcIilcbiAgICByaWdodCA9IHJvYm90LnJlYWQoXCJsaW5lX3JpZ2h0XCIpXG4gICAgaWYgbGVmdCA8IHJpZ2h0IC0gMC4wMDI6XG4gICAgICAgIHJvYm90LnNldF93aGVlbHMoMC4wNSwgU1BFRUQpICAjIGxpbmUgdW5kZXIgdGhlIGxlZnQgcHJvYmU6IHR1cm4gbGVmdFxuICAgIGVsaWYgcmlnaHQgPCBsZWZ0IC0gMC4wMDI6XG4gICAgICAgIHJvYm90LnNldF93aGVlbHMoU1BFRUQsIDAuMDUpICAjIGxpbmUgdW5kZXIgdGhlIHJpZ2h0IHByb2JlOiB0dXJuIHJpZ2h0XG4gICAgZWxzZTpcbiAgICAgICAgcm9ib3Quc2V0X3doZWVscyhTUEVFRCwgU1BFRUQpICMgbGluZSBiZXR3ZWVuIHRoZSBwcm9iZXM6IHN0cmFpZ2h0XG4ifX0",
+      "state": {
+        "v": 1,
+        "scene": "sensors",
+        "program": {
+          "language": "python",
+          "code": "# Follow a line on the floor with the two line probes under the nose.\n# A probe over the line reads a smaller distance (the line is a bit\n# raised), so the side that reads less has the line under it.\n# Start with the line between the probes (as in the Sensor playground).\nSPEED = 0.4\n\ndef loop():\n    left = robot.read(\"line_left\")\n    right = robot.read(\"line_right\")\n    if left < right - 0.002:\n        robot.set_wheels(0.05, SPEED)  # line under the left probe: turn left\n    elif right < left - 0.002:\n        robot.set_wheels(SPEED, 0.05)  # line under the right probe: turn right\n    else:\n        robot.set_wheels(SPEED, SPEED) # line between the probes: straight\n"
+        }
+      }
+    },
+    {
+      "name": "scout in maze, JS",
+      "compressed": "1eJx1Um1rGzEM_isPHnQJuybp6Mp2aQZl9NtooU3ZYDeCc6fkvDpSsJyEruS_D_uSdvuwTxaSnhdJfjZbU54VJshcoimfzZaCOuGcZLsiU5r7WjbRFKZurapTUx6jma6s96Ywu5bIp0IOZt6GJZnCrCRKMGX3zhZWM4vVSCnbBbN5R6HEKkFN-eNnYWrxGfiGPn74NKrNvjDE28RkfyfidZBlsKvk11tebuwy-fxlt1br4NZZRpqUGw5xtRXXQOYabe1JSzTBbQm2JdsUsNwgbgLD7uwTdi0xVFYUW8dLOEXtRWlQ8XCIG6JGYdE4jZZrQucZvdgS7rt4LhGtVQhTv0NN25dGL_Ko0BisW7axcwBh_1RABY9E62wlKVt4F6MneOElhcwkSTNpJacdV-3JhjIlOVfyGd8qaglM4VA_YLxHFBlUXAtrxPT2dvbl6-39NSYYDc7HAIZDrCgG0mPP9ffp3dVs-nB3k5vej3OPUi3caMWeYjb8wNF5THB6Nq644sWG6-iEk8d1r4_nioGOsMGk8zgIZJteZY67rEx__KqPKNi1Nk1yOJMEnJ7BLcCST5Mo3QK9Bp8nGOHkBA0uX2c6iOIfe51wdCvCu79GG6fO_ZHwr6bLV_QLX1dWit_yl--djgbnRdpfPy0Q3RLzf_K0iJkZ5JX-hx8NLhL84gWe8OlUh8suJOxsaA4W9xWb_f4Puvg2UQ",
+      "plain": "0eyJ2IjoxLCJyb2JvdCI6eyJ2ZXJzaW9uIjoxLCJuYW1lIjoiU2NvdXQiLCJjaGFzc2lzIjoiY2hhc3Npc19zbWFsbCIsIndoZWVscyI6IndoZWVsX2xhcmdlIiwibW90b3IiOiJtb3Rvcl9mYXN0IiwiY2FzdGVyIjoiY2FzdGVyX2JhbGwiLCJzZW5zb3JzIjpbXSwiY29sb3IiOiIjZTg1OTBjIn0sImVudiI6Im1hemUiLCJwcm9ncmFtIjp7Imxhbmd1YWdlIjoiamF2YXNjcmlwdCIsImNvZGUiOiIvLyBBdm9pZCBvYnN0YWNsZXM6IGRyaXZlIGFoZWFkLCBhbmQgdHVybiBhd2F5IHdoZW4gc29tZXRoaW5nIGlzIGNsb3NlLlxuLy8gTmVlZHMgYSBkaXN0YW5jZSBzZW5zb3IgKHRoZSBTZW5zb3IgYm90IGhhcyBvbmUpLlxuLy8gVGhlIHNlbnNvciBsb29rcyBzdHJhaWdodCBhaGVhZCBvbmx5LCBzbyBrZWVwIHR1cm5pbmcgYSBsaXR0bGUgbG9uZ2VyXG4vLyBvbmNlIHRoZSB3YXkgbG9va3MgY2xlYXI6IHRoZW4gdGhlIHJvYm90J3MgY29ybmVycyBjbGVhciB0aGUgd2FsbCB0b28uXG5jb25zdCBUT09fQ0xPU0UgPSAwLjQ7ICAgLy8gbWV0cmVzXG5jb25zdCBFWFRSQV9UVVJOID0gMC4yOyAgLy8gc2Vjb25kc1xubGV0IHR1cm5VbnRpbCA9IC0xO1xuXG5mdW5jdGlvbiBsb29wKCkge1xuICBjb25zdCBkID0gcm9ib3QucmVhZChcImRpc3RhbmNlXCIpOyAvLyBtZXRyZXMgdG8gd2hhdCdzIGFoZWFkLCBvciAtMSBpZiBub3RoaW5nXG4gIGlmIChkID49IDAgJiYgZCA8IFRPT19DTE9TRSkge1xuICAgIHR1cm5VbnRpbCA9IHJvYm90LnRpbWUgKyBFWFRSQV9UVVJOO1xuICB9XG4gIGlmIChyb2JvdC50aW1lIDwgdHVyblVudGlsKSB7XG4gICAgcm9ib3Quc2V0V2hlZWxzKC0wLjQsIDAuNCk7ICAgICAgIC8vIHR1cm4gbGVmdFxuICB9IGVsc2Uge1xuICAgIHJvYm90LnNldFdoZWVscygwLjYsIDAuNik7ICAgICAgICAvLyBhbGwgY2xlYXI6IGZvcndhcmRcbiAgfVxufVxuIn19",
+      "state": {
+        "v": 1,
+        "robot": {
+          "version": 1,
+          "name": "Scout",
+          "chassis": "chassis_small",
+          "wheels": "wheel_large",
+          "motor": "motor_fast",
+          "caster": "caster_ball",
+          "sensors": [],
+          "color": "#e8590c"
+        },
+        "env": "maze",
+        "program": {
+          "language": "javascript",
+          "code": "// Avoid obstacles: drive ahead, and turn away when something is close.\n// Needs a distance sensor (the Sensor bot has one).\n// The sensor looks straight ahead only, so keep turning a little longer\n// once the way looks clear: then the robot's corners clear the wall too.\nconst TOO_CLOSE = 0.4;   // metres\nconst EXTRA_TURN = 0.2;  // seconds\nlet turnUntil = -1;\n\nfunction loop() {\n  const d = robot.read(\"distance\"); // metres to what's ahead, or -1 if nothing\n  if (d >= 0 && d < TOO_CLOSE) {\n    turnUntil = robot.time + EXTRA_TURN;\n  }\n  if (robot.time < turnUntil) {\n    robot.setWheels(-0.4, 0.4);       // turn left\n  } else {\n    robot.setWheels(0.6, 0.6);        // all clear: forward\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "name": "sensor bot on line, blocks",
+      "compressed": "1eJztWP9v2jgU_1ee3km77ubxpWt3UjgmcQftkChUBTpNS4VMMJC7xEa2w1pV-d9PdpKGtLB2EE076fglTvz8ed8-z37mHtfo1AlKMRUanXtcM6l8we1HTkOGDg4ZV0KCESDoLalSvkInG01CNvOjEAl-XTIWmBk7mKiQBgESDIUWEp3kOZlTZWGo0sx8TQaTaSKrrCqFzhec-UpT7jEkGPic4Q1BTwQW6Ze69zubvceYIONrdBIBgispFpKGxo2A8kVEF8b8v-maKk_6K6tXzMy3ahUu6IzBXIoQ7kQkYRoI7x9Vgc8iAo9yYDNfg69hySQjLq9WYRpp0EuWSsJXwX_V4C0pXzDQAkKqvWXF5WsqYdhtdwgEbEFgNL7qE_CE5EwSuGyNhx0CmsDwstNpN1zuciMMTahXThsuN-LQhFrl5H3D5Vbcvr5ruNwusW-nduE84p72BYdAiNXRa7h3ORil0LQGwJtEHbyxRmSvDSOV2ANNuKB6WZkHQsgjS4GK9kMGVQPz2kpqaMLGzNts6W9GxEr4czhKP35owklqB6SrFNOfLC-OagRqCWYMLFDMLtTwhzV25yrrdBquLas_PPL11SvIIB_5v1PD250qnnfE5bHLkWDCCUO8fJRR8DqrqFou9-Ue9d3KMNGCT5Sm0tDzFp3jGsG75OHzVaQtVnvwgG0G6do1lT6dBkxNFDOr5z4LZlb-unVlHv7MlG-33cE43oS7bvXGnW2IIdXLCY_CKZMFvP74Ap165TSODRBnt3p_e0wySrHHFEkZBlmWlGTRuzIMskwsySCbsvxHHhHPbB0F3tVPSyNewBbf5QSVvl6GTPteAXJwiQ622m0sQLV-fpg8Sovny9ME6s_9UTIOxwcjpeV5OFDBpINrIjlhvotPUkR89jR5V4Nxv90efOoXU2jrZQ8utLvXNoPP0iEpOHOK4oGRTQorLiu0urQqvej2x8OSQvG8snFv1L3sfS6tEh8o9qPS4wmupQjUxJ8jQXarJR1qqpkRMQ1Id_6XiLhG55jgkqpOoBg6Wkas4HH3rLYNPBAL35t4IlxRyZ5G73z0Es6WFbhvHlInWZzag62eZC2SWFm2dM_qe_jbG5Xmrj6cIg-bfur3Vo9Sv5mepDerTft7nbPRAfrTDsNov-qefywFKk6yc7w7O2LFJDVXFuuKvbU5cxoo9vSE7b_khP2BHP9m0v_rDcNusJ-kqv5v7Mpt7PKdZ2u17rXz2OAqny-CLUTpd85f1G7tteeUu4N1esOt3U_hGNr43cQkV2Sv9tn_ZoYAZJMM5GHOJoNsJiafS1JOCvnPZxNrScH0fNb0HmSjDcln0kOaFI_sfF5nUxrjmziO_wXChYPH",
+      "plain": "0eyJ2IjoxLCJyb2JvdCI6eyJ2ZXJzaW9uIjoxLCJuYW1lIjoiU2Vuc29yIGJvdCIsImNoYXNzaXMiOiJjaGFzc2lzX21lZGl1bSIsIndoZWVscyI6IndoZWVsX3NtYWxsIiwibW90b3IiOiJtb3Rvcl9mYXN0IiwiY2FzdGVyIjoiY2FzdGVyX2JhbGwiLCJzZW5zb3JzIjpbImRpc3RhbmNlIiwibGluZSJdLCJjb2xvciI6IiMxYzdlZDYifSwiZW52IjoibGluZSIsInByb2dyYW0iOnsibGFuZ3VhZ2UiOiJqYXZhc2NyaXB0IiwiY29kZSI6Ii8vIE1hZGUgZnJvbSB5b3VyIGJsb2Nrcy4gWW91IGNhbiBlZGl0IGl0IGhlcmUsXG4vLyBidXQgdGhlIGJsb2NrcyB3b24ndCBjaGFuZ2UgdG8gbWF0Y2guXG52YXIgU0lERSwgbGVnLCBUVVJOLCBjb3JuZXIsIFBBVVNFLCB0LCBTUEVFRDtcblxuU0lERSA9IDEuNTtcblRVUk4gPSAwLjQ2O1xuUEFVU0UgPSAwLjM7XG5TUEVFRCA9IDAuNTtcblxuZnVuY3Rpb24gbG9vcCgpIHtcbiAgbGVnID0gU0lERSArIFBBVVNFICsgVFVSTiArIFBBVVNFO1xuICBjb3JuZXIgPSBNYXRoLmZsb29yKHJvYm90LnRpbWUgLyBsZWcpO1xuICB0ID0gcm9ib3QudGltZSAtIGNvcm5lciAqIGxlZztcbiAgaWYgKGNvcm5lciA-PSA0KSB7XG4gICAgcm9ib3Quc2V0V2hlZWxzKDAsIDApO1xuICB9IGVsc2UgaWYgKHQgPCBTSURFKSB7XG4gICAgcm9ib3Quc2V0V2hlZWxzKFNQRUVELCBTUEVFRCk7XG4gIH0gZWxzZSBpZiAodCA-PSBTSURFICsgUEFVU0UgJiYgdCA8IFNJREUgKyBQQVVTRSArIFRVUk4pIHtcbiAgICByb2JvdC5zZXRXaGVlbHMoLVNQRUVELCBTUEVFRCk7XG4gIH0gZWxzZSB7XG4gICAgcm9ib3Quc2V0V2hlZWxzKDAsIDApO1xuICB9XG59XG4iLCJibG9ja3MiOnsiYmxvY2tzIjp7Imxhbmd1YWdlVmVyc2lvbiI6MCwiYmxvY2tzIjpbeyJ0eXBlIjoicm9ib3Rfc3RhcnQiLCJ4IjoyMCwieSI6MjAsImlucHV0cyI6eyJETyI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX3NldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJTSURFIn19LCJpbnB1dHMiOnsiVkFMVUUiOnsiYmxvY2siOnsidHlwZSI6Im1hdGhfbnVtYmVyIiwiZmllbGRzIjp7Ik5VTSI6MS41fX19fSwibmV4dCI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX3NldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJUVVJOIn19LCJpbnB1dHMiOnsiVkFMVUUiOnsiYmxvY2siOnsidHlwZSI6Im1hdGhfbnVtYmVyIiwiZmllbGRzIjp7Ik5VTSI6MC40Nn19fX0sIm5leHQiOnsiYmxvY2siOnsidHlwZSI6InZhcmlhYmxlc19zZXQiLCJmaWVsZHMiOnsiVkFSIjp7ImlkIjoiUEFVU0UifX0sImlucHV0cyI6eyJWQUxVRSI6eyJibG9jayI6eyJ0eXBlIjoibWF0aF9udW1iZXIiLCJmaWVsZHMiOnsiTlVNIjowLjN9fX19LCJuZXh0Ijp7ImJsb2NrIjp7InR5cGUiOiJ2YXJpYWJsZXNfc2V0IiwiZmllbGRzIjp7IlZBUiI6eyJpZCI6IlNQRUVEIn19LCJpbnB1dHMiOnsiVkFMVUUiOnsiYmxvY2siOnsidHlwZSI6Im1hdGhfbnVtYmVyIiwiZmllbGRzIjp7Ik5VTSI6MC41fX19fX19fX19fX19fX0seyJ0eXBlIjoicm9ib3RfbG9vcCIsIngiOjIwLCJ5IjoxNTAsImlucHV0cyI6eyJETyI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX3NldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJsZWcifX0sImlucHV0cyI6eyJWQUxVRSI6eyJibG9jayI6eyJ0eXBlIjoibWF0aF9hcml0aG1ldGljIiwiZmllbGRzIjp7Ik9QIjoiQUREIn0sImlucHV0cyI6eyJBIjp7ImJsb2NrIjp7InR5cGUiOiJtYXRoX2FyaXRobWV0aWMiLCJmaWVsZHMiOnsiT1AiOiJBREQifSwiaW5wdXRzIjp7IkEiOnsiYmxvY2siOnsidHlwZSI6Im1hdGhfYXJpdGhtZXRpYyIsImZpZWxkcyI6eyJPUCI6IkFERCJ9LCJpbnB1dHMiOnsiQSI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJTSURFIn19fX0sIkIiOnsiYmxvY2siOnsidHlwZSI6InZhcmlhYmxlc19nZXQiLCJmaWVsZHMiOnsiVkFSIjp7ImlkIjoiUEFVU0UifX19fX19fSwiQiI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJUVVJOIn19fX19fX0sIkIiOnsiYmxvY2siOnsidHlwZSI6InZhcmlhYmxlc19nZXQiLCJmaWVsZHMiOnsiVkFSIjp7ImlkIjoiUEFVU0UifX19fX19fX0sIm5leHQiOnsiYmxvY2siOnsidHlwZSI6InZhcmlhYmxlc19zZXQiLCJmaWVsZHMiOnsiVkFSIjp7ImlkIjoiY29ybmVyIn19LCJpbnB1dHMiOnsiVkFMVUUiOnsiYmxvY2siOnsidHlwZSI6Im1hdGhfcm91bmQiLCJmaWVsZHMiOnsiT1AiOiJST1VORERPV04ifSwiaW5wdXRzIjp7Ik5VTSI6eyJibG9jayI6eyJ0eXBlIjoibWF0aF9hcml0aG1ldGljIiwiZmllbGRzIjp7Ik9QIjoiRElWSURFIn0sImlucHV0cyI6eyJBIjp7ImJsb2NrIjp7InR5cGUiOiJyb2JvdF90aW1lIn19LCJCIjp7ImJsb2NrIjp7InR5cGUiOiJ2YXJpYWJsZXNfZ2V0IiwiZmllbGRzIjp7IlZBUiI6eyJpZCI6ImxlZyJ9fX19fX19fX19fSwibmV4dCI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX3NldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJ0In19LCJpbnB1dHMiOnsiVkFMVUUiOnsiYmxvY2siOnsidHlwZSI6Im1hdGhfYXJpdGhtZXRpYyIsImZpZWxkcyI6eyJPUCI6Ik1JTlVTIn0sImlucHV0cyI6eyJBIjp7ImJsb2NrIjp7InR5cGUiOiJyb2JvdF90aW1lIn19LCJCIjp7ImJsb2NrIjp7InR5cGUiOiJtYXRoX2FyaXRobWV0aWMiLCJmaWVsZHMiOnsiT1AiOiJNVUxUSVBMWSJ9LCJpbnB1dHMiOnsiQSI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJjb3JuZXIifX19fSwiQiI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJsZWcifX19fX19fX19fX0sIm5leHQiOnsiYmxvY2siOnsidHlwZSI6ImNvbnRyb2xzX2lmIiwiZXh0cmFTdGF0ZSI6eyJlbHNlSWZDb3VudCI6MiwiaGFzRWxzZSI6dHJ1ZX0sImlucHV0cyI6eyJJRjAiOnsiYmxvY2siOnsidHlwZSI6ImxvZ2ljX2NvbXBhcmUiLCJmaWVsZHMiOnsiT1AiOiJHVEUifSwiaW5wdXRzIjp7IkEiOnsiYmxvY2siOnsidHlwZSI6InZhcmlhYmxlc19nZXQiLCJmaWVsZHMiOnsiVkFSIjp7ImlkIjoiY29ybmVyIn19fX0sIkIiOnsiYmxvY2siOnsidHlwZSI6Im1hdGhfbnVtYmVyIiwiZmllbGRzIjp7Ik5VTSI6NH19fX19fSwiRE8wIjp7ImJsb2NrIjp7InR5cGUiOiJyb2JvdF9zdG9wIn19LCJJRjEiOnsiYmxvY2siOnsidHlwZSI6ImxvZ2ljX2NvbXBhcmUiLCJmaWVsZHMiOnsiT1AiOiJMVCJ9LCJpbnB1dHMiOnsiQSI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJ0In19fX0sIkIiOnsiYmxvY2siOnsidHlwZSI6InZhcmlhYmxlc19nZXQiLCJmaWVsZHMiOnsiVkFSIjp7ImlkIjoiU0lERSJ9fX19fX19LCJETzEiOnsiYmxvY2siOnsidHlwZSI6InJvYm90X3NldF93aGVlbHMiLCJpbnB1dHMiOnsiTEVGVCI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJTUEVFRCJ9fX19LCJSSUdIVCI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJTUEVFRCJ9fX19fX19LCJJRjIiOnsiYmxvY2siOnsidHlwZSI6ImxvZ2ljX29wZXJhdGlvbiIsImlubGluZSI6ZmFsc2UsImZpZWxkcyI6eyJPUCI6IkFORCJ9LCJpbnB1dHMiOnsiQSI6eyJibG9jayI6eyJ0eXBlIjoibG9naWNfY29tcGFyZSIsImZpZWxkcyI6eyJPUCI6IkdURSJ9LCJpbnB1dHMiOnsiQSI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJ0In19fX0sIkIiOnsiYmxvY2siOnsidHlwZSI6Im1hdGhfYXJpdGhtZXRpYyIsImZpZWxkcyI6eyJPUCI6IkFERCJ9LCJpbnB1dHMiOnsiQSI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJTSURFIn19fX0sIkIiOnsiYmxvY2siOnsidHlwZSI6InZhcmlhYmxlc19nZXQiLCJmaWVsZHMiOnsiVkFSIjp7ImlkIjoiUEFVU0UifX19fX19fX19fSwiQiI6eyJibG9jayI6eyJ0eXBlIjoibG9naWNfY29tcGFyZSIsImZpZWxkcyI6eyJPUCI6IkxUIn0sImlucHV0cyI6eyJBIjp7ImJsb2NrIjp7InR5cGUiOiJ2YXJpYWJsZXNfZ2V0IiwiZmllbGRzIjp7IlZBUiI6eyJpZCI6InQifX19fSwiQiI6eyJibG9jayI6eyJ0eXBlIjoibWF0aF9hcml0aG1ldGljIiwiZmllbGRzIjp7Ik9QIjoiQUREIn0sImlucHV0cyI6eyJBIjp7ImJsb2NrIjp7InR5cGUiOiJtYXRoX2FyaXRobWV0aWMiLCJmaWVsZHMiOnsiT1AiOiJBREQifSwiaW5wdXRzIjp7IkEiOnsiYmxvY2siOnsidHlwZSI6InZhcmlhYmxlc19nZXQiLCJmaWVsZHMiOnsiVkFSIjp7ImlkIjoiU0lERSJ9fX19LCJCIjp7ImJsb2NrIjp7InR5cGUiOiJ2YXJpYWJsZXNfZ2V0IiwiZmllbGRzIjp7IlZBUiI6eyJpZCI6IlBBVVNFIn19fX19fX0sIkIiOnsiYmxvY2siOnsidHlwZSI6InZhcmlhYmxlc19nZXQiLCJmaWVsZHMiOnsiVkFSIjp7ImlkIjoiVFVSTiJ9fX19fX19fX19fX19LCJETzIiOnsiYmxvY2siOnsidHlwZSI6InJvYm90X3NldF93aGVlbHMiLCJpbnB1dHMiOnsiTEVGVCI6eyJibG9jayI6eyJ0eXBlIjoibWF0aF9zaW5nbGUiLCJmaWVsZHMiOnsiT1AiOiJORUcifSwiaW5wdXRzIjp7Ik5VTSI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJTUEVFRCJ9fX19fX19LCJSSUdIVCI6eyJibG9jayI6eyJ0eXBlIjoidmFyaWFibGVzX2dldCIsImZpZWxkcyI6eyJWQVIiOnsiaWQiOiJTUEVFRCJ9fX19fX19LCJFTFNFIjp7ImJsb2NrIjp7InR5cGUiOiJyb2JvdF9zdG9wIn19fX19fX19fX19fX1dfSwidmFyaWFibGVzIjpbeyJuYW1lIjoiU0lERSIsImlkIjoiU0lERSJ9LHsibmFtZSI6IlRVUk4iLCJpZCI6IlRVUk4ifSx7Im5hbWUiOiJQQVVTRSIsImlkIjoiUEFVU0UifSx7Im5hbWUiOiJTUEVFRCIsImlkIjoiU1BFRUQifSx7Im5hbWUiOiJsZWciLCJpZCI6ImxlZyJ9LHsibmFtZSI6ImNvcm5lciIsImlkIjoiY29ybmVyIn0seyJuYW1lIjoidCIsImlkIjoidCJ9XX19fQ",
+      "state": {
+        "v": 1,
+        "robot": {
+          "version": 1,
+          "name": "Sensor bot",
+          "chassis": "chassis_medium",
+          "wheels": "wheel_small",
+          "motor": "motor_fast",
+          "caster": "caster_ball",
+          "sensors": [
+            "distance",
+            "line"
+          ],
+          "color": "#1c7ed6"
+        },
+        "env": "line",
+        "program": {
+          "language": "javascript",
+          "code": "// Made from your blocks. You can edit it here,\n// but the blocks won't change to match.\nvar SIDE, leg, TURN, corner, PAUSE, t, SPEED;\n\nSIDE = 1.5;\nTURN = 0.46;\nPAUSE = 0.3;\nSPEED = 0.5;\n\nfunction loop() {\n  leg = SIDE + PAUSE + TURN + PAUSE;\n  corner = Math.floor(robot.time / leg);\n  t = robot.time - corner * leg;\n  if (corner >= 4) {\n    robot.setWheels(0, 0);\n  } else if (t < SIDE) {\n    robot.setWheels(SPEED, SPEED);\n  } else if (t >= SIDE + PAUSE && t < SIDE + PAUSE + TURN) {\n    robot.setWheels(-SPEED, SPEED);\n  } else {\n    robot.setWheels(0, 0);\n  }\n}\n",
+          "blocks": {
+            "blocks": {
+              "languageVersion": 0,
+              "blocks": [
+                {
+                  "type": "robot_start",
+                  "x": 20,
+                  "y": 20,
+                  "inputs": {
+                    "DO": {
+                      "block": {
+                        "type": "variables_set",
+                        "fields": {
+                          "VAR": {
+                            "id": "SIDE"
+                          }
+                        },
+                        "inputs": {
+                          "VALUE": {
+                            "block": {
+                              "type": "math_number",
+                              "fields": {
+                                "NUM": 1.5
+                              }
+                            }
+                          }
+                        },
+                        "next": {
+                          "block": {
+                            "type": "variables_set",
+                            "fields": {
+                              "VAR": {
+                                "id": "TURN"
+                              }
+                            },
+                            "inputs": {
+                              "VALUE": {
+                                "block": {
+                                  "type": "math_number",
+                                  "fields": {
+                                    "NUM": 0.46
+                                  }
+                                }
+                              }
+                            },
+                            "next": {
+                              "block": {
+                                "type": "variables_set",
+                                "fields": {
+                                  "VAR": {
+                                    "id": "PAUSE"
+                                  }
+                                },
+                                "inputs": {
+                                  "VALUE": {
+                                    "block": {
+                                      "type": "math_number",
+                                      "fields": {
+                                        "NUM": 0.3
+                                      }
+                                    }
+                                  }
+                                },
+                                "next": {
+                                  "block": {
+                                    "type": "variables_set",
+                                    "fields": {
+                                      "VAR": {
+                                        "id": "SPEED"
+                                      }
+                                    },
+                                    "inputs": {
+                                      "VALUE": {
+                                        "block": {
+                                          "type": "math_number",
+                                          "fields": {
+                                            "NUM": 0.5
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "robot_loop",
+                  "x": 20,
+                  "y": 150,
+                  "inputs": {
+                    "DO": {
+                      "block": {
+                        "type": "variables_set",
+                        "fields": {
+                          "VAR": {
+                            "id": "leg"
+                          }
+                        },
+                        "inputs": {
+                          "VALUE": {
+                            "block": {
+                              "type": "math_arithmetic",
+                              "fields": {
+                                "OP": "ADD"
+                              },
+                              "inputs": {
+                                "A": {
+                                  "block": {
+                                    "type": "math_arithmetic",
+                                    "fields": {
+                                      "OP": "ADD"
+                                    },
+                                    "inputs": {
+                                      "A": {
+                                        "block": {
+                                          "type": "math_arithmetic",
+                                          "fields": {
+                                            "OP": "ADD"
+                                          },
+                                          "inputs": {
+                                            "A": {
+                                              "block": {
+                                                "type": "variables_get",
+                                                "fields": {
+                                                  "VAR": {
+                                                    "id": "SIDE"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "B": {
+                                              "block": {
+                                                "type": "variables_get",
+                                                "fields": {
+                                                  "VAR": {
+                                                    "id": "PAUSE"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "B": {
+                                        "block": {
+                                          "type": "variables_get",
+                                          "fields": {
+                                            "VAR": {
+                                              "id": "TURN"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "B": {
+                                  "block": {
+                                    "type": "variables_get",
+                                    "fields": {
+                                      "VAR": {
+                                        "id": "PAUSE"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "next": {
+                          "block": {
+                            "type": "variables_set",
+                            "fields": {
+                              "VAR": {
+                                "id": "corner"
+                              }
+                            },
+                            "inputs": {
+                              "VALUE": {
+                                "block": {
+                                  "type": "math_round",
+                                  "fields": {
+                                    "OP": "ROUNDDOWN"
+                                  },
+                                  "inputs": {
+                                    "NUM": {
+                                      "block": {
+                                        "type": "math_arithmetic",
+                                        "fields": {
+                                          "OP": "DIVIDE"
+                                        },
+                                        "inputs": {
+                                          "A": {
+                                            "block": {
+                                              "type": "robot_time"
+                                            }
+                                          },
+                                          "B": {
+                                            "block": {
+                                              "type": "variables_get",
+                                              "fields": {
+                                                "VAR": {
+                                                  "id": "leg"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "next": {
+                              "block": {
+                                "type": "variables_set",
+                                "fields": {
+                                  "VAR": {
+                                    "id": "t"
+                                  }
+                                },
+                                "inputs": {
+                                  "VALUE": {
+                                    "block": {
+                                      "type": "math_arithmetic",
+                                      "fields": {
+                                        "OP": "MINUS"
+                                      },
+                                      "inputs": {
+                                        "A": {
+                                          "block": {
+                                            "type": "robot_time"
+                                          }
+                                        },
+                                        "B": {
+                                          "block": {
+                                            "type": "math_arithmetic",
+                                            "fields": {
+                                              "OP": "MULTIPLY"
+                                            },
+                                            "inputs": {
+                                              "A": {
+                                                "block": {
+                                                  "type": "variables_get",
+                                                  "fields": {
+                                                    "VAR": {
+                                                      "id": "corner"
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "B": {
+                                                "block": {
+                                                  "type": "variables_get",
+                                                  "fields": {
+                                                    "VAR": {
+                                                      "id": "leg"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "next": {
+                                  "block": {
+                                    "type": "controls_if",
+                                    "extraState": {
+                                      "elseIfCount": 2,
+                                      "hasElse": true
+                                    },
+                                    "inputs": {
+                                      "IF0": {
+                                        "block": {
+                                          "type": "logic_compare",
+                                          "fields": {
+                                            "OP": "GTE"
+                                          },
+                                          "inputs": {
+                                            "A": {
+                                              "block": {
+                                                "type": "variables_get",
+                                                "fields": {
+                                                  "VAR": {
+                                                    "id": "corner"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "B": {
+                                              "block": {
+                                                "type": "math_number",
+                                                "fields": {
+                                                  "NUM": 4
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "DO0": {
+                                        "block": {
+                                          "type": "robot_stop"
+                                        }
+                                      },
+                                      "IF1": {
+                                        "block": {
+                                          "type": "logic_compare",
+                                          "fields": {
+                                            "OP": "LT"
+                                          },
+                                          "inputs": {
+                                            "A": {
+                                              "block": {
+                                                "type": "variables_get",
+                                                "fields": {
+                                                  "VAR": {
+                                                    "id": "t"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "B": {
+                                              "block": {
+                                                "type": "variables_get",
+                                                "fields": {
+                                                  "VAR": {
+                                                    "id": "SIDE"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "DO1": {
+                                        "block": {
+                                          "type": "robot_set_wheels",
+                                          "inputs": {
+                                            "LEFT": {
+                                              "block": {
+                                                "type": "variables_get",
+                                                "fields": {
+                                                  "VAR": {
+                                                    "id": "SPEED"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "RIGHT": {
+                                              "block": {
+                                                "type": "variables_get",
+                                                "fields": {
+                                                  "VAR": {
+                                                    "id": "SPEED"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "IF2": {
+                                        "block": {
+                                          "type": "logic_operation",
+                                          "inline": false,
+                                          "fields": {
+                                            "OP": "AND"
+                                          },
+                                          "inputs": {
+                                            "A": {
+                                              "block": {
+                                                "type": "logic_compare",
+                                                "fields": {
+                                                  "OP": "GTE"
+                                                },
+                                                "inputs": {
+                                                  "A": {
+                                                    "block": {
+                                                      "type": "variables_get",
+                                                      "fields": {
+                                                        "VAR": {
+                                                          "id": "t"
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  "B": {
+                                                    "block": {
+                                                      "type": "math_arithmetic",
+                                                      "fields": {
+                                                        "OP": "ADD"
+                                                      },
+                                                      "inputs": {
+                                                        "A": {
+                                                          "block": {
+                                                            "type": "variables_get",
+                                                            "fields": {
+                                                              "VAR": {
+                                                                "id": "SIDE"
+                                                              }
+                                                            }
+                                                          }
+                                                        },
+                                                        "B": {
+                                                          "block": {
+                                                            "type": "variables_get",
+                                                            "fields": {
+                                                              "VAR": {
+                                                                "id": "PAUSE"
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "B": {
+                                              "block": {
+                                                "type": "logic_compare",
+                                                "fields": {
+                                                  "OP": "LT"
+                                                },
+                                                "inputs": {
+                                                  "A": {
+                                                    "block": {
+                                                      "type": "variables_get",
+                                                      "fields": {
+                                                        "VAR": {
+                                                          "id": "t"
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  "B": {
+                                                    "block": {
+                                                      "type": "math_arithmetic",
+                                                      "fields": {
+                                                        "OP": "ADD"
+                                                      },
+                                                      "inputs": {
+                                                        "A": {
+                                                          "block": {
+                                                            "type": "math_arithmetic",
+                                                            "fields": {
+                                                              "OP": "ADD"
+                                                            },
+                                                            "inputs": {
+                                                              "A": {
+                                                                "block": {
+                                                                  "type": "variables_get",
+                                                                  "fields": {
+                                                                    "VAR": {
+                                                                      "id": "SIDE"
+                                                                    }
+                                                                  }
+                                                                }
+                                                              },
+                                                              "B": {
+                                                                "block": {
+                                                                  "type": "variables_get",
+                                                                  "fields": {
+                                                                    "VAR": {
+                                                                      "id": "PAUSE"
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        },
+                                                        "B": {
+                                                          "block": {
+                                                            "type": "variables_get",
+                                                            "fields": {
+                                                              "VAR": {
+                                                                "id": "TURN"
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "DO2": {
+                                        "block": {
+                                          "type": "robot_set_wheels",
+                                          "inputs": {
+                                            "LEFT": {
+                                              "block": {
+                                                "type": "math_single",
+                                                "fields": {
+                                                  "OP": "NEG"
+                                                },
+                                                "inputs": {
+                                                  "NUM": {
+                                                    "block": {
+                                                      "type": "variables_get",
+                                                      "fields": {
+                                                        "VAR": {
+                                                          "id": "SPEED"
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "RIGHT": {
+                                              "block": {
+                                                "type": "variables_get",
+                                                "fields": {
+                                                  "VAR": {
+                                                    "id": "SPEED"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "ELSE": {
+                                        "block": {
+                                          "type": "robot_stop"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "variables": [
+              {
+                "name": "SIDE",
+                "id": "SIDE"
+              },
+              {
+                "name": "TURN",
+                "id": "TURN"
+              },
+              {
+                "name": "PAUSE",
+                "id": "PAUSE"
+              },
+              {
+                "name": "SPEED",
+                "id": "SPEED"
+              },
+              {
+                "name": "leg",
+                "id": "leg"
+              },
+              {
+                "name": "corner",
+                "id": "corner"
+              },
+              {
+                "name": "t",
+                "id": "t"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "unicode name + code",
+      "compressed": "1eJw1kE1OwzAQha9iPTatZNKiql2YW7BhQVHkGJMGOZ7I44RFFIlTsEBIZQHrnqCrXqXsewTkRKzm05u_N9Ojg7qRCFRQhOrR2cAV-VH0urZQuKOCxGX__S5On_50gITZaeaKof4pdzqUFhKvO2tdSoyQc62dg0RNkQLUFHOOgXyZ5miONukT5MVUzdYzBYZ6eJQw5MbWq9VqszEGg4T1HRS4rQkSTaAy6Dp5d9qXrS6T5xfdaTahamJaQ09JWyzE-fj1-3MUl_3H29Y_t97EirxwRM1sLnoxfiFjG-_HM2bLbC3F9TJbz2_FsPUYhj-hTmqE",
+      "plain": "0eyJ2IjoxLCJyb2JvdCI6eyJ2ZXJzaW9uIjoxLCJuYW1lIjoiUm9ibyDwn6SWIMOcbsOvIiwiY2hhc3NpcyI6ImNoYXNzaXNfbGFyZ2UiLCJ3aGVlbHMiOiJ3aGVlbF9zbWFsbCIsIm1vdG9yIjoibW90b3Jfc3Ryb25nIiwiY2FzdGVyIjoiY2FzdGVyX2JhbGwiLCJzZW5zb3JzIjpbXSwiY29sb3IiOiIjMzM2NmNjIn0sImVudiI6InN1bW8iLCJwcm9ncmFtIjp7Imxhbmd1YWdlIjoiamF2YXNjcmlwdCIsImNvZGUiOiIvLyDkvaDlpb0g8J-agFxuZnVuY3Rpb24gbG9vcCgpIHsgcm9ib3Quc2V0V2hlZWxzKDAuNSwgLTAuNSk7IH1cbiJ9fQ",
+      "state": {
+        "v": 1,
+        "robot": {
+          "version": 1,
+          "name": "Robo 🤖 Ünï",
+          "chassis": "chassis_large",
+          "wheels": "wheel_small",
+          "motor": "motor_strong",
+          "caster": "caster_ball",
+          "sensors": [],
+          "color": "#3366cc"
+        },
+        "env": "sumo",
+        "program": {
+          "language": "javascript",
+          "code": "// 你好 🚀\nfunction loop() { robot.setWheels(0.5, -0.5); }\n"
+        }
+      }
+    },
+    {
+      "name": "remix with parent",
+      "compressed": "1eJyVVO9r2zAQ_VcODdp0de20TcfqLIVBAtuHjbK07MMygmqfbQ1F5-nklBHyvw9Jcdv1B6P5EvnJ997p6fw2Yi3y40RYuiEn8o1Yo2VFJoBGrlDkYl5Q50QiikYyKxZ5v1rySmotEnHbIGq_ERZLLW2NIhErcmRFHv-XleTAItmhR-NieRMpGA2TZZH_-JmIgnQofIPvz86HhdgmAs1a5KLV8k9tqTOlSERrqbZy5bvW0tSdrH23v-RacmFVG8So9FiWwdSqNYIyIIF_d9JiDhV1FthZqerGAasSGaQpI66xcuA6azhZmCyDW-UaX9uQdcCOWpCVQwsoiwZWtEZgAtcgBCehJGSz76C0qnJpYLhSKy9gQxeMBZmSU5iqqkKLxsVCDpogHZR3G9wilrs2mKBopKkRrq6_fQVVBc2CrEEbyL1oPGC6MAUZdjD_PJ3BBI7Ts3EPheIJDNPRuzvs8uP1fBbA0ztsfjmbTQPmaxem6kzhFBnQRO3gADYLAxBf1VjDJGod7rgOo87ucXz_buwXJvBFuiatNJEdhOOnTq0QMk92MAZve6OKJtwN3OK-RSCTwzCB4wROEji9p3QwgQcUR73GW881hv6XZRD2ufXOkgHXKA78nkpVMNjVXUxgtDsf7IgZ3fcw6INhAsODe9LIK7XejVSYpJIM5mFSPMcWUDMGAQcfgk0vsgfTk-h9VPEX38-pbFCWTygvHlm_twe9zqPreFH26Imul22Vid9C8MobR-6B-msMamXHwebtwmwXxn_VrZ_YmDv_jaFPstNon82hPnAe5VAfT__mEDtLpn5tEp1U5zgaPZtE2-1f1riuPg",
+      "plain": "0eyJ2IjoxLCJyb2JvdCI6eyJ2ZXJzaW9uIjoxLCJuYW1lIjoiU2NvdXQiLCJjaGFzc2lzIjoiY2hhc3Npc19zbWFsbCIsIndoZWVscyI6IndoZWVsX2xhcmdlIiwibW90b3IiOiJtb3Rvcl9mYXN0IiwiY2FzdGVyIjoiY2FzdGVyX2JhbGwiLCJzZW5zb3JzIjpbXSwiY29sb3IiOiIjZTg1OTBjIn0sImVudiI6InBsYXlncm91bmQiLCJwcm9ncmFtIjp7Imxhbmd1YWdlIjoiamF2YXNjcmlwdCIsImNvZGUiOiIvLyBEcml2ZSBpbiBhIHNxdWFyZTogZm91ciBzdHJhaWdodCBzaWRlcyBhbmQgZm91ciBsZWZ0IHR1cm5zLFxuLy8gd2l0aCBhIHNob3J0IHN0b3AgYWZ0ZXIgZWFjaCBtb3ZlIHNvIHRoZSByb2JvdCBkb2Vzbid0IGRyaWZ0LlxuLy8gVGltZXMgYXJlIGluIHNlY29uZHMuIERpZmZlcmVudCByb2JvdHMgdHVybiBhdCBkaWZmZXJlbnQgc3BlZWRzLFxuLy8gc28gY2hhbmdlIFRVUk4gaWYgdGhlIGNvcm5lcnMgYXJlbid0IHNxdWFyZS5cbmNvbnN0IFNJREUgPSAxLjU7XG5jb25zdCBUVVJOID0gMC40NjtcbmNvbnN0IFBBVVNFID0gMC4zO1xuY29uc3QgU1BFRUQgPSAwLjU7XG5cbmZ1bmN0aW9uIGxvb3AoKSB7XG4gIGNvbnN0IGxlZyA9IFNJREUgKyBQQVVTRSArIFRVUk4gKyBQQVVTRTtcbiAgY29uc3QgY29ybmVyID0gTWF0aC5mbG9vcihyb2JvdC50aW1lIC8gbGVnKTsgLy8gd2hpY2ggc2lkZSB3ZSdyZSBvbjogMCwgMSwgMiwgM1xuICBjb25zdCB0ID0gcm9ib3QudGltZSAtIGNvcm5lciAqIGxlZzsgICAgICAgICAvLyB0aW1lIHNwZW50IG9uIHRoaXMgc2lkZVxuICBpZiAoY29ybmVyID49IDQpIHtcbiAgICByb2JvdC5zZXRXaGVlbHMoMCwgMCk7ICAgICAgICAgICAgLy8gYWxsIGZvdXIgc2lkZXMgZG9uZTogc3RvcFxuICB9IGVsc2UgaWYgKHQgPCBTSURFKSB7XG4gICAgcm9ib3Quc2V0V2hlZWxzKFNQRUVELCBTUEVFRCk7ICAgIC8vIHN0cmFpZ2h0IGFoZWFkXG4gIH0gZWxzZSBpZiAodCA-PSBTSURFICsgUEFVU0UgJiYgdCA8IFNJREUgKyBQQVVTRSArIFRVUk4pIHtcbiAgICByb2JvdC5zZXRXaGVlbHMoLVNQRUVELCBTUEVFRCk7ICAgLy8gc3BpbiBsZWZ0IG9uIHRoZSBzcG90XG4gIH0gZWxzZSB7XG4gICAgcm9ib3Quc2V0V2hlZWxzKDAsIDApOyAgICAgICAgICAgIC8vIHBhdXNlXG4gIH1cbn1cbiJ9LCJwYXJlbnQiOnsidiI6MSwicm9ib3QiOnsidmVyc2lvbiI6MSwibmFtZSI6IkhhdWxlciIsImNoYXNzaXMiOiJjaGFzc2lzX2xhcmdlIiwid2hlZWxzIjoid2hlZWxfc21hbGwiLCJtb3RvciI6Im1vdG9yX3N0cm9uZyIsImNhc3RlciI6ImNhc3Rlcl9iYWxsIiwic2Vuc29ycyI6W10sImNvbG9yIjoiIzJmOWU0NCJ9LCJlbnYiOiJwbGF5Z3JvdW5kIn19",
+      "state": {
+        "v": 1,
+        "robot": {
+          "version": 1,
+          "name": "Scout",
+          "chassis": "chassis_small",
+          "wheels": "wheel_large",
+          "motor": "motor_fast",
+          "caster": "caster_ball",
+          "sensors": [],
+          "color": "#e8590c"
+        },
+        "env": "playground",
+        "program": {
+          "language": "javascript",
+          "code": "// Drive in a square: four straight sides and four left turns,\n// with a short stop after each move so the robot doesn't drift.\n// Times are in seconds. Different robots turn at different speeds,\n// so change TURN if the corners aren't square.\nconst SIDE = 1.5;\nconst TURN = 0.46;\nconst PAUSE = 0.3;\nconst SPEED = 0.5;\n\nfunction loop() {\n  const leg = SIDE + PAUSE + TURN + PAUSE;\n  const corner = Math.floor(robot.time / leg); // which side we're on: 0, 1, 2, 3\n  const t = robot.time - corner * leg;         // time spent on this side\n  if (corner >= 4) {\n    robot.setWheels(0, 0);            // all four sides done: stop\n  } else if (t < SIDE) {\n    robot.setWheels(SPEED, SPEED);    // straight ahead\n  } else if (t >= SIDE + PAUSE && t < SIDE + PAUSE + TURN) {\n    robot.setWheels(-SPEED, SPEED);   // spin left on the spot\n  } else {\n    robot.setWheels(0, 0);            // pause\n  }\n}\n"
+        },
+        "parent": {
+          "v": 1,
+          "robot": {
+            "version": 1,
+            "name": "Hauler",
+            "chassis": "chassis_large",
+            "wheels": "wheel_small",
+            "motor": "motor_strong",
+            "caster": "caster_ball",
+            "sensors": [],
+            "color": "#2f9e44"
+          },
+          "env": "playground"
+        }
+      }
+    }
+  ]
+}

@@ -163,9 +163,9 @@ something and feels good about it, without reading instructions.
 Goal: one link format that carries everything alpha needs, so links made
 today keep opening forever.
 
-- [ ] `SHARE_VERSION` 2 in `src/share/`, with a migration: every v1 link
+- [x] `SHARE_VERSION` 2 in `src/share/`, with a migration: every v1 link
       still opens exactly as before.
-- [ ] v2 state adds:
+- [x] v2 state adds:
   - an optional **policy** reference: `{ weights: { sha256, url, format },
     robot: <spec hash>, io: { observation layout, normalization, action
     scaling, control Hz }, license, deterministic: boolean }`;
@@ -174,7 +174,7 @@ today keep opening forever.
   - optional **ingredient** references for user-made parts, same shape as
     policy weights: `{ sha256, url, format, license }`, so recipes with
     uploaded parts can be shared later without changing the format.
-- [ ] Ingredient format + validator (`src/robot/ingredient.ts`, pure, also
+- [x] Ingredient format + validator (`src/robot/ingredient.ts`, pure, also
       usable headlessly; the gate for A9): an ingredient package = a mesh
       (STL) or MJCF fragment plus its card (name, material or mass, attachment
       points, joint type if any, collision shape, license). The validator
@@ -183,13 +183,13 @@ today keep opening forever.
       (drop the part in an empty scene for 2 s: zero instability, mass and
       inertia valid). Every ingredient passes this gate before use, whoever
       made it.
-- [ ] Canonical hashing (`src/share/hash.ts`, pure): a stable SHA-256 of a
+- [x] Canonical hashing (`src/share/hash.ts`, pure): a stable SHA-256 of a
       robot spec, a policy reference and a full sim state (canonical JSON:
       sorted keys, fixed number formatting), so the same thing always gets
       the same hash on every browser.
 - [ ] Opening a link with a claimed result can play its replay before
       anything is verified (replay = rendering only).
-- [ ] The remix bar shows the lineage in plain words; details (hashes,
+- [x] The remix bar shows the lineage in plain words; details (hashes,
       engine) sit behind "Details".
 - **Acceptance:** unit round-trip tests for v2, including every optional
   field; unit tests that a fixed set of v1 links (checked in under
@@ -635,3 +635,34 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - `tests/e2e/a11y.spec.ts` walks every screen (phone/desktop ×
     light/dark) with axe; add a step there for every new screen or state.
   - Blockly keeps its own light theme in dark mode (`--color-blocks-*`).
+- 2026-11-16 (A3, part 1): done: v2 format + v1 migration, policy / claimed
+  result / ingredient slots, canonical hashing, the ingredient format and
+  validator, and "Details" in the remix bar. Left: the replay box (opening a
+  link with a claimed result plays its replay). A program link's "Run its
+  program" already replays it deterministically, but a policy recipe needs
+  the A4 runner, so the box is left for A4/A6. Notes:
+  - Decoding keeps a link's version: v1 links decode to exactly their old
+    state (`v: 1`, checked against `tests/share/v1-links.json`); the app
+    lifts them with `migrateShare()`. v2 slots inside a v1 link are ignored.
+  - `src/share/hash.ts` has its own SHA-256 because `crypto.subtle` only
+    exists on HTTPS/localhost, and phones open the laptop over plain HTTP.
+    Canonical JSON is RFC 8785. Hashes are tagged by kind
+    (`paya/robot`, `paya/policy`, `paya/state`), so A4's trace hash should
+    use its own tag. Golden hashes: `tests/share/golden-hashes.json`.
+  - File references must be `https:` (no passwords in the URL); pickle file
+    names (`.pt`, `.pth`, `.pkl`, `.pickle`, `.ckpt`) and formats are refused
+    at decode with a plain message. Policy `io` fields: `observation`
+    (`{ source, size }[]`; A4 defines the source names), `normalization`
+    (`mean` / `std`, one per input), `action` (`actuators`, `scale`,
+    `offset?`), `controlHz`.
+  - A remix keeps the policy and ingredients but never the claimed result;
+    re-sharing an unchanged recipe gives the same link (claim kept).
+  - Ingredients: `src/robot/ingredient.ts`; `validateIngredient(mj, file)` is
+    the gate (schema with unknown fields refused, size/triangle limits,
+    executable sniffing, a whitelisted MJCF subset rebuilt from a parsed
+    tree, a 2 s drop test). Package = one JSON file (`format:
+    "paya-ingredient"`, card + STL as base64 or an MJCF fragment). Fixtures
+    in `tests/fixtures/ingredients/` (`node scripts/ingredient-fixtures.mjs`).
+    A9 still needs: compiling an ingredient onto a robot at an attachment
+    point (`ingredientMjcf()` prefixes names), and a headless CLI for the
+    agent skill (Node can't import the TS sources directly yet).
