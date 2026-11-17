@@ -1054,6 +1054,77 @@ a {
   flex: none;
 }
 
+/* Fingerprints and claims, collapsed until asked for (progressive disclosure). */
+.remix-details {
+  flex: 1 1 100%;
+  font-size: var(--text-sm);
+}
+
+.remix-details > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  color: var(--color-link);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.remix-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.remix-details > summary::before {
+  content: "▸" / "";
+  margin-right: var(--space-1);
+}
+
+.remix-details[open] > summary::before {
+  content: "▾" / "";
+}
+
+.remix-details > summary:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.remix-details-list {
+  display: grid;
+  grid-template-columns: minmax(8em, max-content) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+/* Never push the sim off screen: long lists scroll inside the bar. */
+.remix-details-scroll {
+  max-height: 40vh;
+  max-height: 40dvh;
+  overflow-y: auto;
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+.remix-details-scroll:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.remix-details-list dt {
+  color: var(--color-muted);
+}
+
+.remix-details-list dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.remix-code {
+  font-family: var(--font-mono);
+}
+
 .share-icon {
   display: none;
 }
@@ -1333,6 +1404,16 @@ a {
 /* ======================================================================
    Phones
    ====================================================================== */
+
+@media (max-width: 520px) {
+  .remix-details-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .remix-details-list dd {
+    margin-bottom: var(--space-1);
+  }
+}
 
 /* Narrow phones: keep the header's buttons on one row with the name. */
 @media (max-width: 420px) {

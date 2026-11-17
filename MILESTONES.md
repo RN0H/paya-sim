@@ -15,7 +15,8 @@ everyone, on any device.
 
 Rules for agents (see `CLAUDE.md`):
 
-- Work on the **first milestone that isn't done**. One milestone per PR.
+- Work on the **first milestone in your lane that isn't done** (see
+  "Alpha lanes" below). One milestone per PR.
 - Tick a box only when it's done *and* tested. Leave a short note under
   "Progress notes" when you stop partway.
 - If a milestone is too big for one session, finish a coherent subset, tick
@@ -40,6 +41,45 @@ install and no account at any step:
 > Face and their hash checks out. The policy runs on the phone, and its score
 > matches the claimed one exactly. The phone shows "verified on this device".
 > The person remixes it and shares their own link.
+
+## Alpha lanes
+
+Alpha is built by two scheduled agents working in parallel, one per lane.
+Each agent works only on its own lane's milestones, in the order listed, and
+uses its own branch prefix so the two never collide.
+
+| Lane | Milestones, in order | Branch prefix | Mainly touches |
+|---|---|---|---|
+| **Experience** | A1 → A2 → A9 → A8 | `daily/ux-` | `src/ui/`, styles, first run, ingredient import and card editor, gallery |
+| **Share and policy** | A3 → A4 → A5 → A6 → A7 | `daily/core-` | `src/share/`, `src/policy/`, `src/robot/` (ingredient format), `scripts/` |
+
+- Stay inside your lane's modules. If a milestone needs a small change in the
+  other lane's area (for example the share lane adding a "Details" panel),
+  keep it minimal, use the existing components from `src/ui/components.ts`,
+  and call it out in the PR.
+- Before starting, rebase on the latest `main`; the other lane may have
+  merged since your last run.
+- Edit only your own milestone's boxes in this file, and add Progress notes
+  as new dated lines at the end, so the two lanes don't conflict here.
+- A9 is split across the lanes: the ingredient format and validator
+  (pure logic) are built by the share lane as part of A3; the import, card
+  editor and agent skill are built by the experience lane in A9.
+
+## The Paya kitchen
+
+The product's language, used in the UI and docs (A1 sets it up, every later
+milestone follows it):
+
+| Kitchen word | What it is |
+|---|---|
+| **Ingredient** | A part: wheel, body, link, sensor, or a user's uploaded mesh or MJCF |
+| **Cooking** | Combining ingredients into a robot: drag and drop, or a user's own agent |
+| **Recipe** | A share link: robot + environment + program or policy |
+| **Taste test** | Running a recipe against a challenge; "whose payasam is sweeter?" |
+| **Offerings** | The curated gallery (A8) |
+
+Keep the words friendly but never at the cost of clarity: where a kitchen
+word could confuse, show the plain word next to it ("Ingredients (parts)").
 
 ## Alpha ground rules
 
@@ -68,6 +108,36 @@ These apply to every alpha milestone, on top of `CLAUDE.md`.
 5. **Determinism is a feature.** Anything a share link claims (a trajectory,
    a score) must reproduce bit-for-bit on another device, or the UI must say
    honestly that it couldn't be checked.
+6. **The engine version is pinned for alpha.** `@mujoco/mujoco` stays at
+   exactly `3.17.0` (no `^`) until the alpha exit test passes. Upgrading to
+   MuJoCo 4.x is a deliberate step after alpha, and doubles as the real test
+   of A3's version handling. Never bump it inside a milestone PR.
+7. **Nothing in the exit-test path depends on WebGPU.** ONNX Runtime Web
+   doesn't offer WebGPU on iOS Safari, so on iPhone it runs on its WASM
+   backend only. WebGPU may be an optional speed-up elsewhere, never a
+   requirement.
+
+## QA
+
+A separate QA agent checks the builders' work twice a day. It never pushes
+code: it comments on open PRs, files GitHub issues for bugs found on `main`,
+and keeps `docs/qa/REPORT.md` current through its own small PRs.
+
+- **On each open `daily/` PR:** runs `npm run check`, the e2e suite in
+  Chromium and (where available) WebKit at phone and desktop sizes, checks the
+  milestone's acceptance criteria one by one, and does a short exploratory
+  pass of the new feature on a 390×844 touch viewport. It posts one comment
+  starting `QA:` with a verdict (**pass**, **pass with notes**, or **fail**)
+  and numbered findings. Builders treat QA findings like review comments.
+- **On `main`:** runs the full suite, re-checks determinism (golden traces and
+  hashes reproduce in Node, Chromium and WebKit), axe on every screen, and the
+  performance test. Every bug becomes an issue labelled `qa` plus its lane
+  (`lane:ux` or `lane:core`) and a severity (`sev:high`, `sev:medium`,
+  `sev:low`), with exact repro steps.
+- **Builders fix `sev:high` QA issues in their lane before starting a new
+  milestone**, one issue per PR, branch `daily/<lane-prefix>fix-<issue>`.
+- QA also tracks the alpha exit test: how much of it can be run end to end
+  today (in WebKit at iPhone size as a stand-in) and what blocks the rest.
 
 ## A1 — Paya identity + design system
 
@@ -88,6 +158,9 @@ Goal: Paya Sim looks and feels like one warm, inviting product, not a lab tool.
       (dev dependency only): zero serious or critical violations on every
       screen, desktop and phone.
 - [x] Respects `prefers-reduced-motion` and `prefers-color-scheme`.
+- [ ] Kitchen vocabulary (see "The Paya kitchen" above) across the UI:
+      parts panel → "Ingredients (parts)", share → "Share recipe", gallery
+      → "Offerings". Plain words stay visible next to kitchen words.
 - **Acceptance:** the axe check runs on every screen in desktop and 390×844
   viewports with zero serious or critical violations; a unit test checks every
   token colour pair used for text against AA contrast; e2e screenshots of every
@@ -120,21 +193,45 @@ something and feels good about it, without reading instructions.
 Goal: one link format that carries everything alpha needs, so links made
 today keep opening forever.
 
-- [ ] `SHARE_VERSION` 2 in `src/share/`, with a migration: every v1 link
+- [x] `SHARE_VERSION` 2 in `src/share/`, with a migration: every v1 link
       still opens exactly as before.
-- [ ] v2 state adds:
+- [x] v2 state adds:
   - an optional **policy** reference: `{ weights: { sha256, url, format },
     robot: <spec hash>, io: { observation layout, normalization, action
     scaling, control Hz }, license, deterministic: boolean }`;
   - an optional **claimed result**: `{ score, traceHash, seeds, engine }`,
-    where `engine` identifies the MuJoCo build and the policy runner version.
-- [ ] Canonical hashing (`src/share/hash.ts`, pure): a stable SHA-256 of a
+    where `engine` identifies the MuJoCo build and the policy runner version;
+  - optional **ingredient** references for user-made parts, same shape as
+    policy weights: `{ sha256, url, format, license }`, so recipes with
+    uploaded parts can be shared later without changing the format.
+- [x] Ingredient format + validator (`src/robot/ingredient.ts`, pure, also
+      usable headlessly; the gate for A9): an ingredient package = a mesh
+      (STL) or MJCF fragment plus its card (name, material or mass, attachment
+      points, joint type if any, collision shape, license). The validator
+      checks the schema, size and mesh limits (max file size, max triangles),
+      that nothing executable is included, and runs a physics sanity test
+      (drop the part in an empty scene for 2 s: zero instability, mass and
+      inertia valid). Every ingredient passes this gate before use, whoever
+      made it.
+- [x] Canonical hashing (`src/share/hash.ts`, pure): a stable SHA-256 of a
       robot spec, a policy reference and a full sim state (canonical JSON:
       sorted keys, fixed number formatting), so the same thing always gets
       the same hash on every browser.
 - [ ] Opening a link with a claimed result can play its replay before
       anything is verified (replay = rendering only).
-- [ ] The remix bar shows the lineage in plain words; details (hashes,
+- [ ] Engine version handling: a claim records the exact MuJoCo build and
+      policy-runner version. When a link's versions differ from the current
+      site, the verify step says so in plain words ("made with an older
+      version of Paya Sim, so results may differ") instead of a generic
+      "couldn't verify", and the recipe still opens and runs. Unit tests with
+      fixture links carrying an older engine version.
+- [ ] Works with MuJoCo Live: a recipe can be exported as a self-contained
+      `.mjz` that opens in MuJoCo Live (robot + environment; programs and
+      policies stay Paya-only), and the ingredient format accepts MuJoCo
+      Live-style model sources (`https://`, `github:` shorthand, `.mjz`
+      archives) through the same validator. `.mjb` files (compiled, tied to
+      one MuJoCo version) are refused with a plain-language reason.
+- [x] The remix bar shows the lineage in plain words; details (hashes,
       engine) sit behind "Details".
 - **Acceptance:** unit round-trip tests for v2, including every optional
   field; unit tests that a fixed set of v1 links (checked in under
@@ -154,6 +251,9 @@ shared score can be checked exactly.
       **safetensors** and from the **ONNX** MLP subset (Gemm / MatMul / Add +
       those activations). Anything outside the subset is rejected with a
       readable reason, never guessed.
+- [ ] No WebGPU anywhere in the runner or the exit-test path (ground rule
+      7). If ONNX Runtime Web is used for policies outside the subset, it is
+      configured for its WASM backend on iOS.
 - [ ] Inference uses only IEEE-754 basic arithmetic in a fixed order. No
       `Math.exp` / `Math.tanh` / other transcendental `Math.*` (their results
       can differ between browsers): use our own fixed implementations.
@@ -237,7 +337,10 @@ Goal: the exit test, end to end, on the rover policy.
 Goal: the "wow" moment, shared through everything above.
 
 - [ ] Pick an open-source humanoid model and an open-source pretrained walking
-      policy whose licenses allow use and redistribution; record both
+      policy whose licenses allow use and redistribution. Prefer a policy
+      that is a small MLP inside the A4 deterministic subset, so the humanoid
+      can be verified on a phone too; only fall back to a non-deterministic
+      runtime if no suitable MLP policy exists, and say why in the PR; record both
       licenses in the PR and in the policy's share details. Don't copy General
       Robotics' work.
 - [ ] Plain vanilla: the humanoid stands and walks under the policy, with
@@ -271,12 +374,47 @@ delightful to open, share and remix.
   on phone and desktop and opens every entry with no console errors; axe
   check passes; screenshots attached.
 
+## A9 — Bring your own ingredient
+
+Goal: anyone can add their own part, either by having their own agent build
+it or by uploading a file, and it stays private until they share it.
+
+- [ ] Import an ingredient package (drag and drop or file picker). It passes
+      the A3 validator or is refused with a plain-language reason. Imported
+      ingredients are stored only in the browser (IndexedDB, wrapped in
+      try/catch) and appear in the parts panel under "My ingredients".
+- [ ] Traditional upload: an STL or MJCF file plus a guided card editor with
+      sensible defaults: pick a material (mass and inertia computed from
+      shape and density), place attachment points by tapping the model, pick
+      a joint type, and an automatic simplified collision shape. Phone first.
+- [ ] Agent route: an agent skill (`docs/agents/ingredient-skill.md`) that
+      teaches any user's agent the ingredient rules and how to run the
+      validator headlessly (`npx`/Node, using the same module) before handing
+      the package to the user. The agent works for the user only; nothing is
+      sent to Paya Sim.
+- [ ] Sharing: "Share this ingredient" explains in plain words that it will be
+      published (to Hugging Face, by the user) and shows the license; the
+      recipe then carries the ingredient's hash and URL, and the receiver's
+      browser checks the hash. A recipe that uses a private ingredient can't
+      be shared until the ingredient is shared; the UI says so instead of
+      making a link that breaks for the receiver.
+- **Acceptance:** unit tests: fixture ingredient packages (a valid wheel STL,
+  a valid MJCF bracket, an oversized mesh, a missing card field, a part that
+  blows up in the drop test) are accepted or refused correctly with the right
+  reason; e2e at 390×844 touch: upload an STL, fill the card using taps only,
+  attach it to a rover, drive it, reload and find it under "My ingredients";
+  e2e: a recipe with a private ingredient shows the "share the ingredient
+  first" message; with the ingredient served from a local fixture at a
+  Hugging Face-style path, the shared recipe opens in a fresh page with the
+  ingredient intact and a tampered file is refused; axe check passes on every
+  new screen and state; screenshots attached.
+
 ---
 
-When A8 is merged and the **(owner)** exit test passes on the iPhone, alpha
-is done. Not scheduled for alpha: more devices (Android, desktop Safari),
+When every alpha milestone (A1–A9) is merged and the **(owner)** exit
+test passes on the iPhone, alpha is done. Not scheduled for alpha: more devices (Android, desktop Safari),
 other hosting platforms besides Hugging Face, batches (collections of links),
-benchmarks and leaderboards, volunteer verification, consented data
+benchmarks and leaderboards (taste tests), cooking by chat, volunteer verification, consented data
 contribution, real-robot pairs and the sim-to-real gap graph.
 
 ---
@@ -569,3 +707,34 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     graphics"; the numbers are in its tooltip), "Open file", "drag to look
     around", scenes "Robot arm" / "Pole on a cart". The Code panel keeps
     "every tick" (it's the advanced editor; the blocks are named that).
+- 2026-11-16 (A3, part 1): done: v2 format + v1 migration, policy / claimed
+  result / ingredient slots, canonical hashing, the ingredient format and
+  validator, and "Details" in the remix bar. Left: the replay box (opening a
+  link with a claimed result plays its replay). A program link's "Run its
+  program" already replays it deterministically, but a policy recipe needs
+  the A4 runner, so the box is left for A4/A6. Notes:
+  - Decoding keeps a link's version: v1 links decode to exactly their old
+    state (`v: 1`, checked against `tests/share/v1-links.json`); the app
+    lifts them with `migrateShare()`. v2 slots inside a v1 link are ignored.
+  - `src/share/hash.ts` has its own SHA-256 because `crypto.subtle` only
+    exists on HTTPS/localhost, and phones open the laptop over plain HTTP.
+    Canonical JSON is RFC 8785. Hashes are tagged by kind
+    (`paya/robot`, `paya/policy`, `paya/state`), so A4's trace hash should
+    use its own tag. Golden hashes: `tests/share/golden-hashes.json`.
+  - File references must be `https:` (no passwords in the URL); pickle file
+    names (`.pt`, `.pth`, `.pkl`, `.pickle`, `.ckpt`) and formats are refused
+    at decode with a plain message. Policy `io` fields: `observation`
+    (`{ source, size }[]`; A4 defines the source names), `normalization`
+    (`mean` / `std`, one per input), `action` (`actuators`, `scale`,
+    `offset?`), `controlHz`.
+  - A remix keeps the policy and ingredients but never the claimed result;
+    re-sharing an unchanged recipe gives the same link (claim kept).
+  - Ingredients: `src/robot/ingredient.ts`; `validateIngredient(mj, file)` is
+    the gate (schema with unknown fields refused, size/triangle limits,
+    executable sniffing, a whitelisted MJCF subset rebuilt from a parsed
+    tree, a 2 s drop test). Package = one JSON file (`format:
+    "paya-ingredient"`, card + STL as base64 or an MJCF fragment). Fixtures
+    in `tests/fixtures/ingredients/` (`node scripts/ingredient-fixtures.mjs`).
+    A9 still needs: compiling an ingredient onto a robot at an attachment
+    point (`ingredientMjcf()` prefixes names), and a headless CLI for the
+    agent skill (Node can't import the TS sources directly yet).

@@ -1,0 +1,43 @@
+{
+  "format": "paya-ingredient",
+  "version": 1,
+  "card": {
+    "name": "Twitchy flap",
+    "material": "aluminium",
+    "attachments": [
+      {
+        "name": "base",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "name": "face",
+        "pos": [
+          -0.03,
+          0,
+          0.031
+        ],
+        "axis": [
+          -1,
+          0,
+          0
+        ]
+      }
+    ],
+    "joint": "none",
+    "collision": "box",
+    "license": "MIT"
+  },
+  "shape": {
+    "kind": "mjcf",
+    "xml": "<geom name=\"base\" type=\"box\" size=\"0.03 0.02 0.003\"/>\n<body name=\"flap\" pos=\"0.03 0 0\">\n  <joint name=\"hinge\" type=\"hinge\" axis=\"0 1 0\" stiffness=\"1e6\" springref=\"1\"/>\n  <inertial pos=\"0 0 0\" mass=\"0.00001\" diaginertia=\"1e-12 1e-12 1e-12\"/>\n  <geom name=\"flap\" type=\"box\" size=\"0.01 0.01 0.001\" pos=\"0.01 0 0\" mass=\"0\"/>\n</body>"
+  }
+}

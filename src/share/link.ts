@@ -16,7 +16,14 @@ import { ENVIRONMENTS } from "../envs";
 import { validateSpec, type RobotSpec } from "../robot/spec";
 import { SCENES } from "../scenes";
 
-export const SHARE_VERSION = 1;
+/**
+ * The link format made today. Version 1 links (M6) still open: they decode
+ * unchanged (`v: 1`) and `migrateShare()` lifts them to the current version.
+ * Version 2 adds optional policy, claimed-result and ingredient slots.
+ */
+export const SHARE_VERSION = 2;
+/** Every version this build can open. */
+export type ShareVersion = 1 | 2;
 /** The fragment key: `#s=…`. */
 export const SHARE_PREFIX = "#s=";
 
@@ -28,15 +35,88 @@ export interface SharedProgram {
   blocks?: BlocksJson;
 }
 
+/**
+ * A file the recipe needs, fetched from a URL and checked against its hash
+ * before use (policy weights, user-made ingredients).
+ */
+export interface FileRef {
+  /** SHA-256 of the file's bytes, lowercase hex. */
+  sha256: string;
+  /** Where to fetch it: an `https:` URL (e.g. a Hugging Face file at a pinned revision). */
+  url: string;
+}
+
+/** Policy weight formats the runner accepts. Pickle formats never are (loading one can run code). */
+export const WEIGHT_FORMATS = ["safetensors", "onnx"] as const;
+export type WeightFormat = (typeof WEIGHT_FORMATS)[number];
+
+/** One slice of a policy's input vector: `size` numbers read from `source`. */
+export interface ObservationPart {
+  /** What to read, e.g. `"sensor:line_left"` or `"qvel:0-5"`. The policy runner (A4) defines the sources. */
+  source: string;
+  size: number;
+}
+
+/** How sim state becomes the policy's input and its output becomes actuator commands. */
+export interface PolicyIO {
+  /** The input vector, in order. */
+  observation: ObservationPart[];
+  /** Input normalisation: `(x - mean) / std`, one entry per input number. */
+  normalization?: { mean: number[]; std: number[] };
+  /** Output → command: `ctrl[actuators[i]] = out[i] * scale[i] + offset[i]`. */
+  action: { actuators: string[]; scale: number[]; offset?: number[] };
+  /** Policy steps per simulated second. */
+  controlHz: number;
+}
+
+/** A trained policy (a robot's "brain file") a recipe runs. */
+export interface PolicyRef {
+  weights: FileRef & { format: WeightFormat };
+  /** `hashRobotSpec()` of the body the policy was made for. */
+  robot: string;
+  io: PolicyIO;
+  /** The weights' license, e.g. an SPDX id such as `"MIT"` or `"Apache-2.0"`. */
+  license: string;
+  /** True when the policy runs on the deterministic runner (A4), so its score can be checked exactly. */
+  deterministic: boolean;
+}
+
+/** What a recipe's maker says happened when they ran it. Checked, never trusted. */
+export interface ClaimedResult {
+  score: number;
+  /** Hash of the whole run (A4 defines how a trace is hashed). */
+  traceHash: string;
+  /** The random seeds the score was measured over. */
+  seeds: number[];
+  /** Which physics build and policy runner produced it. */
+  engine: { mujoco: string; runner: string };
+}
+
+/** Ingredient package formats (`src/robot/ingredient.ts`). */
+export const INGREDIENT_FORMATS = ["paya-ingredient"] as const;
+export type IngredientFormat = (typeof INGREDIENT_FORMATS)[number];
+
+/** A user-made part a recipe uses, published by its maker. */
+export interface IngredientRef extends FileRef {
+  format: IngredientFormat;
+  license: string;
+}
+
 /** What one link describes. */
 export interface ShareCore {
-  v: typeof SHARE_VERSION;
+  v: ShareVersion;
   /** The builder's robot (with `env`), or… */
   robot?: RobotSpec;
   env?: string;
   /** …a bundled scene id (`src/scenes`). Exactly one of `robot` / `scene`. */
   scene?: string;
   program?: SharedProgram;
+  /** v2: a trained policy driving the robot. */
+  policy?: PolicyRef;
+  /** v2: the result the maker claims (a replay can be shown before it's checked). */
+  result?: ClaimedResult;
+  /** v2: user-made ingredients the robot uses. */
+  ingredients?: IngredientRef[];
 }
 
 /** A link: the sim, plus the sim it was remixed from (one level only). */
@@ -45,6 +125,15 @@ export interface ShareState extends ShareCore {
 }
 
 export type DecodeResult = { ok: true; state: ShareState } | { ok: false; error: string };
+
+/** Limits on the v2 slots, so a crafted link can't make us allocate or fetch much. */
+export const MAX_URL_CHARS = 2048;
+export const MAX_LICENSE_CHARS = 64;
+export const MAX_OBSERVATION_PARTS = 64;
+export const MAX_IO_NUMBERS = 1024;
+export const MAX_SEEDS = 64;
+export const MAX_INGREDIENTS = 32;
+export const MAX_CONTROL_HZ = 1000;
 
 /** Longest payload we try to read. Browsers and chat apps cut far shorter links anyway. */
 export const MAX_PAYLOAD_CHARS = 200_000;
@@ -201,12 +290,12 @@ export function parseState(data: unknown): DecodeResult {
 function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; error: string } {
   if (!isObject(data)) return { ok: false, error: BROKEN };
   const v = own(data, "v");
-  if (v !== SHARE_VERSION) {
+  if (v !== 1 && v !== 2) {
     return typeof v === "number" && v > SHARE_VERSION
       ? { ok: false, error: "This link was made by a newer version of Paya Sim. Reload the page to get the latest version." }
       : { ok: false, error: BROKEN };
   }
-  const core: ShareCore = { v: SHARE_VERSION };
+  const core: ShareCore = { v };
   const robot = own(data, "robot");
   const scene = own(data, "scene");
   if ((robot === undefined) === (scene === undefined)) return { ok: false, error: BROKEN };
@@ -240,7 +329,158 @@ function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; 
     }
     core.program = p;
   }
+  // v1 links never had these slots: anything there is ignored, like any unknown field.
+  if (v >= 2) {
+    const policy = own(data, "policy");
+    if (policy !== undefined) {
+      const p = parsePolicy(policy);
+      if (!p.ok) return p;
+      core.policy = p.value;
+    }
+    const result = own(data, "result");
+    if (result !== undefined) {
+      const r = parseResult(result);
+      if (!r) return { ok: false, error: BROKEN };
+      core.result = r;
+    }
+    const ingredients = own(data, "ingredients");
+    if (ingredients !== undefined) {
+      if (!Array.isArray(ingredients) || ingredients.length > MAX_INGREDIENTS) return { ok: false, error: BROKEN };
+      const list: IngredientRef[] = [];
+      for (const x of ingredients) {
+        const ref = parseFileRef(x);
+        if (!ref.ok) return ref;
+        const format = isObject(x) ? own(x, "format") : undefined;
+        const license = isObject(x) ? own(x, "license") : undefined;
+        if (!INGREDIENT_FORMATS.includes(format as IngredientFormat) || !isLicense(license)) return { ok: false, error: BROKEN };
+        list.push({ sha256: ref.value.sha256, url: ref.value.url, format: format as IngredientFormat, license });
+      }
+      core.ingredients = list;
+    }
+  }
   return { ok: true, core };
+}
+
+// ---- v2 slots --------------------------------------------------------------------
+
+type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
+
+const PICKLE = "This link points to a Python \"pickle\" file, a kind of file that can run hidden code when it's opened, so we won't open it.";
+const isHex64 = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
+const isLicense = (x: unknown): x is string => typeof x === "string" && x.length > 0 && x.length <= MAX_LICENSE_CHARS && /^[\x20-\x7e]+$/.test(x);
+const isFiniteNumber = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const isNumberArray = (x: unknown, n: number): x is number[] => Array.isArray(x) && x.length === n && x.every(isFiniteNumber);
+/** Short printable text: ids, version strings, sensor sources. */
+const isLabel = (x: unknown, max = 64): x is string => typeof x === "string" && x.length > 0 && x.length <= max && /^[\x21-\x7e]+$/.test(x);
+
+/** True for file names that are pickle formats (`.pt`, `.pth`, `.pkl`, `.pickle`, `.bin` is ambiguous and left to the loader). */
+export function looksLikePickle(url: string): boolean {
+  let path = url;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    /* not a URL: check the text as is */
+  }
+  return /\.(pt|pth|pkl|pickle|ckpt)$/i.test(path);
+}
+
+function parseFileRef(x: unknown): Parsed<FileRef> {
+  if (!isObject(x)) return { ok: false, error: BROKEN };
+  const sha256 = own(x, "sha256");
+  const url = own(x, "url");
+  if (!isHex64(sha256) || typeof url !== "string" || url.length > MAX_URL_CHARS) return { ok: false, error: BROKEN };
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { ok: false, error: BROKEN };
+  }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    return { ok: false, error: "This link points to a file that isn't on a secure (https) address, so we won't fetch it." };
+  }
+  if (looksLikePickle(url)) return { ok: false, error: PICKLE };
+  return { ok: true, value: { sha256, url } };
+}
+
+function parsePolicy(x: unknown): Parsed<PolicyRef> {
+  if (!isObject(x)) return { ok: false, error: BROKEN };
+  const weights = own(x, "weights");
+  const ref = parseFileRef(weights);
+  if (!ref.ok) return ref;
+  const format = own(weights as Record<string, unknown>, "format");
+  if (typeof format === "string" && /^(pt|pth|pkl|pickle|ckpt|torch|pytorch)$/i.test(format)) return { ok: false, error: PICKLE };
+  if (!WEIGHT_FORMATS.includes(format as WeightFormat)) return { ok: false, error: BROKEN };
+  const robot = own(x, "robot");
+  const license = own(x, "license");
+  const deterministic = own(x, "deterministic");
+  if (!isHex64(robot) || !isLicense(license) || typeof deterministic !== "boolean") return { ok: false, error: BROKEN };
+  const io = parseIO(own(x, "io"));
+  if (!io) return { ok: false, error: BROKEN };
+  return { ok: true, value: { weights: { sha256: ref.value.sha256, url: ref.value.url, format: format as WeightFormat }, robot, io, license, deterministic } };
+}
+
+function parseIO(x: unknown): PolicyIO | null {
+  if (!isObject(x)) return null;
+  const observation = own(x, "observation");
+  const action = own(x, "action");
+  const controlHz = own(x, "controlHz");
+  const normalization = own(x, "normalization");
+  if (!Array.isArray(observation) || observation.length === 0 || observation.length > MAX_OBSERVATION_PARTS) return null;
+  const obs: ObservationPart[] = [];
+  let inputs = 0;
+  for (const o of observation) {
+    if (!isObject(o)) return null;
+    const source = own(o, "source");
+    const size = own(o, "size");
+    if (!isLabel(source) || !Number.isInteger(size) || (size as number) < 1 || (size as number) > MAX_IO_NUMBERS) return null;
+    inputs += size as number;
+    obs.push({ source, size: size as number });
+  }
+  if (inputs > MAX_IO_NUMBERS) return null;
+  if (!isFiniteNumber(controlHz) || controlHz <= 0 || controlHz > MAX_CONTROL_HZ) return null;
+  if (!isObject(action)) return null;
+  const actuators = own(action, "actuators");
+  const scale = own(action, "scale");
+  const offset = own(action, "offset");
+  if (!Array.isArray(actuators) || actuators.length === 0 || actuators.length > MAX_IO_NUMBERS || !actuators.every((a) => isLabel(a))) return null;
+  const n = actuators.length;
+  if (!isNumberArray(scale, n) || (offset !== undefined && !isNumberArray(offset, n))) return null;
+  const io: PolicyIO = { observation: obs, action: { actuators: actuators as string[], scale }, controlHz };
+  if (offset !== undefined) io.action.offset = offset as number[];
+  if (normalization !== undefined) {
+    if (!isObject(normalization)) return null;
+    const mean = own(normalization, "mean");
+    const std = own(normalization, "std");
+    if (!isNumberArray(mean, inputs) || !isNumberArray(std, inputs) || !std.every((s) => s > 0)) return null;
+    io.normalization = { mean, std };
+  }
+  return io;
+}
+
+function parseResult(x: unknown): ClaimedResult | null {
+  if (!isObject(x)) return null;
+  const score = own(x, "score");
+  const traceHash = own(x, "traceHash");
+  const seeds = own(x, "seeds");
+  const engine = own(x, "engine");
+  if (!isFiniteNumber(score) || !isHex64(traceHash)) return null;
+  if (!Array.isArray(seeds) || seeds.length === 0 || seeds.length > MAX_SEEDS) return null;
+  if (!seeds.every((s) => Number.isInteger(s) && s >= 0 && s <= 0xffffffff)) return null;
+  if (!isObject(engine)) return null;
+  const mujoco = own(engine, "mujoco");
+  const runner = own(engine, "runner");
+  if (!isLabel(mujoco) || !isLabel(runner)) return null;
+  return { score, traceHash, seeds: seeds as number[], engine: { mujoco, runner } };
+}
+
+/**
+ * A decoded link in the current format. v1 links carry nothing v2 changed,
+ * so lifting one only changes the version number (also in its parent).
+ */
+export function migrateShare(state: ShareState): ShareState {
+  const out: ShareState = { ...state, v: SHARE_VERSION };
+  if (state.parent) out.parent = { ...state.parent, v: SHARE_VERSION };
+  return out;
 }
 
 /**
@@ -289,7 +529,15 @@ export function sameJson(a: unknown, b: unknown): boolean {
 export function remixOf(core: ShareCore, opened: ShareState | null): ShareState {
   if (!opened) return { ...core };
   const openedCore = coreOf(opened);
-  if (sameJson(core, openedCore)) return opened.parent ? { ...core, parent: opened.parent } : { ...core };
+  // A claimed result belongs to the exact sim it was measured on: an
+  // unchanged sim keeps the opened link's claim, a remix never inherits it.
+  const { result: claimed, ...openedRest } = openedCore;
+  const { result: own, ...rest } = core;
+  if (sameJson(rest, openedRest)) {
+    const result = claimed ?? own;
+    const same: ShareState = result ? { ...rest, result } : { ...rest };
+    return opened.parent ? { ...same, parent: opened.parent } : same;
+  }
   return { ...core, parent: openedCore };
 }
 
