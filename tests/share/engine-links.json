@@ -1,0 +1,260 @@
+{
+  "about": "A3 engine version handling: recipes whose claimed result was made with another MuJoCo build or policy runner. Protected fixtures: never regenerate to make code pass.",
+  "links": [
+    {
+      "name": "program recipe, MuJoCo 3.3.7",
+      "expect": "older",
+      "state": {
+        "v": 2,
+        "robot": {
+          "version": 1,
+          "name": "Sensor bot",
+          "chassis": "chassis_medium",
+          "wheels": "wheel_small",
+          "motor": "motor_fast",
+          "caster": "caster_ball",
+          "sensors": [
+            "distance",
+            "line"
+          ],
+          "color": "#1c7ed6"
+        },
+        "env": "line",
+        "program": {
+          "language": "javascript",
+          "code": "// Drive in a square: four straight sides and four left turns,\n// with a short stop after each move so the robot doesn't drift.\n// Times are in seconds. Different robots turn at different speeds,\n// so change TURN if the corners aren't square.\nconst SIDE = 1.5;\nconst TURN = 0.46;\nconst PAUSE = 0.3;\nconst SPEED = 0.5;\n\nfunction loop() {\n  const leg = SIDE + PAUSE + TURN + PAUSE;\n  const corner = Math.floor(robot.time / leg); // which side we're on: 0, 1, 2, 3\n  const t = robot.time - corner * leg;         // time spent on this side\n  if (corner >= 4) {\n    robot.setWheels(0, 0);            // all four sides done: stop\n  } else if (t < SIDE) {\n    robot.setWheels(SPEED, SPEED);    // straight ahead\n  } else if (t >= SIDE + PAUSE && t < SIDE + PAUSE + TURN) {\n    robot.setWheels(-SPEED, SPEED);   // spin left on the spot\n  } else {\n    robot.setWheels(0, 0);            // pause\n  }\n}\n"
+        },
+        "result": {
+          "score": 0.75,
+          "traceHash": "5b990e22bce0f298268dcba5937818bdd044a5378d433ba0fbbf11ef7896e0c8",
+          "seeds": [
+            1,
+            2,
+            3
+          ],
+          "engine": {
+            "mujoco": "3.3.7",
+            "runner": "paya-mlp/1"
+          }
+        }
+      },
+      "compressed": "1eJyVVFFv2zYQ_iuHG9AmLSNLlh3bylxgQAJ0DyuKpcUe5iKgyJPFQiI1HuVgCPzfB1J2UrTow_Qi6uPd9x0_nu4JD1jNBXpXu4DVEx7Is3EWq0KglT1hhfdk2XmIAQJVK5kNY3VePfSkzdijwMeWqIs7afHAvew6FNi74DxW0_uhkZxoJAeK6LR4qKdYTlKM1d-oDQdpFaHAzljCLwKV6xLTL4Vakb7Go0CyB6ymAIGDd3sv-3iMTtr9KPex_K_yIFl5MyRdpyM2m8GtNwcCY0EC_zNKTxU0bvTAwUuzbwOw0cQgrZ7wjpoAYfSWxc7OZvBoQhtzW-cDcHADyCaQB5Kqhd4dCNhBaAmStaAdsX0dQHvThCwxfDJ9FPCpCiblrOYMbk3TkCcbpkROmiAD6OcNHoj0qQx2oFpp9wSfPv_5AUyTNJXzlnwij6LTAbOdVc5ygPvfb-9gC0W2vDlDKXkLeba4fsY-_vb5_i6B5TN2__Hu7jZhMXdnm9GqYJyFzrnh4hKedhZgCu1oD9tJ6-2J6-2kc_q8eYmd6oUt_CFDmzWdc_4iHT8LpieYRbLLG4i2t0a16W7gkV57AmcryAUUAuYCyhfKAFv4huLqrPEmct3A-ZnNIO3zEJ11FkJrOPFHKtPAxSnv3RYWp_PBiZgp_JV6_iIXkF--kE68sutOLZU6STtLVeqUyHEE6piSQIBfk00_ZU-mi8n7SSVe_LlPZUtS_0D57jvrX72Cs8531_FT2asfdKPsYOz0LySvonEufKP-fwwa5MjJ5uPOHnc2_s-eeOzSIGLlPGGVZ6ulwOCloveSW6xwWW82Oc3ntaK8mW_W8-u1VrVcbsrVuljXWueLhVyWq7VelGUt86aum6KgZrXeXFOu1mnMkI5DphBzUX6JU2QfJ0j1hP341SmHFZZZma1QoB-tTYNqkP_Kq74bZgUej8f_AAL9ooc"
+    },
+    {
+      "name": "policy recipe, MuJoCo 3.16.0",
+      "expect": "older",
+      "state": {
+        "v": 2,
+        "robot": {
+          "version": 1,
+          "name": "Sensor bot",
+          "chassis": "chassis_medium",
+          "wheels": "wheel_small",
+          "motor": "motor_fast",
+          "caster": "caster_ball",
+          "sensors": [
+            "distance",
+            "line"
+          ],
+          "color": "#1c7ed6"
+        },
+        "env": "line",
+        "program": {
+          "language": "javascript",
+          "code": "// Drive in a square: four straight sides and four left turns,\n// with a short stop after each move so the robot doesn't drift.\n// Times are in seconds. Different robots turn at different speeds,\n// so change TURN if the corners aren't square.\nconst SIDE = 1.5;\nconst TURN = 0.46;\nconst PAUSE = 0.3;\nconst SPEED = 0.5;\n\nfunction loop() {\n  const leg = SIDE + PAUSE + TURN + PAUSE;\n  const corner = Math.floor(robot.time / leg); // which side we're on: 0, 1, 2, 3\n  const t = robot.time - corner * leg;         // time spent on this side\n  if (corner >= 4) {\n    robot.setWheels(0, 0);            // all four sides done: stop\n  } else if (t < SIDE) {\n    robot.setWheels(SPEED, SPEED);    // straight ahead\n  } else if (t >= SIDE + PAUSE && t < SIDE + PAUSE + TURN) {\n    robot.setWheels(-SPEED, SPEED);   // spin left on the spot\n  } else {\n    robot.setWheels(0, 0);            // pause\n  }\n}\n"
+        },
+        "policy": {
+          "weights": {
+            "sha256": "2b18904ff45c8bdb996b233ea0b9dd6487ab2955fb0414e6c272a1a4f6f7b9f3",
+            "url": "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567/policy.safetensors",
+            "format": "safetensors"
+          },
+          "robot": "4f6d5254465959928351eff2b8b6f983941729c47ebc2c2391b8c68d4d5a03ec",
+          "io": {
+            "observation": [
+              {
+                "source": "sensor:line_left",
+                "size": 1
+              },
+              {
+                "source": "sensor:line_right",
+                "size": 1
+              }
+            ],
+            "action": {
+              "actuators": [
+                "left",
+                "right"
+              ],
+              "scale": [
+                1,
+                1
+              ]
+            },
+            "controlHz": 50
+          },
+          "license": "MIT",
+          "deterministic": true
+        },
+        "result": {
+          "score": 0.75,
+          "traceHash": "d03599c0e89edccc71e6c44be1b091b131fce13edfb8d55bf8984b257b014c25",
+          "seeds": [
+            1,
+            2,
+            3
+          ],
+          "engine": {
+            "mujoco": "3.16.0",
+            "runner": "paya-mlp/1"
+          }
+        }
+      },
+      "compressed": "1eJyVVdtu3DYQ_ZXBFEicRl7dtZJcByhgA8lDiqBO0IfYMChyuGKgJbcktUZi7L8XpNYXJPBD92Wp4cw5M4fD4T3usS8StGYwHvt73JN1ymjs8wQ12xL2eEXaGQvBIUE-MueUw_5hdbsloeYtJng3Ek1hJy5u3ZZNEya4Nd5Y7Jf_W8lchGHOU7Aui9th8XWRymH_FYVynmlOmOCkNOFNgtxMEem3nK9JNHhIkPQe-8UhwZ01G8u2oYyJ6c3MNiH9b2zPHLdqF3mNCLY0hQur9gRKAwP378ws9SDNbMF5y9Rm9OCUIAdMi8U-kfTgZ6tdcq3TFO6UH0PsaKwH580OmPRkgRgfYWv2BM6AHwmitCAMOf3ag7BK-lVE-Ky2gcDGLBxxo4VbwYWSkixpvwS6yAnMg3jccDsicUzDGeAj0xuCz1_-_guUjJzcWE02ggfSpcDVteZGOw9XHy4u4RzyVX32YIrB55CtqubR9unPL1eX0Vg-2q4-XV5eRFuIvdZy1twro2EyZnfyBu6vNcDiOtEGzheut0estwvP8fPsyXfJF87hI_PjSk7G2JNY_sqrLUEawN6cQZB9VHyMZwN39NoSGN1DlkCeQJFA-QTp4RyeQZw-cPwesM7g4ZemEPfdLihrNPhRuYgfoJSEk2Pcu3OojvXBEdiR_yf2_EmWQPbmCXTBZdN0bKnYScJo6mOnBIwD0OQoEnj4I8r0InoUPVm0X1jCwT_0KRuJiV8g3_0k_atX8MDz03G8SHv6C2-g3Sm93IWoVRDO-Gfs_0egHZtdlPlwrQ_XOtznnZkU_x5u8B2F6lxYupEVdYM9FkPedlklZVXzdhBD1zVDUZbEsqEToqnaNRuKrq7lkFV5RQ0v1gXLWSUbuR46WWKCs52wx9H7nevTdJw3G6U3knFacZPu2HeWhmFyas2ebGrJmWlPaZYXZVU367ZjAxckX_pOl_RXjknyx1GWoDR2yzz2-Nx8eJy5WMlG1EVdVU3d1V1XtGWdk5TF0A6N7Nqyq_J10fFqTQMveFF2-dDyphWVqFlWEscElQk6mcGR3TMf5_fXe3RmtjyMu2Ws9qGy23B2YdKqH4R9fkhecLNB_Wd-NwkyviDfh9XM_HFQHwGXgJsEHWcTYf81T_KbQ5i42lszvf-BfZ0dwjDnpF2g-_jhMyYoyJPdKq2cVxx7b2cK2pCbp_ggOW4sYZ-t1nWC3jJO75kbsUeRlXXX8YzajgTnfJ1Tw6tqoHzIunzIy1xyyksScmhFXQ-y7dpqKOr1kOUVL-r43JBwMdUiKW_Ca7IJL0l_j9v5m-EGeyxXebPKQn2z1vHFCk1yup12aY6Hw-E_v1dI7g"
+    },
+    {
+      "name": "policy recipe, MuJoCo 4.0.0",
+      "expect": "newer",
+      "state": {
+        "v": 2,
+        "robot": {
+          "version": 1,
+          "name": "Sensor bot",
+          "chassis": "chassis_medium",
+          "wheels": "wheel_small",
+          "motor": "motor_fast",
+          "caster": "caster_ball",
+          "sensors": [
+            "distance",
+            "line"
+          ],
+          "color": "#1c7ed6"
+        },
+        "env": "line",
+        "program": {
+          "language": "javascript",
+          "code": "// Drive in a square: four straight sides and four left turns,\n// with a short stop after each move so the robot doesn't drift.\n// Times are in seconds. Different robots turn at different speeds,\n// so change TURN if the corners aren't square.\nconst SIDE = 1.5;\nconst TURN = 0.46;\nconst PAUSE = 0.3;\nconst SPEED = 0.5;\n\nfunction loop() {\n  const leg = SIDE + PAUSE + TURN + PAUSE;\n  const corner = Math.floor(robot.time / leg); // which side we're on: 0, 1, 2, 3\n  const t = robot.time - corner * leg;         // time spent on this side\n  if (corner >= 4) {\n    robot.setWheels(0, 0);            // all four sides done: stop\n  } else if (t < SIDE) {\n    robot.setWheels(SPEED, SPEED);    // straight ahead\n  } else if (t >= SIDE + PAUSE && t < SIDE + PAUSE + TURN) {\n    robot.setWheels(-SPEED, SPEED);   // spin left on the spot\n  } else {\n    robot.setWheels(0, 0);            // pause\n  }\n}\n"
+        },
+        "policy": {
+          "weights": {
+            "sha256": "2b18904ff45c8bdb996b233ea0b9dd6487ab2955fb0414e6c272a1a4f6f7b9f3",
+            "url": "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567/policy.safetensors",
+            "format": "safetensors"
+          },
+          "robot": "4f6d5254465959928351eff2b8b6f983941729c47ebc2c2391b8c68d4d5a03ec",
+          "io": {
+            "observation": [
+              {
+                "source": "sensor:line_left",
+                "size": 1
+              },
+              {
+                "source": "sensor:line_right",
+                "size": 1
+              }
+            ],
+            "action": {
+              "actuators": [
+                "left",
+                "right"
+              ],
+              "scale": [
+                1,
+                1
+              ]
+            },
+            "controlHz": 50
+          },
+          "license": "MIT",
+          "deterministic": true
+        },
+        "result": {
+          "score": 0.75,
+          "traceHash": "42dc8862d8be1b4384d5ceae9da031d60930dfc18c006e0b5b88d5f93802a2c4",
+          "seeds": [
+            1,
+            2,
+            3
+          ],
+          "engine": {
+            "mujoco": "4.0.0",
+            "runner": "paya-mlp/2"
+          }
+        }
+      },
+      "compressed": "1eJyVVdtu3DYQ_ZXBFEicRl7dtZJcByhgA8lDiqBO0IfYMChyuGKgJbcktUZi7L8XpNYXJPBD92Wp4cw5M4fD4T3usS8StGYwHvt73JN1ymjs8wQ12xL2eEXaGQvBIUE-MueUw_5hdbsloeYtJng3Ek1hJy5u3ZZNEya4Nd5Y7Jf_W8lchGHOU7Aui9th8XWRymH_FYVynmlOmOCkNOFNgtxMEem3nK9JNHhIkPQe-8UhwZ01G8u2oYyJ6c3MNiH9b2zPHLdqF3mNCLY0hQur9gRKAwP378ws9SDNbMF5y9Rm9OCUIAdMi8U-kfTgZ6tdcq3TFO6UH0PsaKwH580OmPRkgRgfYWv2BM6AHwmitCAMOf3ag7BK-lVE-Ky2gcDGLBxxo4VbwYWSkixpvwS6yAnMg3jccDsicUzDGeAj0xuCz1_-_guUjJzcWE02ggfSpcDVteZGOw9XHy4u4RzyVX32YIrB55CtqubR9unPL1eX0Vg-2q4-XV5eRFuIvdZy1twro2EyZnfyBu6vNcDiOtEGzheut0estwvP8fPsyXfJF87hI_PjSk7G2JNY_sqrLUEawN6cQZB9VHyMZwN39NoSGN1DlkCeQJFA-QTp4RyeQZw-cPwesM7g4ZemEPfdLihrNPhRuYgfoJSEk2Pcu3OojvXBEdiR_yf2_EmWQPbmCXTBZdN0bKnYScJo6mOnBIwD0OQoEnj4I8r0InoUPVm0X1jCwT_0KRuJiV8g3_0k_atX8MDz03G8SHv6C2-g3Sm93IWoVRDO-Gfs_0egHZtdlPlwrQ_XOtznnZkU_x5u8B2F6lxYupEVdYM9FkPedlklZVXzdhBD1zVDUZbEsqEToqnaNRuKrq7lkFV5RQ0v1gXLWSUbuR46WWKCs52wx9H7nevTdJw3G6U3knFacZPu2HeWhmFyas2ebGrJmWlPaZYXZVU367ZjAxckX_pOl_RXjknyx1GWoDR2yzz2-Nx8eJy5WMlG1EVdVU3d1V1XtGWdk5TF0A6N7Nqyq_J10fFqTQMveFF2-dDyphWVqFlWEscElQk6mcGR3TMf5_fXe3RmtjyMu2Ws9qGy23B2YdKqH4R9fkhecLNB_Wd-NwkyviDfh9XM_HFQHwGXgJsEHWcTYf81T_KbQ5i42lszvf-BfZ0dwjDnpF2g-_jhMyYoyJPdKq2cVxx7b2cK2pCbp_ggOW4sYZ-t1nWC3jJO75kbg2yF4G3bFKIdKB-qsq1EzYlRJ1hW5qLJujITkuctz7KGsqEe2lbUsivbrGAFr-JzQ8LFVIukvAmvySa8JP09budvhpvAsspWWShv1jo-WKFHTrfTLi3wcDj8B0zfSFE"
+    },
+    {
+      "name": "policy recipe, another runner",
+      "expect": "different",
+      "state": {
+        "v": 2,
+        "robot": {
+          "version": 1,
+          "name": "Sensor bot",
+          "chassis": "chassis_medium",
+          "wheels": "wheel_small",
+          "motor": "motor_fast",
+          "caster": "caster_ball",
+          "sensors": [
+            "distance",
+            "line"
+          ],
+          "color": "#1c7ed6"
+        },
+        "env": "line",
+        "program": {
+          "language": "javascript",
+          "code": "// Drive in a square: four straight sides and four left turns,\n// with a short stop after each move so the robot doesn't drift.\n// Times are in seconds. Different robots turn at different speeds,\n// so change TURN if the corners aren't square.\nconst SIDE = 1.5;\nconst TURN = 0.46;\nconst PAUSE = 0.3;\nconst SPEED = 0.5;\n\nfunction loop() {\n  const leg = SIDE + PAUSE + TURN + PAUSE;\n  const corner = Math.floor(robot.time / leg); // which side we're on: 0, 1, 2, 3\n  const t = robot.time - corner * leg;         // time spent on this side\n  if (corner >= 4) {\n    robot.setWheels(0, 0);            // all four sides done: stop\n  } else if (t < SIDE) {\n    robot.setWheels(SPEED, SPEED);    // straight ahead\n  } else if (t >= SIDE + PAUSE && t < SIDE + PAUSE + TURN) {\n    robot.setWheels(-SPEED, SPEED);   // spin left on the spot\n  } else {\n    robot.setWheels(0, 0);            // pause\n  }\n}\n"
+        },
+        "policy": {
+          "weights": {
+            "sha256": "2b18904ff45c8bdb996b233ea0b9dd6487ab2955fb0414e6c272a1a4f6f7b9f3",
+            "url": "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567/policy.safetensors",
+            "format": "safetensors"
+          },
+          "robot": "4f6d5254465959928351eff2b8b6f983941729c47ebc2c2391b8c68d4d5a03ec",
+          "io": {
+            "observation": [
+              {
+                "source": "sensor:line_left",
+                "size": 1
+              },
+              {
+                "source": "sensor:line_right",
+                "size": 1
+              }
+            ],
+            "action": {
+              "actuators": [
+                "left",
+                "right"
+              ],
+              "scale": [
+                1,
+                1
+              ]
+            },
+            "controlHz": 50
+          },
+          "license": "MIT",
+          "deterministic": false
+        },
+        "result": {
+          "score": 0.75,
+          "traceHash": "fbecb33832888d813ac1d9d688e1a5c1eec28c0a358e9077740db7fc88b853cc",
+          "seeds": [
+            1,
+            2,
+            3
+          ],
+          "engine": {
+            "mujoco": "3.17.0",
+            "runner": "onnx-wasm/1"
+          }
+        }
+      },
+      "compressed": "1eJyVVdtu3DYQ_ZXBFEicRl7dr64DFLCB5CFFUCfoQ2wYFDVcMZDILUmtkxj77wWptWMk8EP3ZanhzDkzh-TMPe6xyyI0utcOu3vck7FSK-zSCBWbCTu8ImW1Ae8QIR-ZtdJi97C6nWmQy4wR3o1Ek98Ji1s7s2nCCGfttMFu_b8VzAYYZh1567q47VdfG6gsdp9xkNYxxQkjnKQivImQ6ykg_ZbymoYKDxGS2mO3OkS4M3pr2OzLmJjaLmzr0__C9sxyI3eBVw_eFsdwYeSeQCpgYP9dmKEOhF4MWGeY3I4OrBzIAlPDap9IOHCLUTa6VnEMd9KNPnbUxoF1egdMODJAjI8w6z2B1eBGgiAtDJqseulgMFK4TUD4KGdPYEIWlrhWg93AhRSCDCm3BtrACczB8Lhhd0TDMQ2rgY9MbQk-fvr7L5AicHJtFJkA7knXAjfXimtlHVy9u7iEc0g35dmDKQSfQ7Ipqkfbhz8_XV0GY_5ou_pweXkRbD72WolFcSe1gknr3ckruL9WAKvrRFs4X7leH7FerzzHz7Mfvmu-cA7vmRs3YtLanITyN07OBLEHe3UGXvZR8jGcDdzRS0OgVQdJBGkEWQT5D0gH5_AE4vSB43ePdQYPvziGsG93XlmtwI3SBnwPJQWcHOPenENxrA-OwJbcP-HOnyQRJK9-gK64bJqOVyrcpEEr6sJN8RgHoMlSIHDwR5DpWfQgerRqv7L4g3-4p2wkNvwC-eYn6V-8gAeen47jWdrTX3g97U6q9S0Erbxw2j1h_z8C7dhig8yHa3W4Vv497_Qk-Tf_gu_IV2f90o4sKyvsMOvTpk0KIYqSN_3Qt23VZ3lOLOnbYaiKpmZ91pal6JMiLajiWZ2xlBWiEnXfihwjXMyEHY7O7WwXx-Oy3Uq1FYzThut4x76x2DeTU6P3ZGJDVk97ipM0y4uyqpuW9Xwg8dx3vKa_sUyQO7ayCIU2M3PY4VPz4bHnYiGqoczKoqjKtmzbrMnLlITI-qavRNvkbZHWWcuLmnqe8Sxv077hVTMUQ8mSnDhGKLXXSfeWzJ650L8_36PVi-G-3a1ttfOV3fqz851Wfifs0kP0jJvx6j_xu4mQ8RX53q8W5o6N-gi4BtxEaDmbCLvPaZTeHHzHVc7o6e137Mrk4Js5J2U93ft3HzHCgRyZWSppneTYCTZZ8uKQXaYwkSzXhrBLNnUZoTOM01tmR-xQ9MT7PG_yrGmaoUlzxtOhHaqmoZSVPCXiWcMTlpcNtUld10Uy9LXgTdM3Zc55mDc02JBrFuU3fpxs_Sjp7nFevmiuscN8k9abxBe4KBVGllbq6-kds3Oc4uFw-A9CMEmp"
+    }
+  ]
+}

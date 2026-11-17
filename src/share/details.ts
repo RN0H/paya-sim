@@ -4,6 +4,7 @@
  * made it. Plain words first, the technical term beside it. Pure: the UI
  * (`RemixBar`) only renders these rows.
  */
+import { compareEngine, engineNote } from "./version";
 import { hashRobotSpec } from "./hash";
 import type { ShareState } from "./link";
 
@@ -59,6 +60,8 @@ export function shareDetails(state: ShareState): DetailRow[] {
     rows.push({ term: "Measured over", value: `${r.seeds.length} ${r.seeds.length === 1 ? "run" : "runs"} (seeds ${r.seeds.join(", ")})` });
     rows.push({ term: "Run fingerprint (trace hash)", value: r.traceHash, code: true });
     rows.push({ term: "Engine", value: `MuJoCo ${r.engine.mujoco}, runner ${r.engine.runner}` });
+    const note = engineNote(compareEngine(r.engine, undefined, !!state.policy));
+    if (note) rows.push({ term: "Version", value: note });
   }
   for (const [i, ing] of (state.ingredients ?? []).entries()) {
     const n = (state.ingredients ?? []).length > 1 ? ` ${i + 1}` : "";

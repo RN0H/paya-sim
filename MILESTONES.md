@@ -219,12 +219,13 @@ today keep opening forever.
       the same hash on every browser.
 - [ ] Opening a link with a claimed result can play its replay before
       anything is verified (replay = rendering only).
-- [ ] Engine version handling: a claim records the exact MuJoCo build and
+- [x] Engine version handling: a claim records the exact MuJoCo build and
       policy-runner version. When a link's versions differ from the current
       site, the verify step says so in plain words ("made with an older
       version of Paya Sim, so results may differ") instead of a generic
       "couldn't verify", and the recipe still opens and runs. Unit tests with
-      fixture links carrying an older engine version.
+      fixture links carrying an older engine version. (Done: the verdict
+      logic, Details and fixtures; A6's verify UI must use `verifyOutcome()`.)
 - [ ] Works with MuJoCo Live: a recipe can be exported as a self-contained
       `.mjz` that opens in MuJoCo Live (robot + environment; programs and
       policies stay Paya-only), and the ingredient format accepts MuJoCo
@@ -327,6 +328,8 @@ Goal: the exit test, end to end, on the rover policy.
   "verified on this device" → remix → share → the new link opens in a fresh
   page with the policy intact. Separate e2e cases: tampered weights are
   refused; a claimed result that doesn't match shows "couldn't verify"; a
+  claim made with an older engine shows the version message from A3's
+  `verifyOutcome()` (fixtures in `tests/share/engine-links.json`); a
   pickle URL is refused; the axe check passes on every state of the flow.
   **(owner)**: the same flow on the owner's iPhone against the real Hugging
   Face URL, with the site served from the laptop over Wi-Fi; the PR gives
@@ -714,3 +717,22 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     A9 still needs: compiling an ingredient onto a robot at an attachment
     point (`ingredientMjcf()` prefixes names), and a headless CLI for the
     agent skill (Node can't import the TS sources directly yet).
+- 2026-11-17 (A3, part 2): done: engine version handling. Left in A3: the
+  replay box (needs the A4 runner for policy recipes) and MuJoCo Live
+  interop (`.mjz` export, `https:` / `github:` / `.mjz` model sources through
+  the ingredient validator, `.mjb` refused). Notes:
+  - `src/share/version.ts` (pure): `MUJOCO_VERSION` (a unit test checks it
+    against package.json and the WASM's `mj_versionString()`), `POLICY_RUNNER`
+    (`"paya-mlp/1"`; A4 owns it: bump the generation whenever any computed
+    action could change), `currentEngine()` (record it in every claim),
+    `compareEngine()` → same / older / newer / different, `engineNote()` (the
+    plain sentence), and `verifyOutcome(claim, run)` → the three A6 outcomes.
+    An exact trace-hash match verifies even across versions; a mismatch on
+    another version says "made with an older/newer/different version"
+    instead of "ran differently" (checked before "not deterministic").
+    Program recipes ignore the runner (`usesPolicy: false`). The verify UI
+    itself is A6's: its acceptance now includes the older-engine case, and
+    it must call `verifyOutcome()` rather than re-deciding. A4/A5: claims
+    must record `currentEngine()`, and the runner's id is `POLICY_RUNNER`.
+  - Details shows a "Version" row with that sentence when the claim's engine
+    differs. Fixture links: `tests/share/engine-links.json` (protected).
