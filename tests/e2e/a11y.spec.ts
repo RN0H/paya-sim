@@ -126,8 +126,8 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await code.getByRole("button", { name: "Close the code panel" }).click();
 
   // Share dialog.
-  await header(page).getByRole("button", { name: "Share", exact: true }).click();
-  const share = page.getByRole("dialog", { name: "Share this sim" });
+  await header(page).getByRole("button", { name: "Share recipe", exact: true }).click();
+  const share = page.getByRole("dialog", { name: "Share recipe" });
   await expect(share.getByRole("textbox", { name: "Link" })).toHaveValue(/#s=/);
   const link = await share.getByRole("textbox", { name: "Link" }).inputValue();
   await audit(page, "the share dialog");
@@ -213,8 +213,8 @@ test.describe("on a phone", () => {
     await panel(page, "Program your robot").getByRole("button", { name: "Code", exact: true }).click();
     expect(await tooSmall(), "code panel").toEqual([]);
     await page.getByRole("button", { name: "Close the code panel" }).click();
-    await header(page).getByRole("button", { name: "Share", exact: true }).click();
-    const share = page.getByRole("dialog", { name: "Share this sim" });
+    await header(page).getByRole("button", { name: "Share recipe", exact: true }).click();
+    const share = page.getByRole("dialog", { name: "Share recipe" });
     await expect(share.getByRole("textbox", { name: "Link" })).toHaveValue(/#s=/);
     const link = await share.getByRole("textbox", { name: "Link" }).inputValue();
     expect(await tooSmall(), "share dialog").toEqual([]);

@@ -34,10 +34,10 @@ async function open(page: Page, url: string): Promise<void> {
 }
 
 const remixBar = (page: Page) => page.getByRole("region", { name: "Remix" });
-const shareDialog = (page: Page) => page.getByRole("dialog", { name: "Share this sim" });
+const shareDialog = (page: Page) => page.getByRole("dialog", { name: "Share recipe" });
 
 async function share(page: Page): Promise<string> {
-  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Share recipe", exact: true }).click();
   const field = shareDialog(page).getByRole("textbox", { name: "Link" });
   await expect(field).toHaveValue(/#s=1[A-Za-z0-9_-]+$/);
   const url = await field.inputValue();

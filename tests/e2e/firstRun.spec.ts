@@ -50,7 +50,7 @@ const welcome = (page: Page) => page.getByRole("dialog", { name: "What do you wa
 const guide = (page: Page) => page.locator("#guide");
 const guideHeading = (page: Page) => guide(page).getByRole("heading", { level: 2 });
 const guideStatus = (page: Page) => guide(page).getByRole("status");
-const shareDialog = (page: Page) => page.getByRole("dialog", { name: "Share this sim" });
+const shareDialog = (page: Page) => page.getByRole("dialog", { name: "Share recipe" });
 
 /** The demo drive takes 3 s of sim time; software-rendered browsers run slower than real time. */
 const DRIVE_TIMEOUT = 30_000;
@@ -354,7 +354,7 @@ test.describe("the other choices", () => {
     const friend = await browser.newContext({ baseURL: "http://localhost:4173/pai-sim/" });
     const fp = await friend.newPage();
     await open(fp, "./?env=maze");
-    await fp.getByRole("button", { name: "Share", exact: true }).click();
+    await fp.getByRole("button", { name: "Share recipe", exact: true }).click();
     const link = await shareDialog(fp).getByRole("textbox", { name: "Link" }).inputValue();
     await friend.close();
     // As if it came from another site.

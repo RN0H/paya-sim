@@ -147,7 +147,7 @@ async function main(): Promise<void> {
     let opened: ShareState | null = null;
     let linkError: string | null = null;
     if (payload !== null) {
-      status.textContent = "Opening the shared sim…";
+      status.textContent = "Opening the shared recipe…";
       const read = await decodeShare(payload);
       // Old (v1) links open exactly as before; re-sharing them makes a current link.
       if (read.ok) opened = migrateShare(read.state);
@@ -870,7 +870,7 @@ async function main(): Promise<void> {
       },
       onSkip: () => {
         endTour("skipped");
-        toast("Tour skipped. Build, Code and Share are at the top whenever you want them.");
+        toast("Tour skipped. Build, Code and “Share recipe” are at the top whenever you want them.");
         $<HTMLButtonElement>("#builder-toggle").focus();
       },
     });
