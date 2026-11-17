@@ -15,6 +15,7 @@ import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
 import { shareDetails } from "./share/details";
+import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
@@ -598,6 +599,11 @@ async function main(): Promise<void> {
         const url = await shareUrl(siteUrl(), state);
         const parent = state.parent ? { name: coreName(state.parent), url: await shareUrl(siteUrl(), state.parent) } : null;
         return { ok: true, url, remixOf: parent };
+      },
+      makeModelFile: () => {
+        const core = snapshot();
+        if (typeof core === "string") return { ok: false, reason: "A model opened from a file is already a model file: use the file you opened." };
+        return recipeMjz(core);
       },
     });
     if (opened) {

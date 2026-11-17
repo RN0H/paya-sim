@@ -132,6 +132,11 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   const link = await share.getByRole("textbox", { name: "Link" }).inputValue();
   await audit(page, "the share dialog");
   await shot("share");
+  // A3: "Use it in other MuJoCo apps" (the .mjz download), opened.
+  await share.getByText("Use it in other MuJoCo apps").click();
+  await expect(share.getByRole("button", { name: "Download model (.mjz)" })).toBeVisible();
+  await audit(page, "the share dialog's model download");
+  await shot("share-mjz");
   await share.getByRole("button", { name: "Close sharing" }).click();
 
   // An environment's goal banner.
