@@ -144,7 +144,7 @@ export class BuilderPanel {
       "section",
       { className: "b-ingredients" },
       el("h3", { id: ingredientsId }, "Ingredients (parts)"),
-      el("p", { className: "b-detail" }, "Mix and match. Each choice changes how your robot moves or what it can sense."),
+      el("p", { className: "b-detail" }, "Mix and match: each one changes how your robot moves or senses."),
       ...partSets,
       sensors,
     );

@@ -76,11 +76,17 @@ test.describe("on a phone", () => {
 const SIZES: { name: string; width: number; height: number; touch: boolean }[] = [
   { name: "phone", width: 390, height: 844, touch: true },
   { name: "phone-landscape", width: 844, height: 390, touch: true },
+  { name: "601", width: 601, height: 900, touch: true },
+  { name: "640", width: 640, height: 900, touch: true },
   { name: "tablet-768", width: 768, height: 1024, touch: true },
   { name: "tablet-820", width: 820, height: 1180, touch: true },
   { name: "laptop-1024", width: 1024, height: 768, touch: false },
+  { name: "laptop-1100", width: 1100, height: 800, touch: false },
   { name: "desktop", width: 1280, height: 800, touch: false },
 ];
+
+/** Sizes where the header must stay one row (it's tall enough on a phone in portrait to wrap). */
+const ONE_ROW = new Set(["phone-landscape", "laptop-1024", "laptop-1100", "desktop"]);
 
 for (const size of SIZES) {
   test(`every header control is on screen at ${size.width}×${size.height}`, async ({ browser }) => {
@@ -97,11 +103,16 @@ for (const size of SIZES) {
         .map((c) => ({ name: c.textContent?.trim() || c.id, r: c.getBoundingClientRect() }))
         .filter(({ r }) => r.left < 0 || r.right > innerWidth + 0.5 || r.top < 0)
         .map(({ name, r }) => `${name}: ${Math.round(r.left)}–${Math.round(r.right)}`);
-      return { off, count: controls.length, overflow: bar.scrollWidth - bar.clientWidth };
+      const tops = new Set(controls.map((c) => Math.round(c.getBoundingClientRect().top / 20)));
+      return { off, count: controls.length, overflow: bar.scrollWidth - bar.clientWidth, rows: tops.size, height: bar.getBoundingClientRect().height };
     });
     expect(out.count, "header controls found").toBeGreaterThanOrEqual(7);
     expect(out.off, "header controls off screen").toEqual([]);
     expect(out.overflow, "header scrolls sideways").toBeLessThanOrEqual(0);
+    if (ONE_ROW.has(size.name)) {
+      expect(out.rows, "header controls on one row").toBe(1);
+      expect(out.height, "header height").toBeLessThanOrEqual(size.touch ? 64 : 60);
+    }
     // Pause and Reset (the last two) are tappable where they are.
     await header(page).getByRole("button", { name: "Pause" }).click({ trial: true });
     await header(page).getByRole("button", { name: "Reset" }).click({ trial: true });

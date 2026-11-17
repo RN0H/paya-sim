@@ -78,7 +78,7 @@ export class Welcome {
       return b;
     };
     this.first = choice("fr-tour", ICONS.drive(), "Drive a robot", "A one-minute tour: pick a robot, watch it go, change it, share it.", choose("tour"));
-    const linkBtn = choice("fr-link", ICONS.link(), "Open something shared", "Paste a link someone sent you.", () => this.showLinkForm());
+    const linkBtn = choice("fr-link", ICONS.link(), "Open something shared", "Paste a recipe link someone sent you.", () => this.showLinkForm());
     linkBtn.setAttribute("aria-expanded", "false");
     linkBtn.setAttribute("aria-controls", "fr-link-form");
 

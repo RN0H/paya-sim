@@ -198,7 +198,7 @@ export class RemixBar {
       "p",
       { className: "remix-text" },
       el("strong", {}, "Remixed from ", link(info.name, info.url)),
-      ": you're editing your own copy; that link won't change. Press Share recipe for a link to yours.",
+      ": you're editing your own copy; that link won't change. Press “Share recipe” for a link to yours.",
     );
     if (info.parent) text.append(" ", el("span", { className: "remix-parent" }, "It was itself remixed from ", link(info.parent.name, info.parent.url), "."));
     const buttons = el("div", { className: "remix-buttons" });

@@ -158,7 +158,7 @@ Goal: Paya Sim looks and feels like one warm, inviting product, not a lab tool.
       (dev dependency only): zero serious or critical violations on every
       screen, desktop and phone.
 - [x] Respects `prefers-reduced-motion` and `prefers-color-scheme`.
-- [ ] Kitchen vocabulary (see "The Paya kitchen" above) across the UI:
+- [x] Kitchen vocabulary (see "The Paya kitchen" above) across the UI:
       parts panel → "Ingredients (parts)", share → "Share recipe", gallery
       → "Offerings". Plain words stay visible next to kitchen words.
 - **Acceptance:** the axe check runs on every screen in desktop and 390×844
@@ -760,3 +760,16 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     must record `currentEngine()`, and the runner's id is `POLICY_RUNNER`.
   - Details shows a "Version" row with that sentence when the claim's engine
     differs. Fixture links: `tests/share/engine-links.json` (protected).
+- 2026-11-17 (A1): done (kitchen vocabulary, the last box), plus QA #15.
+  Notes for later milestones:
+  - Builder parts and sensors sit in an "Ingredients (parts)" section
+    (`.b-ingredients`, an h3 under the panel's h2). Share is "Share recipe"
+    (button, dialog title, tour text). There is no gallery yet: A8 names it
+    "Offerings" ("Offerings (gallery)" where it could confuse).
+  - The header wraps at every width (`.bar { flex-wrap: wrap }`) instead of
+    running off screen. Share is an icon up to 1100 px (name "Share recipe"
+    for screen readers); short screens (a phone on its side) get a tighter
+    header without the readout or "alpha" tag so it stays one row at 844 px.
+    `tests/e2e/kitchen.spec.ts` checks every header control is on screen at
+    390–1280 px, and one row where there's room. A new header control must
+    fit those sizes.
