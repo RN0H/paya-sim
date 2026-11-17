@@ -1,4 +1,4 @@
-name: CI and Pages
+name: CI
 
 on:
   push:
@@ -10,11 +10,30 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Fast gate on every PR (~3 min): typecheck, unit tests, build.
   check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # Browser tests: manual only (Actions tab → CI → Run workflow).
+  # GitHub's free private-repo runners are too slow for the real-time
+  # checks; builders and QA run the full suite with `npm run check`.
+  e2e:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -25,7 +44,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - run: npm run build
+      - run: npm run test:e2e
         env:
           CI: "true"
       - name: Upload screenshots
@@ -35,22 +55,3 @@ jobs:
           name: screenshots
           path: test-results/
           if-no-files-found: ignore
-      - name: Upload site
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: check
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
