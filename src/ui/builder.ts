@@ -138,7 +138,19 @@ export class BuilderPanel {
     this.status = el("p", { className: "visually-hidden" });
     this.status.setAttribute("role", "status");
 
-    form.append(this.notice, templates, nameRow, this.nameError, ...partSets, sensors, this.errorBox, this.status);
+    // ---- Ingredients (the Paya kitchen word for parts, with the plain word beside it) ----
+    const ingredientsId = `b-ingredients-${++uid}`;
+    const ingredients = el(
+      "section",
+      { className: "b-ingredients" },
+      el("h3", { id: ingredientsId }, "Ingredients (parts)"),
+      el("p", { className: "b-detail" }, "Mix and match. Each choice changes how your robot moves or what it can sense."),
+      ...partSets,
+      sensors,
+    );
+    ingredients.setAttribute("aria-labelledby", ingredientsId);
+
+    form.append(this.notice, templates, nameRow, this.nameError, ingredients, this.errorBox, this.status);
     this.sync(true);
   }
 

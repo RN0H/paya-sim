@@ -124,7 +124,7 @@ export class Welcome {
           "div",
           { className: "fr-choices" },
           this.first,
-          choice("fr-build", ICONS.build(), "Build your own", "Pick parts and make a robot that's yours.", choose("build")),
+          choice("fr-build", ICONS.build(), "Build your own", "Pick ingredients (parts) and make a robot that's yours.", choose("build")),
           choice("fr-challenge", ICONS.challenge(), "Take on a challenge", "Follow a line, find a way out of a maze.", choose("challenge")),
           linkBtn,
         ),
@@ -312,7 +312,7 @@ export class Guide {
   /** Step 5: share it. */
   showShare(): void {
     const share = button("Share it", { variant: "primary", onClick: () => this.opts.onShare() });
-    this.render("share", "Share it", [el("div", { className: "fr-actions" }, share)], "Make a link to your robot. Anyone who opens it gets their own copy to drive and remix.");
+    this.render("share", "Share it", [el("div", { className: "fr-actions" }, share)], "Make a recipe: a link to your robot. Anyone who opens it gets their own copy to drive and remix.");
   }
 
   /** Put a message in the live region (cleared first, so a repeat is announced again). */

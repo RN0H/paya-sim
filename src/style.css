@@ -368,8 +368,9 @@ a {
 
 .bar {
   display: flex;
+  flex-wrap: wrap; /* never push a control off screen (landscape phones, small tablets) */
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   padding: 10px 16px;
   /* Keep clear of the notch / Dynamic Island when the page runs edge to edge. */
   padding-top: max(10px, env(safe-area-inset-top));
@@ -437,6 +438,7 @@ a {
 
 .hud {
   flex: 1;
+  min-width: 0;
   font: var(--text-xs) var(--font-mono);
   color: var(--color-muted);
   white-space: nowrap;
@@ -464,6 +466,7 @@ a {
 .actions {
   display: flex;
   gap: 8px;
+  margin-left: auto; /* stays on the right, also when the header wraps */
 }
 
 .workspace {
@@ -658,6 +661,19 @@ a {
   font-size: var(--text-sm);
   font-weight: var(--weight-strong);
   color: var(--color-muted);
+}
+
+.b-ingredients {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
+}
+
+.b-ingredients h3 {
+  margin: 0 0 2px;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  color: var(--color-ink);
 }
 
 .b-templates {

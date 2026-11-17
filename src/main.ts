@@ -870,7 +870,7 @@ async function main(): Promise<void> {
       },
       onSkip: () => {
         endTour("skipped");
-        toast("Tour skipped. Build, Code and Share are at the top whenever you want them.");
+        toast("Tour skipped. Build, Code and Share recipe are at the top whenever you want them.");
         $<HTMLButtonElement>("#builder-toggle").focus();
       },
     });

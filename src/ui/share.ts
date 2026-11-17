@@ -95,7 +95,7 @@ export class ShareDialog {
       el(
         "p",
         { id: "share-about", className: "b-detail" },
-        "Anyone who opens it gets this robot, its program and its environment, and can remix their own copy. Nothing is uploaded: the whole sim is in the link.",
+        "A recipe is a link to this robot, its program and its environment. Anyone who opens it can remix their own copy. Nothing is uploaded: the whole recipe is in the link.",
       ),
       this.note,
     );
@@ -163,7 +163,7 @@ export class ShareDialog {
     const ok = alreadyCopied || (await copyText(this.field.value, this.field));
     // Clear first so a repeated message is announced again.
     this.status.textContent = "";
-    const said = ok ? "Link copied. Paste it anywhere to share your sim." : "Select the link above and copy it to share your sim.";
+    const said = ok ? "Link copied. Paste it anywhere to share your recipe." : "Select the link above and copy it to share your recipe.";
     requestAnimationFrame(() => (this.status.textContent = said));
     if (ok) this.copyBtn.focus();
     else {
@@ -198,7 +198,7 @@ export class RemixBar {
       "p",
       { className: "remix-text" },
       el("strong", {}, "Remixed from ", link(info.name, info.url)),
-      ": you're editing your own copy; that link won't change. Press Share for a link to yours.",
+      ": you're editing your own copy; that link won't change. Press Share recipe for a link to yours.",
     );
     if (info.parent) text.append(" ", el("span", { className: "remix-parent" }, "It was itself remixed from ", link(info.parent.name, info.parent.url), "."));
     const buttons = el("div", { className: "remix-buttons" });
