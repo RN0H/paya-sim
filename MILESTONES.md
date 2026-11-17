@@ -108,6 +108,36 @@ These apply to every alpha milestone, on top of `CLAUDE.md`.
 5. **Determinism is a feature.** Anything a share link claims (a trajectory,
    a score) must reproduce bit-for-bit on another device, or the UI must say
    honestly that it couldn't be checked.
+6. **The engine version is pinned for alpha.** `@mujoco/mujoco` stays at
+   exactly `3.17.0` (no `^`) until the alpha exit test passes. Upgrading to
+   MuJoCo 4.x is a deliberate step after alpha, and doubles as the real test
+   of A3's version handling. Never bump it inside a milestone PR.
+7. **Nothing in the exit-test path depends on WebGPU.** ONNX Runtime Web
+   doesn't offer WebGPU on iOS Safari, so on iPhone it runs on its WASM
+   backend only. WebGPU may be an optional speed-up elsewhere, never a
+   requirement.
+
+## QA
+
+A separate QA agent checks the builders' work twice a day. It never pushes
+code: it comments on open PRs, files GitHub issues for bugs found on `main`,
+and keeps `docs/qa/REPORT.md` current through its own small PRs.
+
+- **On each open `daily/` PR:** runs `npm run check`, the e2e suite in
+  Chromium and (where available) WebKit at phone and desktop sizes, checks the
+  milestone's acceptance criteria one by one, and does a short exploratory
+  pass of the new feature on a 390×844 touch viewport. It posts one comment
+  starting `QA:` with a verdict (**pass**, **pass with notes**, or **fail**)
+  and numbered findings. Builders treat QA findings like review comments.
+- **On `main`:** runs the full suite, re-checks determinism (golden traces and
+  hashes reproduce in Node, Chromium and WebKit), axe on every screen, and the
+  performance test. Every bug becomes an issue labelled `qa` plus its lane
+  (`lane:ux` or `lane:core`) and a severity (`sev:high`, `sev:medium`,
+  `sev:low`), with exact repro steps.
+- **Builders fix `sev:high` QA issues in their lane before starting a new
+  milestone**, one issue per PR, branch `daily/<lane-prefix>fix-<issue>`.
+- QA also tracks the alpha exit test: how much of it can be run end to end
+  today (in WebKit at iPhone size as a stand-in) and what blocks the rest.
 
 ## A1 — Paya identity + design system
 
@@ -189,6 +219,18 @@ today keep opening forever.
       the same hash on every browser.
 - [ ] Opening a link with a claimed result can play its replay before
       anything is verified (replay = rendering only).
+- [ ] Engine version handling: a claim records the exact MuJoCo build and
+      policy-runner version. When a link's versions differ from the current
+      site, the verify step says so in plain words ("made with an older
+      version of Paya Sim, so results may differ") instead of a generic
+      "couldn't verify", and the recipe still opens and runs. Unit tests with
+      fixture links carrying an older engine version.
+- [ ] Works with MuJoCo Live: a recipe can be exported as a self-contained
+      `.mjz` that opens in MuJoCo Live (robot + environment; programs and
+      policies stay Paya-only), and the ingredient format accepts MuJoCo
+      Live-style model sources (`https://`, `github:` shorthand, `.mjz`
+      archives) through the same validator. `.mjb` files (compiled, tied to
+      one MuJoCo version) are refused with a plain-language reason.
 - [x] The remix bar shows the lineage in plain words; details (hashes,
       engine) sit behind "Details".
 - **Acceptance:** unit round-trip tests for v2, including every optional
@@ -209,6 +251,9 @@ shared score can be checked exactly.
       **safetensors** and from the **ONNX** MLP subset (Gemm / MatMul / Add +
       those activations). Anything outside the subset is rejected with a
       readable reason, never guessed.
+- [ ] No WebGPU anywhere in the runner or the exit-test path (ground rule
+      7). If ONNX Runtime Web is used for policies outside the subset, it is
+      configured for its WASM backend on iOS.
 - [ ] Inference uses only IEEE-754 basic arithmetic in a fixed order. No
       `Math.exp` / `Math.tanh` / other transcendental `Math.*` (their results
       can differ between browsers): use our own fixed implementations.
@@ -292,7 +337,10 @@ Goal: the exit test, end to end, on the rover policy.
 Goal: the "wow" moment, shared through everything above.
 
 - [ ] Pick an open-source humanoid model and an open-source pretrained walking
-      policy whose licenses allow use and redistribution; record both
+      policy whose licenses allow use and redistribution. Prefer a policy
+      that is a small MLP inside the A4 deterministic subset, so the humanoid
+      can be verified on a phone too; only fall back to a non-deterministic
+      runtime if no suitable MLP policy exists, and say why in the PR; record both
       licenses in the PR and in the policy's share details. Don't copy General
       Robotics' work.
 - [ ] Plain vanilla: the humanoid stands and walks under the policy, with
