@@ -269,7 +269,7 @@ shared score can be checked exactly.
       vector according to the policy's `io` contract; action mapper turns
       outputs into actuator commands. Stochastic policies run their mean
       action.
-- [x] Policies drive the robot through the same control tick as programs
+- [ ] Policies drive the robot through the same control tick as programs
       (M4), so the sim loop and goals don't change.
 - **Acceptance:** unit tests: a checked-in fixture MLP (safetensors and
   ONNX versions of the same weights) gives identical outputs from both
@@ -821,9 +821,11 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     shape); a model source is an import route into a package, not a new link
     format. Nothing fetches yet: when A9 fetches a source, ask before
     fetching from a link and refuse private/LAN addresses.
-- 2026-11-18 (A4): done, apart from the WebKit run of the cross-engine e2e
-  (Playwright's WebKit can't be downloaded here: an **(owner)** check; the
-  test runs by itself wherever WebKit is installed). Notes for A5–A7:
+- 2026-11-18 (A4, part 1): done: everything but the "same control tick"
+  box, which is left for A6 (see below), and the WebKit run of the
+  cross-engine e2e (Playwright's WebKit can't be downloaded here: an
+  **(owner)** check; the test runs by itself wherever WebKit is installed).
+  Notes for A5–A7:
   - `src/policy/` (pure unless noted): `fmath.ts` (exp, expm1, tanh,
     sigmoid, ELU from + - * / only; a unit test bans transcendental `Math.*`
     and `**` anywhere in the module), `mlp.ts` (`Mlp`, `forward()`: bias
@@ -841,26 +843,37 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     each optionally followed by Relu/Tanh/Elu/Sigmoid (Identity allowed);
     only the path to the first output is used. Anything else is refused.
   - Observation sources: `sensor:<name>`, `qpos:a-b`, `qvel:a-b`
-    (inclusive), `prev_action`, `time`. Then `(x - mean) / std`. Actions:
+    (inclusive, numbered from the robot's own free joint, so environment
+    props don't shift them), `prev_action`, `time`. Then `(x - mean) / std`. Actions:
     `ctrl = out * scale + offset`, written every step (held between policy
-    ticks). A NaN/infinite output stops the policy and zeroes the motors.
+    ticks). A NaN/infinite output stops the policy and zeroes its motors.
+    ReLU maps NaN to 0, so a NaN input doesn't always reach the output.
+    ELU's alpha is float64 in safetensors but float32 in ONNX: use an alpha
+    that's exact in float32 (e.g. 1) if both files must match.
     Ticks every `round(1 / controlHz / timestep)` physics steps.
   - Trace hash (A5 claims, A6 verify): SHA-256 over a header
     (`paya/trace v1 nq= nv= nu=`) and every physics step's `time, qpos,
     qvel, ctrl` as little-endian float64. Seeds: 0 = the environment's start
     pose; others nudge it by ≤ 1 cm and ≤ 0.05 rad (integer PRNG).
     `rollout()` runs `beforeStep → step → record → goal` like the page loop.
-  - The page's live sim loop doesn't run policies yet: A6 wires
-    `PolicyDriver.beforeStep()` in where the program controller's goes (same
-    contract; it never holds physics).
+  - Left in A4, for A6: the page's live sim loop doesn't run policies yet.
+    Wire `PolicyDriver.beforeStep()` in where the program controller's goes
+    (same contract; it never holds physics) and tick that box.
+  - The writers round weights to float32: A5 must measure its claim with
+    the weights re-loaded from the written file, not the in-memory network.
+  - ONNX: unused initializers are still decoded before the graph is
+    walked (bounded by the 8 MB file limit and done in the worker).
   - Determinism: Node, Chromium (e2e) and JavaScriptCore (`bun
     scripts/policy-crosscheck.ts`; Bun runs Safari's JS and WASM engine) all
     give the golden trace hashes. MuJoCo's WASM imports no JS `Math`
     functions, so physics is bit-identical across engines. Caveat for A5/A6:
     goals use `Math.atan2` / `Math.hypot` (line track lap counting), so a
     score that depends on *when* a goal ends could in principle differ by a
-    step on another browser; prefer fixed-length rollouts (`stopWhenDone:
-    false`) for claims, and score from the trace.
+    step on another browser, so `rollout()` runs a fixed length by default
+    (`stopWhenDone: false`); score claims from the run. Bun on Linux is
+    JavaScriptCore but not Apple's libm, so it isn't proof of Safari parity
+    for those `Math.*` paths (start orientation and track geometry also use
+    `Math.cos`/`sin`, but are rounded to a few decimals in the MJCF).
   - Fixtures: `node scripts/policy-fixtures.mjs` (our fixture MLP and golden
     data, PROTECTED) and `scripts/policy-reference-onnx.py` (files made by
     the official `onnx` package + ONNX Runtime outputs; needs Python, one-off).

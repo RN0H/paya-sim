@@ -9,7 +9,7 @@
  * trajectory. A shared score can only be checked exactly if every device
  * computes every action identically, so the runner never calls them.
  *
- * Accuracy (checked in tests/unit/policyMath.test.ts against Math.* over
+ * Accuracy (checked in tests/unit/policy.test.ts against Math.* over
  * dense samples): `fexp` within 4e-16 relative (normal results),
  * `fexpm1` within 8e-16 relative, `ftanh` and `fsigmoid` within 3e-16
  * absolute. That is a few
@@ -84,7 +84,7 @@ export function fexpm1(x: number): number {
   return fexp(x) - 1;
 }
 
-/** Hyperbolic tangent: exactly odd (ftanh(-x) === -ftanh(x)). */
+/** Hyperbolic tangent: odd (ftanh(-x) === -ftanh(x), except that ftanh(-0) is +0). */
 export function ftanh(x: number): number {
   if (x !== x) return NaN;
   const a = Math.abs(x);

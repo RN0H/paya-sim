@@ -17,7 +17,7 @@ import { forward, type Mlp } from "./mlp";
 
 export type PolicyState = "running" | "failed";
 
-export const BAD_OUTPUT = "The robot's brain gave a number that isn't usable (NaN or infinity), so it was stopped.";
+export const BAD_OUTPUT = "The robot's brain gave an unusable number (not a number, or infinitely big), so it was stopped.";
 
 /** Physics steps per policy step: the whole number closest to `1 / controlHz / timestep`, at least 1. */
 export function stepsPerPolicyTick(controlHz: number, timestep: number): number {
@@ -85,7 +85,7 @@ export class PolicyDriver {
   private fail(message: string): void {
     this._state = "failed";
     this._error = message;
-    this.sim.data.ctrl.fill(0);
+    this.binding.release(this.sim);
   }
 }
 
@@ -116,6 +116,7 @@ export class TraceHasher {
 
   /** Record the sim's current state (call after each physics step). */
   record(sim: Sim): void {
+    if (this.digest !== null) throw new Error("TraceHasher: record after hex()");
     let at = 0;
     const put = (x: number) => {
       if (x !== x) {
@@ -130,7 +131,10 @@ export class TraceHasher {
     this._steps++;
   }
 
+  private digest: string | null = null;
+
+  /** The hash of everything recorded. Call it once recording is over (it can be read again; nothing more can be recorded). */
   hex(): string {
-    return this.sha.hex();
+    return (this.digest ??= this.sha.hex());
   }
 }

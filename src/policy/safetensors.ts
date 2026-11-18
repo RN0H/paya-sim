@@ -28,7 +28,7 @@ export type LoadResult = { ok: true; mlp: Mlp } | { ok: false; error: string };
 export const MLP_METADATA_KEY = "paya.mlp";
 
 const NOT_SAFETENSORS = "This file isn't a readable safetensors brain file.";
-const NO_LAYOUT = `This safetensors file doesn't say how its layers connect. Add a "${MLP_METADATA_KEY}" entry to its metadata (see the Paya Sim docs) so we don't have to guess.`;
+const NO_LAYOUT = `This safetensors file doesn't say how its layers connect. Its maker needs to add a "${MLP_METADATA_KEY}" entry to its metadata (described in src/policy/safetensors.ts) so we don't have to guess.`;
 
 const DTYPES: Record<string, number> = { F64: 8, F32: 4, F16: 2, BF16: 2 };
 
@@ -149,7 +149,7 @@ function parse(bytes: Uint8Array): LoadResult {
     if (b && (b.shape.length !== 1 || b.shape[0] !== out)) return { ok: false, error: `Layer ${n}'s bias doesn't match its weights.` };
     for (const t of b ? [w, b] : [w]) {
       const size = DTYPES[t.dtype];
-      if (size === undefined) return { ok: false, error: `Layer ${n} stores numbers as ${t.dtype.slice(0, 12)}; we read F32, F64, F16 and BF16.` };
+      if (size === undefined) return { ok: false, error: `Layer ${n} stores its numbers in a format we don't read (${t.dtype.slice(0, 12)}; we read F32, F64, F16 and BF16).` };
       if (t.end - t.begin !== size * t.shape.reduce((a, c) => a * c, 1)) return { ok: false, error: NOT_SAFETENSORS };
     }
     const step = { w, b, activation: activation as Activation, out, in: inp };

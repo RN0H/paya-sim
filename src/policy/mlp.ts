@@ -45,7 +45,7 @@ export function checkMlp(mlp: Mlp): string[] {
     if (i > 0 && mlp.layers[i - 1]!.outSize !== l.inSize) errors.push(`Layer ${n} expects ${l.inSize} inputs but layer ${i} gives ${mlp.layers[i - 1]!.outSize}.`);
     if (!ACTIVATIONS.includes(l.activation)) errors.push(`Layer ${n} uses an activation we don't support.`);
     if (l.alpha !== undefined && !(Number.isFinite(l.alpha) && l.activation === "elu")) errors.push(`Layer ${n} has an unusable activation setting.`);
-    if (!l.weight.every(Number.isFinite) || !l.bias.every(Number.isFinite)) errors.push(`Layer ${n} contains numbers that aren't finite (NaN or infinity).`);
+    if (!l.weight.every(Number.isFinite) || !l.bias.every(Number.isFinite)) errors.push(`Layer ${n} contains unusable numbers (not a number, or infinitely big).`);
   });
   return errors;
 }

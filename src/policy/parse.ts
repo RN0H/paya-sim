@@ -1,7 +1,7 @@
 /**
  * The page side of reading a brain file: the size is checked here first
  * (nothing oversized is even copied to the worker), then the worker
- * (./worker.ts) parses it. A worker that doesn't answer in time is stopped.
+ * (./parseWorker.ts) parses it. A worker that doesn't answer in time is stopped.
  * Browser only; Node code calls `loadPolicyWeights()` directly.
  */
 import type { WeightFormat } from "../share/link";
@@ -9,7 +9,7 @@ import { POLICY_LIMITS, TOO_BIG } from "./limits";
 import { isPickleName, PICKLE_REFUSED, type LoadResult } from "./load";
 import { checkMlp } from "./mlp";
 // Bundled as a classic worker in the build, like the program worker (src/control/host.ts).
-import PolicyWorker from "./worker?worker";
+import PolicyWorker from "./parseWorker?worker";
 
 /** How long parsing may take before we give up (a phone reading an 8 MB file takes well under a second). */
 export const PARSE_TIMEOUT_MS = 20_000;

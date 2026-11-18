@@ -2,9 +2,16 @@
  * One full, headless run of a policy: a robot in an environment, started
  * from a seed's pose, driven by the policy for a fixed time (or until the
  * goal ends), with its trace hash. The same inputs give the same trace hash
- * in Node, Chromium and WebKit: physics is MuJoCo's WASM build, the network
- * is our fixed-order float64 forward pass, and nothing here calls a
- * transcendental `Math.*` function.
+ * in Node, Chromium and JavaScriptCore: physics is MuJoCo's WASM build (it
+ * imports no JS Math functions) and the network is our fixed-order float64
+ * forward pass with fixed activations.
+ *
+ * Two inputs still pass through JS `Math.*`: the scene's start orientation
+ * and track geometry (compile.ts / envs), which are rounded to a few
+ * decimals when written to MJCF, so a last-bit difference can't reach the
+ * model; and goals (`Math.atan2` / `Math.hypot`), which can only change
+ * *when* a run stops. So claims should use fixed-length runs (the default,
+ * `stopWhenDone: false`) and score from the run itself.
  *
  * This is what a claimed result is measured with (A5) and what "Check it on
  * this device" re-runs (A6). Pure: no DOM, no Three.js.
@@ -60,7 +67,7 @@ export interface RolloutOptions {
   seed: number;
   /** Simulated seconds to run (default: the environment's time limit). */
   seconds?: number;
-  /** Stop as soon as the goal succeeds or fails (default true). */
+  /** Stop as soon as the goal succeeds or fails (default false: a fixed-length run, see above). */
   stopWhenDone?: boolean;
   /** Called with the sim after every step (tests, progress). */
   onStep?(sim: Sim): void;
@@ -83,8 +90,9 @@ export interface RolloutResult {
 
 export type RolloutOutcome = { ok: true; result: RolloutResult } | { ok: false; errors: string[] };
 
-/** Run a policy once. Never throws for a bad contract or spec (returns the reasons). */
+/** Run a policy once. Never throws for a bad seed, contract or spec (returns the reasons). */
 export function rollout(mj: Mujoco, opts: RolloutOptions): RolloutOutcome {
+  if (!isSeed(opts.seed)) return { ok: false, errors: [`${String(opts.seed).slice(0, 20)} isn't a seed (a whole number from 0 to ${MAX_SEED}).`] };
   const env: Environment = { ...opts.env, start: seedPose(opts.env.start, opts.seed) };
   const built = envScene(env, opts.spec);
   if (!built.ok) return { ok: false, errors: built.errors };
@@ -96,10 +104,12 @@ export function rollout(mj: Mujoco, opts: RolloutOptions): RolloutOutcome {
     const trace = new TraceHasher(sim);
     const tracker = new GoalTracker(env);
     const view = simView(sim);
-    const stopWhenDone = opts.stopWhenDone ?? true;
+    const stopWhenDone = opts.stopWhenDone ?? false;
     const steps = Math.round((opts.seconds ?? env.timeLimit) / sim.timestep);
     let status = tracker.status;
     let n = 0;
+    // The page loop checks the goal before each step, on the state the
+    // previous step left; checking right after each step sees the same states.
     for (; n < steps; n++) {
       driver.beforeStep();
       sim.step();

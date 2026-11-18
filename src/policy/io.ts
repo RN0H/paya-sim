@@ -6,8 +6,10 @@
  * Observation sources (each `{ source, size }`, in order):
  * - `sensor:<name>`: a named MuJoCo sensor, all of its values (`size` must
  *   be the sensor's dimension), e.g. `sensor:line_left`;
- * - `qpos:<a>-<b>` / `qvel:<a>-<b>`: joint positions / velocities `a`..`b`
- *   inclusive (`qpos:<a>` for one), e.g. `qvel:0-5`;
+ * - `qpos:<a>-<b>` / `qvel:<a>-<b>`: the robot's own joint positions /
+ *   velocities `a`..`b` inclusive (`qpos:<a>` for one), e.g. `qvel:0-5`.
+ *   Numbered from the robot's root (its free joint), so props in the
+ *   environment (sumo's box) never shift them;
  * - `prev_action`: the network's previous raw output (zeros at the start);
  * - `time`: simulated seconds since the run started.
  *
@@ -17,6 +19,7 @@
  * no DOM, no Three.js.
  */
 import type { Sim } from "../physics/engine";
+import { ROBOT_BODY } from "../robot/compile";
 import type { PolicyIO } from "../share/link";
 import { inputSize, outputSize, type Mlp } from "./mlp";
 
@@ -31,6 +34,8 @@ export interface PolicyBinding {
   observe(sim: Sim, prevAction: Float64Array): Float64Array;
   /** Write one network output to the sim's controls. False (and nothing written) if any output isn't a finite number. */
   act(sim: Sim, out: Float64Array): boolean;
+  /** Set the motors the policy drives (only those) to 0. */
+  release(sim: Sim): void;
 }
 
 export type BindResult = { ok: true; binding: PolicyBinding } | { ok: false; errors: string[] };
@@ -43,6 +48,9 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp): BindResult {
   const nOut = outputSize(mlp);
   const sensors = sim.sensorNames();
   const actions = io.action.actuators.length;
+  // The robot's joints start at its root free joint (named like its body);
+  // a scene without one (a bundled model) counts from 0.
+  const root = robotRoot(sim);
 
   for (const { source, size } of io.observation) {
     const range = /^(qpos|qvel):(\d{1,5})(?:-(\d{1,5}))?$/.exec(source);
@@ -61,10 +69,12 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp): BindResult {
       const kind = range[1] as "qpos" | "qvel";
       const a = Number(range[2]);
       const b = range[3] === undefined ? a : Number(range[3]);
-      const limit = kind === "qpos" ? sim.model.nq : sim.model.nv;
-      if (b < a || b >= limit) errors.push(`The brain reads ${kind} ${a}–${b}, but this robot only has ${limit} (numbered 0–${limit - 1}).`);
+      const base = kind === "qpos" ? root.qpos : root.qvel;
+      const limit = (kind === "qpos" ? sim.model.nq : sim.model.nv) - base;
+      const what = kind === "qpos" ? "joint positions" : "joint speeds";
+      if (b < a || b >= limit) errors.push(`The brain reads ${what} ${a}–${b} (${kind}), but this robot only has ${limit} (numbered 0–${limit - 1}).`);
       else if (b - a + 1 !== size) errors.push(`"${source}" is ${b - a + 1} numbers, but the brain's contract says ${size}.`);
-      readers.push({ size, read: (s, _p, out, at) => { const d = kind === "qpos" ? s.data.qpos : s.data.qvel; for (let i = 0; i < size; i++) out[at + i] = d[a + i]!; } });
+      readers.push({ size, read: (s, _p, out, at) => { const d = kind === "qpos" ? s.data.qpos : s.data.qvel; for (let i = 0; i < size; i++) out[at + i] = d[base + a + i]!; } });
     } else if (source === "prev_action") {
       if (size !== actions) errors.push(`"prev_action" is ${actions} numbers (one per motor), but the brain's contract says ${size}.`);
       readers.push({ size, read: (_s, prev, out, at) => { for (let i = 0; i < size; i++) out[at + i] = prev[i] ?? 0; } });
@@ -106,6 +116,10 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp): BindResult {
       if (norm) for (let i = 0; i < total; i++) x[i] = (x[i]! - norm.mean[i]!) / norm.std[i]!;
       return x;
     },
+    release(s) {
+      const ctrl = s.data.ctrl;
+      for (const id of ids) ctrl[id] = 0;
+    },
     act(s, out) {
       if (out.length !== actions || !out.every(Number.isFinite)) return false;
       const ctrl = s.data.ctrl;
@@ -114,4 +128,13 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp): BindResult {
     },
   };
   return { ok: true, binding };
+}
+
+/** Where the robot's own joints start in qpos / qvel: its root free joint, or 0 when there isn't one. */
+function robotRoot(sim: Sim): { qpos: number; qvel: number } {
+  const m = sim.model;
+  for (let j = 0; j < m.njnt; j++) {
+    if (m.jnt_type[j] === 0 /* free */ && sim.bodyId(ROBOT_BODY) === m.jnt_bodyid[j]) return { qpos: m.jnt_qposadr[j]!, qvel: m.jnt_dofadr[j]! };
+  }
+  return { qpos: 0, qvel: 0 };
 }

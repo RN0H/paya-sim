@@ -2,7 +2,7 @@
  * The one way a brain (policy weights) file gets read: size first, then a
  * check that it isn't a pickle, then the parser for its format. Never
  * throws; every refusal is a plain-language sentence. Pure: no DOM, no
- * Three.js (the page calls this inside a worker, src/policy/worker.ts).
+ * Three.js (the page calls this inside a worker, src/policy/parseWorker.ts).
  */
 import type { WeightFormat } from "../share/link";
 import { POLICY_LIMITS, TOO_BIG } from "./limits";

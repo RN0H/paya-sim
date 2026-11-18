@@ -22,6 +22,8 @@ import { readOnnx, writeOnnx } from "../../src/policy/onnx";
 import { isSeed, rollout, seedPose } from "../../src/policy/rollout";
 import { MLP_METADATA_KEY, readSafetensors, writeSafetensors } from "../../src/policy/safetensors";
 import { envScene } from "../../src/envs";
+import { SUMO } from "../../src/envs/sumo";
+import { ROBOT_BODY } from "../../src/robot/compile";
 import { templateSpec } from "../../src/robot/templates";
 import type { PolicyIO } from "../../src/share/link";
 import { ACTIVATION_POINTS, FIXTURE_IO, fixtureMlp, GOLDEN_INPUTS } from "../policy/fixture";
@@ -217,6 +219,40 @@ describe("loading weights", () => {
     expect(PICKLE_REFUSED).toMatch(/can run hidden code/);
   });
 
+  it("reads F64, F16 and BF16 safetensors exactly", () => {
+    // One layer, 2 inputs → 1 output: weight [1, 2] and bias [1], stored in each dtype.
+    const make = (dtype: string, width: number, put: (v: DataView, at: number, x: number) => void) => {
+      const vals = [1.5, -0.25, 0.125];
+      const header = JSON.stringify({
+        w: { dtype, shape: [1, 2], data_offsets: [0, 2 * width] },
+        b: { dtype, shape: [1], data_offsets: [2 * width, 3 * width] },
+        __metadata__: { [MLP_METADATA_KEY]: JSON.stringify({ layers: [{ weight: "w", bias: "b", activation: "linear" }] }) },
+      });
+      const head = new TextEncoder().encode(header);
+      const out = new Uint8Array(8 + head.length + 3 * width);
+      const v = new DataView(out.buffer);
+      v.setUint32(0, head.length, true);
+      out.set(head, 8);
+      vals.forEach((x, i) => put(v, 8 + head.length + i * width, x));
+      return out;
+    };
+    const files = [
+      make("F64", 8, (v, at, x) => v.setFloat64(at, x, true)),
+      make("F32", 4, (v, at, x) => v.setFloat32(at, x, true)),
+      // float16 / bfloat16 bit patterns of 1.5, -0.25, 0.125
+      make("F16", 2, (v, at, x) => v.setUint16(at, ({ 1.5: 0x3e00, "-0.25": 0xb400, 0.125: 0x3000 } as Record<string, number>)[String(x)]!, true)),
+      make("BF16", 2, (v, at, x) => v.setUint16(at, ({ 1.5: 0x3fc0, "-0.25": 0xbe80, 0.125: 0x3e00 } as Record<string, number>)[String(x)]!, true)),
+    ];
+    for (const f of files) {
+      const r = readSafetensors(f);
+      expect(r.ok).toBe(true);
+      if (r.ok) {
+        expect(Array.from(r.mlp.layers[0]!.weight)).toEqual([1.5, -0.25]);
+        expect(Array.from(r.mlp.layers[0]!.bias)).toEqual([0.125]);
+      }
+    }
+  });
+
   it("refuses an oversized file before reading it", () => {
     const big = new Uint8Array(POLICY_LIMITS.maxFileBytes + 1);
     big.set(file("fixture.safetensors"));
@@ -323,11 +359,30 @@ describe("observation builder and action mapper", () => {
     const text = r.errors.join("\n");
     expect(text).toMatch(/no sensor called "camera"/);
     expect(text).toMatch(/"distance" gives 1 number, but the brain expects 2/);
-    expect(text).toMatch(/reads qpos 5–200, but this robot only has/);
+    expect(text).toMatch(/reads joint positions 5–200 \(qpos\), but this robot only has/);
     expect(text).toMatch(/"gravity", which we don't know how to provide/);
     expect(text).toMatch(/no motor called "arm"/);
     expect(text).toMatch(/gives 3 outputs, but its contract drives 2 motors/);
     expect(text).toMatch(/output scaling doesn't match/);
+  });
+
+  it("joint numbers count from the robot, not from props in the environment (sumo's box)", () => {
+    const built = envScene(SUMO, templateSpec("sensor-bot"));
+    if (!built.ok) throw new Error(built.errors.join(" "));
+    const sim = new Sim(mj, built.xml);
+    sims.push(sim);
+    expect(sim.model.nq).toBeGreaterThan(9); // the box has a free joint too
+    const io: PolicyIO = { observation: [{ source: "qpos:0-2", size: 3 }, { source: "qvel:0", size: 1 }], action: { actuators: ["left", "right"], scale: [1, 1] }, controlHz: 50 };
+    const mlp: Mlp = { layers: [{ inSize: 4, outSize: 2, weight: new Float64Array(8), bias: new Float64Array(2), activation: "linear" }] };
+    const bound = bindPolicy(sim, io, mlp);
+    if (!bound.ok) throw new Error(bound.errors.join());
+    sim.advance(0.05);
+    sim.mj.mj_forward(sim.model, sim.data); // xpos is from the start of the last step; bring it up to date with qpos
+    const x = bound.binding.observe(sim, new Float64Array(2));
+    const id = sim.bodyId(ROBOT_BODY);
+    expect(Math.abs(x[0]! - sim.data.xpos[3 * id]!)).toBeLessThan(1e-9);
+    expect(Math.abs(x[1]! - sim.data.xpos[3 * id + 1]!)).toBeLessThan(1e-9);
+    expect(Math.abs(x[2]! - sim.data.xpos[3 * id + 2]!)).toBeLessThan(1e-9);
   });
 
   it("the fixture contract binds to the Sensor bot", () => {
@@ -435,6 +490,19 @@ describe("rollout and trace hash", () => {
     b.record(sim);
     expect(a.hex()).not.toBe(b.hex());
     expect(a.steps).toBe(1);
+  });
+
+  it("a bad seed is reported, not thrown; a trace hash can be read twice but not extended", () => {
+    const r = rollout(mj, { spec: templateSpec("sensor-bot"), env: LINE_TRACK, mlp: fixtureMlp(), io: FIXTURE_IO, seed: -3, seconds: 1 });
+    expect(r).toEqual({ ok: false, errors: [expect.stringMatching(/isn't a seed/)] });
+    const built = envScene(LINE_TRACK, templateSpec("sensor-bot"));
+    if (!built.ok) throw new Error();
+    const sim = new Sim(mj, built.xml);
+    sims.push(sim);
+    const t = new TraceHasher(sim);
+    t.record(sim);
+    expect(t.hex()).toBe(t.hex());
+    expect(() => t.record(sim)).toThrow();
   });
 
   it("a contract that doesn't fit the robot is reported, not run", () => {
