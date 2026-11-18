@@ -1,0 +1,51 @@
+{
+ "observation": [
+  {
+   "source": "sensor:line_left",
+   "size": 1
+  },
+  {
+   "source": "sensor:line_right",
+   "size": 1
+  },
+  {
+   "source": "sensor:distance",
+   "size": 1
+  },
+  {
+   "source": "prev_action",
+   "size": 2
+  }
+ ],
+ "normalization": {
+  "mean": [
+   0.01,
+   0.01,
+   0.5,
+   0,
+   0
+  ],
+  "std": [
+   0.01,
+   0.01,
+   0.5,
+   1,
+   1
+  ]
+ },
+ "action": {
+  "actuators": [
+   "left",
+   "right"
+  ],
+  "scale": [
+   12,
+   12
+  ],
+  "offset": [
+   6,
+   6
+  ]
+ },
+ "controlHz": 50
+}

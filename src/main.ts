@@ -21,6 +21,8 @@ import { startInWorker } from "./control/host";
 import { shareDetails } from "./share/details";
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
+import type { WeightFormat } from "./share/link";
+import type { PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import { Guide, Welcome } from "./ui/firstRun";
@@ -95,6 +97,10 @@ export interface TestHooks {
   floorColor(): string;
   /** Whether the camera glides after a drag (off with reduced motion). */
   cameraDamping(): boolean;
+  /** A4: parse a brain file in the policy worker (layer sizes, or the refusal). */
+  policyParse(bytes: number[], format: WeightFormat, name: string, padTo?: number): Promise<{ error: string | null; layers: [number, number, string][] }>;
+  /** A4: parse a brain file, then roll it out headlessly for each seed with this page's MuJoCo (trace hashes). */
+  policyRollout(req: PolicyRolloutRequest): Promise<PolicyRolloutReply>;
   /** First run: is the welcome showing, which tour step is showing (null: none), and the last demo drive's distance. */
   firstRun(): { welcome: boolean; step: GuideStep | null; distance: number | null };
 }
@@ -138,6 +144,8 @@ async function main(): Promise<void> {
     floorColor: () => "",
     cameraDamping: () => true,
     firstRun: () => ({ welcome: false, step: null, distance: null }),
+    policyParse: () => Promise.resolve({ error: "not ready", layers: [] }),
+    policyRollout: () => Promise.resolve({ error: "not ready", runs: [] }),
   });
 
   const status = $("#status");
@@ -773,6 +781,9 @@ async function main(): Promise<void> {
     });
 
     Object.assign(hooks, {
+      // Loaded on demand: the page doesn't carry the policy runner until something uses it.
+      policyParse: async (bytes: number[], format: WeightFormat, name: string, padTo?: number) => (await import("./policy/testHooks")).policyParse(bytes, format, name, padTo),
+      policyRollout: async (req: PolicyRolloutRequest) => (await import("./policy/testHooks")).policyRollout(mj, req),
       time: () => cur.sim.time,
       stats: () => ({ ...loop.stats, lowQuality: view.isLowQuality }),
       bodyPos: (name: string) => {

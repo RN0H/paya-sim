@@ -1,0 +1,140 @@
+/**
+ * A policy's I/O contract (`PolicyIO`, from the recipe) bound to a running
+ * robot: the observation builder turns sim state into the network's input
+ * vector, and the action mapper turns its output into actuator commands.
+ *
+ * Observation sources (each `{ source, size }`, in order):
+ * - `sensor:<name>`: a named MuJoCo sensor, all of its values (`size` must
+ *   be the sensor's dimension), e.g. `sensor:line_left`;
+ * - `qpos:<a>-<b>` / `qvel:<a>-<b>`: the robot's own joint positions /
+ *   velocities `a`..`b` inclusive (`qpos:<a>` for one), e.g. `qvel:0-5`.
+ *   Numbered from the robot's root (its free joint), so props in the
+ *   environment (sumo's box) never shift them;
+ * - `prev_action`: the network's previous raw output (zeros at the start);
+ * - `time`: simulated seconds since the run started.
+ *
+ * Then `(x - mean) / std` if the contract has normalisation. Actions:
+ * `ctrl[actuators[i]] = out[i] * scale[i] + offset[i]` (MuJoCo clamps to
+ * the actuator's control range). Pure: reads and writes the Sim's arrays,
+ * no DOM, no Three.js.
+ */
+import type { Sim } from "../physics/engine";
+import { ROBOT_BODY } from "../robot/compile";
+import type { PolicyIO } from "../share/link";
+import { inputSize, outputSize, type Mlp } from "./mlp";
+
+export const OBSERVATION_SOURCES = ["sensor:<name>", "qpos:<a>-<b>", "qvel:<a>-<b>", "prev_action", "time"] as const;
+
+type Reader = (sim: Sim, prev: Float64Array, out: Float64Array, at: number) => void;
+
+export interface PolicyBinding {
+  inputSize: number;
+  outputSize: number;
+  /** The network's input vector for the sim's current state. */
+  observe(sim: Sim, prevAction: Float64Array): Float64Array;
+  /** Write one network output to the sim's controls. False (and nothing written) if any output isn't a finite number. */
+  act(sim: Sim, out: Float64Array): boolean;
+  /** Set the motors the policy drives (only those) to 0. */
+  release(sim: Sim): void;
+}
+
+export type BindResult = { ok: true; binding: PolicyBinding } | { ok: false; errors: string[] };
+
+/** Check a contract against a robot and a network; bind them if everything fits. */
+export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp): BindResult {
+  const errors: string[] = [];
+  const readers: { read: Reader; size: number }[] = [];
+  const nIn = inputSize(mlp);
+  const nOut = outputSize(mlp);
+  const sensors = sim.sensorNames();
+  const actions = io.action.actuators.length;
+  // The robot's joints start at its root free joint (named like its body);
+  // a scene without one (a bundled model) counts from 0.
+  const root = robotRoot(sim);
+
+  for (const { source, size } of io.observation) {
+    const range = /^(qpos|qvel):(\d{1,5})(?:-(\d{1,5}))?$/.exec(source);
+    if (source.startsWith("sensor:")) {
+      const name = source.slice(7);
+      const id = sensors.indexOf(name);
+      if (name === "" || id < 0) {
+        errors.push(`This robot has no sensor called "${name.slice(0, 40)}", which the brain reads.`);
+        continue;
+      }
+      const dim = sim.model.sensor_dim[id]!;
+      const adr = sim.model.sensor_adr[id]!;
+      if (dim !== size) errors.push(`The sensor "${name}" gives ${dim} number${dim === 1 ? "" : "s"}, but the brain expects ${size}.`);
+      readers.push({ size, read: (s, _p, out, at) => { const d = s.data.sensordata; for (let i = 0; i < size; i++) out[at + i] = d[adr + i]!; } });
+    } else if (range) {
+      const kind = range[1] as "qpos" | "qvel";
+      const a = Number(range[2]);
+      const b = range[3] === undefined ? a : Number(range[3]);
+      const base = kind === "qpos" ? root.qpos : root.qvel;
+      const limit = (kind === "qpos" ? sim.model.nq : sim.model.nv) - base;
+      const what = kind === "qpos" ? "joint positions" : "joint speeds";
+      if (b < a || b >= limit) errors.push(`The brain reads ${what} ${a}–${b} (${kind}), but this robot only has ${limit} (numbered 0–${limit - 1}).`);
+      else if (b - a + 1 !== size) errors.push(`"${source}" is ${b - a + 1} numbers, but the brain's contract says ${size}.`);
+      readers.push({ size, read: (s, _p, out, at) => { const d = kind === "qpos" ? s.data.qpos : s.data.qvel; for (let i = 0; i < size; i++) out[at + i] = d[base + a + i]!; } });
+    } else if (source === "prev_action") {
+      if (size !== actions) errors.push(`"prev_action" is ${actions} numbers (one per motor), but the brain's contract says ${size}.`);
+      readers.push({ size, read: (_s, prev, out, at) => { for (let i = 0; i < size; i++) out[at + i] = prev[i] ?? 0; } });
+    } else if (source === "time") {
+      if (size !== 1) errors.push(`"time" is 1 number, but the brain's contract says ${size}.`);
+      readers.push({ size, read: (s, _p, out, at) => { out[at] = s.data.time; } });
+    } else {
+      errors.push(`The brain wants to read "${source.slice(0, 40)}", which we don't know how to provide. We provide: ${OBSERVATION_SOURCES.join(", ")}.`);
+    }
+  }
+
+  const total = io.observation.reduce((n, o) => n + o.size, 0);
+  if (total !== nIn) errors.push(`The brain takes ${nIn} inputs, but its contract describes ${total}.`);
+  const norm = io.normalization;
+  if (norm && (norm.mean.length !== total || norm.std.length !== total || !norm.std.every((s) => s > 0 && Number.isFinite(s)) || !norm.mean.every(Number.isFinite))) {
+    errors.push("The brain's input scaling (normalisation) doesn't match its inputs.");
+  }
+
+  const ids = io.action.actuators.map((name) => sim.actuatorId(name));
+  io.action.actuators.forEach((name, i) => {
+    if (ids[i]! < 0) errors.push(`This robot has no motor called "${name.slice(0, 40)}", which the brain drives.`);
+  });
+  if (actions !== nOut) errors.push(`The brain gives ${nOut} outputs, but its contract drives ${actions} motors.`);
+  const scale = io.action.scale;
+  const offset = io.action.offset ?? new Array<number>(actions).fill(0);
+  if (scale.length !== actions || offset.length !== actions || !scale.every(Number.isFinite) || !offset.every(Number.isFinite)) errors.push("The brain's output scaling doesn't match its motors.");
+  if (errors.length) return { ok: false, errors };
+
+  const binding: PolicyBinding = {
+    inputSize: total,
+    outputSize: nOut,
+    observe(s, prev) {
+      const x = new Float64Array(total);
+      let at = 0;
+      for (const r of readers) {
+        r.read(s, prev, x, at);
+        at += r.size;
+      }
+      if (norm) for (let i = 0; i < total; i++) x[i] = (x[i]! - norm.mean[i]!) / norm.std[i]!;
+      return x;
+    },
+    release(s) {
+      const ctrl = s.data.ctrl;
+      for (const id of ids) ctrl[id] = 0;
+    },
+    act(s, out) {
+      if (out.length !== actions || !out.every(Number.isFinite)) return false;
+      const ctrl = s.data.ctrl;
+      for (let i = 0; i < actions; i++) ctrl[ids[i]!] = out[i]! * scale[i]! + offset[i]!;
+      return true;
+    },
+  };
+  return { ok: true, binding };
+}
+
+/** Where the robot's own joints start in qpos / qvel: its root free joint, or 0 when there isn't one. */
+function robotRoot(sim: Sim): { qpos: number; qvel: number } {
+  const m = sim.model;
+  for (let j = 0; j < m.njnt; j++) {
+    if (m.jnt_type[j] === 0 /* free */ && sim.bodyId(ROBOT_BODY) === m.jnt_bodyid[j]) return { qpos: m.jnt_qposadr[j]!, qvel: m.jnt_dofadr[j]! };
+  }
+  return { qpos: 0, qvel: 0 };
+}
