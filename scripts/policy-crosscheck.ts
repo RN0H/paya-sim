@@ -1,7 +1,8 @@
 /**
- * Re-runs the A4 golden rollouts (tests/policy/golden.json) in whatever
- * JavaScript engine runs this file, and prints whether every trace hash
- * matches. Useful on engines the e2e can't reach, e.g. JavaScriptCore
+ * Re-runs the A4 golden rollouts (tests/policy/golden.json) and the A5
+ * line follower's claim (tests/fixtures/policies/line-follower/) in
+ * whatever JavaScript engine runs this file, and prints whether every trace
+ * hash and the claimed score match. Useful on engines the e2e can't reach, e.g. JavaScriptCore
  * (Safari's engine) through Bun:
  *
  *   bun scripts/policy-crosscheck.ts
@@ -11,6 +12,7 @@
 import { readFileSync } from "node:fs";
 import { LINE_TRACK } from "../src/envs/line";
 import { loadEngine } from "../src/physics/engine";
+import { measureClaim } from "../src/policy/claim";
 import { loadPolicyWeights } from "../src/policy/load";
 import { forward } from "../src/policy/mlp";
 import { rollout } from "../src/policy/rollout";
@@ -38,5 +40,16 @@ for (const [file, format] of [["fixture.safetensors", "safetensors"], ["fixture.
     console.log(`${file} seed ${g.seed}: ${hash === g.traceHash ? "same" : "DIFFERENT"} ${hash}`);
   }
 }
-console.log(`${engine}: ${bad === 0 ? "every output and trace hash matches Node's golden data" : `${bad} mismatches`}`);
+{
+  const dir = "tests/fixtures/policies/line-follower/";
+  const r = loadPolicyWeights(new Uint8Array(readFileSync(new URL(`${dir}model.safetensors`, root))), "safetensors");
+  if (!r.ok) throw new Error(r.error);
+  const io = JSON.parse(readFileSync(new URL(`${dir}io.json`, root), "utf8"));
+  const claim = JSON.parse(readFileSync(new URL(`${dir}claim.json`, root), "utf8"));
+  const out = measureClaim(mj, { spec: templateSpec("sensor-bot"), env: LINE_TRACK, mlp: r.mlp, io, seeds: claim.seeds });
+  const same = out.ok && out.result.traceHash === claim.traceHash && out.result.score === claim.score;
+  if (!same) bad++;
+  console.log(`line-follower claim: ${same ? "same" : "DIFFERENT"} ${out.ok ? `${out.result.score} ${out.result.traceHash}` : out.errors.join(" ")}`);
+}
+console.log(`${engine}: ${bad === 0 ? "every output, trace hash and claim matches Node's golden data" : `${bad} mismatches`}`);
 process.exit(bad === 0 ? 0 : 1);

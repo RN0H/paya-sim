@@ -290,17 +290,18 @@ shared score can be checked exactly.
 Goal: our own small, trusted policy to prove the pipeline before anything
 third-party.
 
-- [ ] A training script under `scripts/` that runs in Node on CPU with the
+- [x] A training script under `scripts/` that runs in Node on CPU with the
       existing engine (e.g. evolution strategies over a small MLP; no Python,
       no GPU) and trains the Sensor bot to follow the line track (M5).
-- [ ] Output: safetensors weights + the `io` contract + a claimed result
+- [x] Output: safetensors weights + the `io` contract + a claimed result
       (score over a fixed set of seeds, trace hash), all produced by the
       script.
-- [ ] Training is reproducible from a seed in the agent's environment;
+- [x] Training is reproducible from a seed in the agent's environment;
       training time and final score reported in the PR.
-- [ ] The weights are checked in as a test fixture (small) and prepared for
+- [x] The weights are checked in as a test fixture (small) and prepared for
       upload. **(owner)**: create the Hugging Face repo, upload the files,
-      and pin the commit; the PR lists the exact commands.
+      and pin the commit; the PR lists the exact commands. (Done: checked in
+      with a model card; the upload itself is still the **(owner)** step.)
 - **Acceptance:** unit test: the checked-in policy finishes a lap on the
   line track for every evaluation seed, with zero instability; its trace hash
   matches the claimed result; the script's `--check` mode re-evaluates the
