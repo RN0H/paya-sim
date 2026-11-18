@@ -22,6 +22,7 @@ npm test               # unit tests (Node, no browser) — fast, run often
 npm run build          # production build into dist/
 npm run test:e2e       # browser tests against the built site (run build first)
 npm run check          # everything above, in order. Must pass before a PR.
+npm run ingredient -- check <file.json>   # headless ingredient checker (docs/agents/ingredient-skill.md)
 ```
 
 If Playwright's own Chromium isn't installed, point it at a system Chrome:

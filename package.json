@@ -4,12 +4,13 @@
   "description": "Browser robotics sim: build, run, share and remix robots from a link",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.tools.config.ts --logLevel warn",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "golden": "node scripts/golden.mjs",
+    "ingredient": "vite build -c vite.tools.config.ts --logLevel error --outDir node_modules/.cache/paya-tools && node node_modules/.cache/paya-tools/paya-ingredient.mjs",
     "check": "npm run typecheck && npm test && npm run build && npm run test:e2e"
   },
   "license": "MIT",

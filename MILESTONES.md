@@ -396,7 +396,7 @@ it or by uploading a file, and it stays private until they share it.
       sensible defaults: pick a material (mass and inertia computed from
       shape and density), place attachment points by tapping the model, pick
       a joint type, and an automatic simplified collision shape. Phone first.
-- [ ] Agent route: an agent skill (`docs/agents/ingredient-skill.md`) that
+- [x] Agent route: an agent skill (`docs/agents/ingredient-skill.md`) that
       teaches any user's agent the ingredient rules and how to run the
       validator headlessly (`npx`/Node, using the same module) before handing
       the package to the user. The agent works for the user only; nothing is
@@ -1020,3 +1020,20 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     the official `onnx` package + ONNX Runtime outputs; needs Python, one-off).
   - A3's replay box is still open: it needs a policy recipe running in the
     page, which is A6's.
+- 2026-11-18 (A9, part 2): done: the agent route. Left in A9: the STL/MJCF
+  upload with the card editor, attaching an ingredient to a robot, and
+  sharing. Notes:
+  - `docs/agents/ingredient-skill.md` is the guide a person hands their own
+    agent: the rules, the limits, a starter card and a complete MJCF example.
+    `tests/unit/ingredientCli.test.ts` keeps it in sync with the validator
+    (its examples must pass; every material, joint, collision shape and MJCF
+    element/attribute it lists must be accepted). Change the guide when the
+    ingredient rules change, or that test fails.
+  - The checker: `scripts/ingredient-cli.ts` (`check`, `pack <model> --card`,
+    `card`; `--json`; exit 0 accepted / 1 refused / 2 usage) runs the A3 gate
+    unchanged; `pack` uses `readModelFile()` + `packageFromModel()`, so the
+    card editor's upload route can share the same steps.
+    `vite.tools.config.ts` builds it into `dist/tools/paya-ingredient.mjs`
+    (one file, Node 20+) with `mujoco.wasm` and the guide beside it, as part
+    of `npm run build`, so the site serves all three under `tools/`. In a
+    checkout: `npm run ingredient -- check <file>`.
