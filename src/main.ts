@@ -7,6 +7,10 @@ import { DEFAULT_SCENE_ID, findScene, SCENES } from "./scenes";
 import { templateSpec } from "./robot/templates";
 import type { RobotSpec } from "./robot/spec";
 import { BuilderPanel } from "./ui/builder";
+import { MyIngredients } from "./ui/myIngredients";
+import { openIngredientStore } from "./ui/ingredientDb";
+import { looksLikeIngredientFile } from "./ui/myIngredientsModel";
+import { validateIngredient } from "./robot/ingredient";
 import { DEFAULT_ENV_ID, ENVIRONMENTS, envScene, findEnv, GoalTracker, simView, type EnvView, type TrackedStatus } from "./envs";
 import { GoalBanner } from "./ui/goalBanner";
 import { CodePanel } from "./ui/codePanel";
@@ -433,6 +437,9 @@ async function main(): Promise<void> {
       initial: initialSpec, // the Hello scene's robot, or the template suiting ?env=
       onChange: (spec) => loadBuild(spec),
     });
+    // A9: the user's own ingredients, in the builder's "Ingredients (parts)" section.
+    const myIngredients = new MyIngredients({ store: openIngredientStore(), validate: (bytes) => validateIngredient(mj, bytes) });
+    builder.ingredientsSection.append(myIngredients.root);
     const banner = new GoalBanner($("#goal"), (id) => builder.useTemplate(id));
     banner.focusAfterTip = envPicker;
 
@@ -653,6 +660,13 @@ async function main(): Promise<void> {
         return;
       }
       if (seq !== loadSeq) return; // the user picked something else meanwhile
+      if (looksLikeIngredientFile(file.name, text.slice(0, 64))) {
+        // An ingredient file dropped on the page goes to My ingredients, in the builder.
+        if (!builderOpen) setBuilderOpen(true);
+        myIngredients.root.scrollIntoView({ block: "nearest" });
+        await myIngredients.importFile(file);
+        return;
+      }
       if (!/<mujoco[\s>]/i.test(text)) {
         showError(`"${file.name}" doesn't look like a MuJoCo model: it has no <mujoco> element.`);
         return;

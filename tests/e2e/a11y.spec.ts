@@ -2,7 +2,7 @@
  * A1 browser checks: accessibility and the design system.
  *
  * axe-core checks every screen (the sim, the start screen and the tour (A2;
- * every tour step is also checked in firstRun.spec.ts), the builder, the code panel in both
+ * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
  * error, a toast, and a shared recipe's Details) on desktop and on a 390×844 touch phone, in light and
  * dark mode: zero serious or critical violations. Each state is
@@ -19,6 +19,7 @@ import { templateSpec } from "../../src/robot/templates";
 
 const SHOTS = "test-results/screenshots";
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
+const ingredient = (name: string) => fileURLToPath(new URL(`../fixtures/ingredients/${name}`, import.meta.url));
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 function watchErrors(page: Page): string[] {
@@ -109,6 +110,17 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(builder).toBeVisible();
   await audit(page, "the builder");
   await shot("builder");
+  // A9: My ingredients, with a refused file, then with a part in the list.
+  const mine = builder.getByRole("region", { name: "My ingredients" });
+  await mine.locator('input[type="file"]').setInputFiles(ingredient("blows-up.json"));
+  await expect(mine.getByRole("alert")).toContainText("blew up");
+  await mine.scrollIntoViewIfNeeded();
+  await audit(page, "My ingredients with a refused file");
+  await mine.locator('input[type="file"]').setInputFiles(ingredient("wheel-stl.json"));
+  await expect(mine.getByRole("listitem")).toHaveCount(1);
+  await expect(page.locator(".ui-toast")).toHaveCount(0, { timeout: 8_000 });
+  await audit(page, "My ingredients with a part");
+  await shot("my-ingredients");
   await builder.getByRole("button", { name: "Close the builder" }).click();
 
   // Code panel: the code view, then the blocks view.
