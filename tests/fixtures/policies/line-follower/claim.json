@@ -1,0 +1,18 @@
+{
+ "score": 12.259750000000762,
+ "traceHash": "80a9132dcc74cb5f1fb0ae82e76add25b46b871b5a26b4c5139207ba88da0bbf",
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "engine": {
+  "mujoco": "3.17.0",
+  "runner": "paya-mlp/1"
+ }
+}

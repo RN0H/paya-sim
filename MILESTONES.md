@@ -290,17 +290,18 @@ shared score can be checked exactly.
 Goal: our own small, trusted policy to prove the pipeline before anything
 third-party.
 
-- [ ] A training script under `scripts/` that runs in Node on CPU with the
+- [x] A training script under `scripts/` that runs in Node on CPU with the
       existing engine (e.g. evolution strategies over a small MLP; no Python,
       no GPU) and trains the Sensor bot to follow the line track (M5).
-- [ ] Output: safetensors weights + the `io` contract + a claimed result
+- [x] Output: safetensors weights + the `io` contract + a claimed result
       (score over a fixed set of seeds, trace hash), all produced by the
       script.
-- [ ] Training is reproducible from a seed in the agent's environment;
+- [x] Training is reproducible from a seed in the agent's environment;
       training time and final score reported in the PR.
-- [ ] The weights are checked in as a test fixture (small) and prepared for
+- [x] The weights are checked in as a test fixture (small) and prepared for
       upload. **(owner)**: create the Hugging Face repo, upload the files,
-      and pin the commit; the PR lists the exact commands.
+      and pin the commit; the PR lists the exact commands. (Done: checked in
+      with a model card; the upload itself is still the **(owner)** step.)
 - **Acceptance:** unit test: the checked-in policy finishes a lap on the
   line track for every evaluation seed, with zero instability; its trace hash
   matches the claimed result; the script's `--check` mode re-evaluates the
@@ -1020,3 +1021,27 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     the official `onnx` package + ONNX Runtime outputs; needs Python, one-off).
   - A3's replay box is still open: it needs a policy recipe running in the
     page, which is A6's.
+- 2026-11-18 (A5): done (the Hugging Face upload is the **(owner)** step).
+  Notes for A6–A7:
+  - `scripts/train-line-policy.mjs` (+ `scripts/line-policy-lib.ts`):
+    OpenAI-ES over a 4→12→2 tanh MLP (86 weights), integer PRNG and
+    Irwin–Hall Gaussians, float32 candidates; ~5.5 min on one core, seed 5.
+    Two runs gave byte-identical files. `--check` re-runs the checked-in
+    weights; `--policy-ref <hf-user>/<repo> <commit>` prints the recipe's
+    `PolicyRef` for the uploaded file.
+  - Files (PROTECTED): `tests/fixtures/policies/line-follower/`
+    `model.safetensors`, `io.json`, `claim.json`, `README.md` (the model
+    card; the same layout as the Hugging Face repo, so A6's mocked fetch can
+    serve this folder at `/<user>/<repo>/resolve/<commit>/…`).
+  - Claims: `src/policy/claim.ts` `measureClaim()` is THE definition A6's
+    "Check it on this device" must re-run (don't re-implement it): each seed
+    runs until the arithmetic-only lap watcher (`src/policy/score.ts`, no
+    `Math.*`) says lap or off-track, or the time limit; claim trace hash =
+    SHA-256 of `paya/claim v1\n` + `<seed> <trace hash>\n` per seed; score =
+    mean lap time in seconds (lower is better, `CLAIM_SCORES.line`), only
+    when every seed finishes a clean lap. Claims exist only for the line
+    track so far. `rollout()` gained `stopWhen`.
+  - Line follower: average lap 12.26 s over seeds 0–7 (the example program
+    takes ~28 s). Same score and claim hash in Node, Chromium
+    (`tests/e2e/linePolicy.spec.ts`, `__paiSim.policyClaim`) and Bun/JSC
+    (`bun scripts/policy-crosscheck.ts`); WebKit is an **(owner)** check.

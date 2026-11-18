@@ -1,0 +1,76 @@
+/**
+ * Scores for claimed results: what a recipe's "score" means in each
+ * environment, measured from the run itself with nothing but + - * / and
+ * comparisons, so the same run gives the same score bit-for-bit on every
+ * browser (the environments' own goals use `Math.atan2` / `Math.hypot`,
+ * whose last bit can differ between browsers; see rollout.ts).
+ *
+ * Only the line track has a claim score so far: the lap time.
+ * Pure: no DOM, no Three.js, no MuJoCo handle.
+ */
+import { BEND_RADIUS, HALF_STRAIGHT, OFF_TRACK, START } from "../envs/line";
+
+export type LapState = "running" | "lap" | "off";
+
+/** Watches the robot's (x, y) after every physics step and says when a lap is done (or it left the track). */
+export interface LapWatcher {
+  readonly state: LapState;
+  /** Call after every physics step with the robot body's position. Returns the state. */
+  update(x: number, y: number): LapState;
+}
+
+/** True when (x, y) is further than `OFF_TRACK` from the oval line (same rule as the goal, without `Math.hypot`). */
+export function offLineTrack(x: number, y: number): boolean {
+  const A = HALF_STRAIGHT;
+  const R = BEND_RADIUS;
+  if (x >= -A && x <= A) {
+    const ay = y < 0 ? -y : y;
+    const d = ay - R;
+    return d > OFF_TRACK || -d > OFF_TRACK;
+  }
+  const dx = x > 0 ? x - A : x + A;
+  const d2 = dx * dx + y * y;
+  const outer = R + OFF_TRACK;
+  const inner = R - OFF_TRACK;
+  return d2 > outer * outer || d2 < inner * inner;
+}
+
+/**
+ * One lap of the line track, anticlockwise like the goal: from the start,
+ * round the right bend (x > the straights' end), along the top (y > 0),
+ * round the left bend (x < -the straights' end), back onto the bottom
+ * (y < 0), and across the start line (x ≥ the start's x). Leaving the track
+ * at any point ends it as "off".
+ */
+export function lineLapWatcher(): LapWatcher {
+  let stage = 0;
+  let state: LapState = "running";
+  return {
+    get state() {
+      return state;
+    },
+    update(x, y) {
+      if (state !== "running") return state;
+      if (offLineTrack(x, y)) return (state = "off");
+      if (stage === 0 && x > HALF_STRAIGHT && y < 0) stage = 1;
+      else if (stage === 1 && y > 0) stage = 2;
+      else if (stage === 2 && x < -HALF_STRAIGHT && y > 0) stage = 3;
+      else if (stage === 3 && y < 0) stage = 4;
+      else if (stage === 4 && x >= START.x && x < 0) state = "lap";
+      return state;
+    },
+  };
+}
+
+/** How an environment's claim score reads, for the UI (A6). */
+export interface ScoreKind {
+  /** Plain words: "Average lap time". */
+  label: string;
+  unit: "s";
+  better: "lower" | "higher";
+}
+
+/** Environments that can carry a claimed score, and what it means there. */
+export const CLAIM_SCORES: Readonly<Record<string, ScoreKind>> = {
+  line: { label: "Average lap time", unit: "s", better: "lower" },
+};

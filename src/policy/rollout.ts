@@ -71,6 +71,12 @@ export interface RolloutOptions {
   stopWhenDone?: boolean;
   /** Called with the sim after every step (tests, progress). */
   onStep?(sim: Sim): void;
+  /**
+   * Checked after every step (after `onStep`): true ends the run there. For
+   * stop rules that are bit-identical everywhere (claims use the arithmetic
+   * lap watcher in score.ts), unlike `stopWhenDone`.
+   */
+  stopWhen?(sim: Sim): boolean;
 }
 
 export interface RolloutResult {
@@ -121,6 +127,10 @@ export function rollout(mj: Mujoco, opts: RolloutOptions): RolloutOutcome {
         break;
       }
       if (stopWhenDone && status.state !== "running") {
+        n++;
+        break;
+      }
+      if (opts.stopWhen?.(sim)) {
         n++;
         break;
       }
