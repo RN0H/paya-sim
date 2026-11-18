@@ -2,7 +2,7 @@
 
 The principal critic's living report: product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). Rewritten each run.
 
-**This run:** 2026-11-18, 06:xx PT · `main` at `a07d2e1` · focus **A: experience as a newcomer** (first critic run; everything here is a baseline)
+**This run:** 2026-11-18, 06 PT · `main` at `a07d2e1` · focus **A: experience as a newcomer** (first critic run; everything here is a baseline)
 
 ## Scores
 
