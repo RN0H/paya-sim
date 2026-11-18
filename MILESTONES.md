@@ -64,6 +64,9 @@ uses its own branch prefix so the two never collide.
 - A9 is split across the lanes: the ingredient format and validator
   (pure logic) are built by the share lane as part of A3; the import, card
   editor and agent skill are built by the experience lane in A9.
+- **A10 (cooking by chat) is drafted but not in any lane.** Scheduled agents
+  must not start it, or build parts of it under another milestone, until
+  the owner adds it to a lane here.
 
 ## The Paya kitchen
 
@@ -415,12 +418,121 @@ it or by uploading a file, and it stays private until they share it.
   ingredient intact and a tampered file is refused; axe check passes on every
   new screen and state; screenshots attached.
 
+## A10 — Cooking by chat: your own agent makes robots, ingredients and worlds
+
+**Status: drafted, not scheduled.** Not in any lane (see "Alpha lanes").
+The owner decides whether it lands before or after the alpha exit test and
+which lane builds it. Needs A3's validator (done) and A9's import (done).
+Its third box delivers A9's "Agent route" box; whichever lands first, the
+other builds on it rather than writing a second skill.
+
+Goal: someone describes a robot, a part or a world in plain words, their
+own AI agent builds it, and it reaches the simulator only after passing
+the same checks as an uploaded file. The result shares like anything else.
+
+Rules for this milestone (on top of the alpha ground rules):
+
+- **The harness is the product.** Every agent output goes through the same
+  validators as a hand-made or uploaded one (A3 ingredient gate, robot spec
+  validation, the environment validator below). Nothing an agent makes
+  bypasses them, and nothing an agent writes is ever treated as trusted
+  MJCF.
+- **The agent works for the user.** No Paya backend, no Paya-held model or
+  key, nothing sent to Paya Sim. The user brings the agent (or the key).
+- **Links carry results, never prompts.** A recipe stores the validated
+  robot, ingredients and environment. Whoever opens it never runs a model,
+  so determinism and verification work exactly as today.
+- **Optional and out of the way.** The app works fully without an agent.
+  Chat sits behind an "Advanced" control, never on the first screen, and
+  its code loads only when opened.
+- **Tests never touch a model.** A scripted fake model replays fixture
+  replies, including bad ones. Real models are an **(owner)** check.
+
+- [ ] Harness tools (`src/agent/tools.ts`, pure, versioned): one tool set
+      with JSON schemas and plain-language descriptions, usable from Node
+      and the page: list the available parts and ingredients, make a robot
+      from a spec, check an ingredient package, make an environment from a
+      spec, and describe the current recipe. Each tool returns either the
+      validated result or plain-language errors an agent can act on
+      ("there's no part called 'tank-tread'; wheels are: …"). Limits on
+      input sizes and on tool calls per request.
+- [ ] Environment format (`src/envs/spec.ts`, pure): a declarative
+      `EnvironmentSpec`: floor size, simple props (walls, boxes, ramps,
+      cylinders, floor lines) with sizes, positions and colours, a start
+      pose, and a goal from a fixed set (reach a zone, push an object into a
+      zone, follow a line, stay inside a ring) with a time limit. The
+      validator checks the schema, prop count and size limits, that the
+      start pose is clear of props, and runs a physics sanity test (load,
+      2 s with a template rover: zero instability). The scene's MJCF is
+      generated from the spec, never written by an agent. Playground and
+      maze are re-expressed as specs, and their goal behaviour matches the
+      hand-written versions in a unit test. Share v2 gets an optional
+      inline `environment` slot (coordinate with the share lane: all
+      existing v1/v2 fixtures decode unchanged, and a typical link with a
+      custom environment stays under 2,000 characters).
+- [ ] Plug in your own agent: a Node entry point (`scripts/kitchen/`) that
+      runs the harness tools headlessly, both as a command-line tool and as
+      a local MCP server, so agents like Claude Code or Cursor can use them
+      directly. It writes a package file the user brings in with A9's import.
+      A skill (`docs/agents/cooking-skill.md`, which includes A9's ingredient
+      skill) teaches any agent the rules and the tools. MCP and command-line
+      dependencies stay out of the site bundle (a unit test checks).
+      Publishing the package to npm is **(owner)**.
+- [ ] Chat in the app, with your own key (`src/ui/chatPanel.ts` +
+      `src/agent/`, lazily imported like the Blocks editor): behind
+      "Advanced → Cook with your own AI". The user's key is sent only to
+      the model provider's API. It is kept for the session only unless the
+      user ticks "remember on this device" (IndexedDB, wrapped in
+      try/catch). It is never in a share link, and nothing loaded from a
+      recipe can read it. Tool calls run in the browser through the harness
+      tools. Each result shows as a preview, and nothing changes the scene
+      until the user taps "Add to my kitchen". Recipe text and names go to
+      the model as data. Model replies are shown as plain text, never HTML.
+      One provider first, behind a small provider interface so others (or a
+      browser key-wallet extension) can be added later.
+- [ ] Sharing: anything cooked by chat shares through the normal paths:
+      robot spec in the link, ingredients through A9's "Share this
+      ingredient", environments through the new slot. An optional "made with
+      help from an AI" line sits behind "Details". The prompt is never
+      included unless the user chooses to add it.
+- **Acceptance:** unit tests for every tool with fixture agent outputs
+  (valid robot, unknown part, wrong schema, oversized input, an environment
+  that blows up, an environment that traps the start pose, script or markup
+  in names), each accepted or refused with the right plain-language reason;
+  environment spec round trip, golden hashes, and size limits; all existing
+  v1/v2 share fixtures still decode the same; a Node smoke test starts the
+  MCP server, lists the tools and makes a robot, with no network. e2e at
+  390×844 touch with the scripted fake model: open chat, ask for a robot,
+  preview it, add it, drive it, share, and open the link in a fresh page
+  with the robot intact. While doing so, no request goes anywhere except
+  the mocked provider endpoint, and with "remember" off the key isn't in
+  the link, `localStorage` or IndexedDB after reload. e2e: an agent output
+  that fails the gate shows the plain reason and the scene is unchanged.
+  e2e: build an environment through the CLI fixture, import it, run the
+  template rover to the goal. The bundle check shows no chat code loaded
+  until the panel opens. The performance test still passes. The axe check
+  passes on every chat state (phone + desktop, light + dark). Screenshots
+  attached. **(owner)**: a real model run with five prompts of your
+  choosing, judged by eye; a real MCP session from Claude Code.
+- **Not in A10:** text-to-mesh (free-form STL from words; quality isn't
+  there yet), any model run when a recipe is opened, a Paya-hosted model or
+  key, voice input.
+- **Owner decisions before scheduling:**
+  1. Before or after the alpha exit test?
+  2. Is an in-app box for the user's own key acceptable under "no secrets"
+     (`CLAUDE.md` rule 7)? If not, ship only the plug-in route (box 3) and
+     revisit with key-wallet extensions.
+  3. Which lane? (It touches `src/agent/` and `src/envs/` (core) and
+     `src/ui/` (experience); a split like A9's would work.)
+
 ---
 
 When every alpha milestone (A1–A9) is merged and the **(owner)** exit
-test passes on the iPhone, alpha is done. Not scheduled for alpha: more devices (Android, desktop Safari),
-other hosting platforms besides Hugging Face, batches (collections of links),
-benchmarks and leaderboards (taste tests), cooking by chat, volunteer verification, consented data
+test passes on the iPhone, alpha is done. A10 (cooking by chat) is drafted
+above but outside that test unless the owner schedules it. Not scheduled
+for alpha: more devices (Android, desktop Safari), other hosting platforms
+besides Hugging Face, batches (collections of links), benchmarks and
+leaderboards (taste tests), volunteer verification, consented data
 contribution, real-robot pairs and the sim-to-real gap graph.
 
 ---
