@@ -23,7 +23,11 @@ function openDb(): Promise<IDBDatabase> {
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: "id" });
     };
-    r.onsuccess = () => resolve(r.result);
+    r.onsuccess = () => {
+      // Let a newer version of the page (another tab) upgrade the database instead of waiting on this one.
+      r.result.onversionchange = () => r.result.close();
+      resolve(r.result);
+    };
     r.onerror = () => reject(r.error);
     r.onblocked = () => reject(new Error("blocked"));
   });

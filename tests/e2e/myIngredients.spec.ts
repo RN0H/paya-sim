@@ -67,7 +67,7 @@ test.describe("on a phone", () => {
     await page.screenshot({ path: `${SHOTS}/a9-mine-empty-phone.png` });
 
     await addByTap(page, "wheel-stl.json");
-    const list = mine(page).getByRole("list", { name: "My ingredients" });
+    const list = mine(page).getByRole("list");
     await expect(list.getByRole("listitem")).toHaveCount(1);
     await expect(list).toContainText("Chunky wheel");
     await expect(list).toContainText("3D model · rubber");
@@ -75,6 +75,8 @@ test.describe("on a phone", () => {
     await expect(page.locator(".ui-toast")).toHaveText('Added "Chunky wheel" to My ingredients.');
     await expect(mine(page).getByText("None yet.")).toBeHidden();
     // Touch targets.
+    const addBox = (await mine(page).getByRole("button", { name: "Add an ingredient" }).boundingBox())!;
+    expect(addBox.height).toBeGreaterThanOrEqual(44);
     const remove = list.getByRole("button", { name: "Remove Chunky wheel" });
     const box = (await remove.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
@@ -91,7 +93,7 @@ test.describe("on a phone", () => {
     // Kept in this browser: still there after a reload.
     await open(page);
     await openBuilder(page);
-    await expect(mine(page).getByRole("list", { name: "My ingredients" })).toContainText("Chunky wheel");
+    await expect(mine(page).getByRole("list")).toContainText("Chunky wheel");
     await expect(mine(page).getByRole("alert")).toBeHidden();
 
     // Removing it.
@@ -118,7 +120,7 @@ test.describe("on a phone", () => {
 
     // A good file afterwards clears the message.
     await addByTap(page, "bracket-mjcf.json");
-    await expect(mine(page).getByRole("list", { name: "My ingredients" })).toContainText("Simple shapes");
+    await expect(mine(page).getByRole("list")).toContainText("Simple shapes");
     await expect(alert).toBeHidden();
     expect(errors).toEqual([]);
   });
@@ -138,7 +140,7 @@ test("desktop: dropping an ingredient file on the page adds it and opens the bui
   await expect(page.locator("#drop-overlay")).toContainText("ingredient file (.json)");
   await page.dispatchEvent("body", "drop", { dataTransfer: dt });
   await expect(builder(page)).toBeVisible();
-  await expect(mine(page).getByRole("list", { name: "My ingredients" })).toContainText("L bracket");
+  await expect(mine(page).getByRole("list")).toContainText("L bracket");
   await expect(page.locator("#drop-overlay")).toBeHidden();
   // It wasn't opened as a robot model: no load error, same scene.
   await expect(page.locator("#load-error")).toBeHidden();
@@ -146,5 +148,47 @@ test("desktop: dropping an ingredient file on the page adds it and opens the bui
   await mine(page).scrollIntoViewIfNeeded();
   await audit(page, "My ingredients on desktop");
   await page.screenshot({ path: `${SHOTS}/a9-mine-added-desktop.png` });
+  expect(errors).toEqual([]);
+});
+
+test("keyboard: Enter opens the picker; focus stays on Add after adding, and returns to it after removing", async ({ page }) => {
+  await open(page);
+  await page.getByRole("banner").getByRole("button", { name: "Build", exact: true }).click();
+  const add = mine(page).getByRole("button", { name: "Add an ingredient" });
+  const input = mine(page).locator('input[type="file"]');
+  // Enter on Add opens the file picker. (Headless Chrome only sometimes shows a picker for
+  // synthetic key presses, so this checks the input was asked to open, then sets the file.)
+  await input.evaluate((i: HTMLInputElement) => {
+    i.click = () => void (i.dataset.opened = "yes");
+  });
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(input).toHaveAttribute("data-opened", "yes");
+  await input.setInputFiles(ingredient("wheel-stl.json"));
+  await expect(mine(page).getByRole("listitem")).toHaveCount(1);
+  await expect(add).toBeFocused();
+  // The same refusal twice is shown (and read out) both times.
+  for (let i = 0; i < 2; i++) {
+    await input.setInputFiles(ingredient("wheel-stl.json"));
+    await expect(mine(page).getByRole("alert")).toHaveText(/You already have "Chunky wheel"/);
+    await expect(add).toBeFocused();
+  }
+  await mine(page).getByRole("button", { name: "Remove Chunky wheel" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(mine(page).getByText("None yet.")).toBeVisible();
+  await expect(add).toBeFocused();
+});
+
+test("a browser that won't keep data still works, and says so", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, "indexedDB", { value: undefined }));
+  const errors = watchErrors(page);
+  await open(page);
+  await page.getByRole("banner").getByRole("button", { name: "Build", exact: true }).click();
+  await expect(mine(page)).toContainText("This browser won't keep them after you close the page.");
+  await mine(page).locator('input[type="file"]').setInputFiles(ingredient("wheel-stl.json"));
+  await expect(mine(page).getByRole("listitem")).toHaveCount(1);
+  await mine(page).scrollIntoViewIfNeeded();
+  await audit(page, "My ingredients without storage");
+  await page.screenshot({ path: `${SHOTS}/a9-mine-no-storage-desktop.png` });
   expect(errors).toEqual([]);
 });

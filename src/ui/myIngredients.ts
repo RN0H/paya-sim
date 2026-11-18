@@ -8,7 +8,7 @@
  */
 import type { Checked, ValidIngredient } from "../robot/ingredient";
 import { button, el, toast } from "./components";
-import { describeIngredient, importIngredient, type IngredientStore, type StoredIngredient } from "./myIngredientsModel";
+import { describeIngredient, importIngredient, shortName, type IngredientStore, type StoredIngredient } from "./myIngredientsModel";
 
 export interface MyIngredientsOptions {
   /** Where ingredients are kept (IndexedDB, or the page-lifetime fallback). */
@@ -45,11 +45,13 @@ export class MyIngredients {
       this.input.value = ""; // allow adding the same file again after fixing it
       if (file) void this.importFile(file);
     });
-    this.addBtn = button("Add an ingredient", { small: true, className: "b-mine-add", onClick: () => this.input.click() });
+    this.addBtn = button("Add an ingredient", { small: true, className: "b-mine-add", onClick: () => {
+        if (!this.busy) this.input.click();
+      },
+    });
     this.addBtn.setAttribute("aria-describedby", `${headingId}-about`);
 
     this.list = el("ul", { className: "b-mine-list" });
-    this.list.setAttribute("aria-labelledby", headingId);
     this.empty = el("p", { className: "b-detail b-mine-empty" }, "None yet.");
     this.note = el("p", { className: "b-detail b-mine-note" }, "This browser won't keep them after you close the page.");
     this.note.hidden = true;
@@ -93,15 +95,20 @@ export class MyIngredients {
 
   /** Check a file and keep it if it passes. Returns true when it was added. */
   async importFile(file: File): Promise<boolean> {
-    if (this.busy) return false;
+    if (this.busy) {
+      this.showError(`Still checking the last file. Add "${shortName(file.name)}" again in a moment.`);
+      return false;
+    }
     this.setBusy(true);
     try {
       await this.ready;
+      // Let "Checking…" show before the physics check holds the page for a moment.
+      await new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       let bytes: Uint8Array;
       try {
         bytes = new Uint8Array(await file.arrayBuffer());
       } catch {
-        this.showError(`Couldn't read "${file.name}". Try adding it again.`);
+        this.showError(`Couldn't read "${shortName(file.name)}". Try adding it again.`);
         return false;
       }
       const result = importIngredient(file.name, bytes, (b) => this.opts.validate(b), this.items, Date.now());
@@ -124,7 +131,11 @@ export class MyIngredients {
   }
 
   private async removeItem(item: StoredIngredient, index: number): Promise<void> {
-    await this.store!.remove(item.id);
+    if (!(await this.store!.remove(item.id))) {
+      this.showError(`Couldn't remove "${item.name}": this browser wouldn't change its saved parts. Try again.`);
+      return;
+    }
+    this.showError(null);
     this.items = this.items.filter((i) => i.id !== item.id);
     this.render();
     toast(`Removed "${item.name}".`);
@@ -157,12 +168,15 @@ export class MyIngredients {
 
   private setBusy(busy: boolean): void {
     this.busy = busy;
-    this.addBtn.disabled = busy;
+    // aria-disabled, not disabled: a disabled button loses keyboard focus.
+    this.addBtn.setAttribute("aria-disabled", String(busy));
     this.addBtn.textContent = busy ? "Checking the ingredient…" : "Add an ingredient";
   }
 
   private showError(message: string | null): void {
-    this.errorBox.textContent = message ?? "";
+    // Clear first, so the same refusal twice in a row is read out again.
+    this.errorBox.textContent = "";
     this.errorBox.hidden = message === null;
+    if (message !== null) requestAnimationFrame(() => (this.errorBox.textContent = message));
   }
 }

@@ -648,6 +648,13 @@ async function main(): Promise<void> {
 
     const openFile = async (file: File) => {
       const seq = ++loadSeq;
+      if (/\.json$/i.test(file.name)) {
+        // An ingredient file goes to My ingredients, in the builder (it checks the size itself).
+        if (!builderOpen) setBuilderOpen(true);
+        myIngredients.root.scrollIntoView({ block: "nearest" });
+        await myIngredients.importFile(file);
+        return;
+      }
       if (file.size > MAX_FILE_BYTES) {
         showError(`"${file.name}" is too big (${(file.size / 1e6).toFixed(1)} MB). Single-file MJCF models are usually under 1 MB.`);
         return;
