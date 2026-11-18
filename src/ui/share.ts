@@ -12,6 +12,8 @@ export type LinkResult = { ok: true; url: string; remixOf: { name: string; url: 
 export interface ShareDialogOptions {
   /** Make the link for the sim as it is now. */
   makeLink(): Promise<LinkResult>;
+  /** The robot and environment as a `.mjz` file for other MuJoCo apps (MuJoCo Live), or why not. */
+  makeModelFile?(): { ok: true; fileName: string; bytes: Uint8Array } | { ok: false; reason: string };
 }
 
 import { button, el } from "./components";
@@ -99,6 +101,7 @@ export class ShareDialog {
       ),
       this.note,
     );
+    if (opts.makeModelFile) this.linkPart.append(this.exportPart(opts.makeModelFile));
     body.append(this.linkPart, this.status);
 
     toggle.addEventListener("click", () => (root.hidden ? void this.open() : this.close()));
@@ -109,6 +112,40 @@ export class ShareDialog {
       e.stopPropagation();
       this.close();
     });
+  }
+
+  /**
+   * "Use it in other MuJoCo apps": a `.mjz` download, collapsed by default
+   * (progressive disclosure: most people only need the link).
+   */
+  private exportPart(make: NonNullable<ShareDialogOptions["makeModelFile"]>): HTMLElement {
+    const download = button("Download model (.mjz)", { className: "share-export-btn" });
+    download.addEventListener("click", () => {
+      const file = make();
+      this.status.textContent = "";
+      if (!file.ok) {
+        requestAnimationFrame(() => (this.status.textContent = file.reason));
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(file.bytes)], { type: "application/zip" }));
+      const a = el("a", { href: url, download: file.fileName, hidden: true });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      requestAnimationFrame(() => (this.status.textContent = `Downloaded ${file.fileName}.`));
+    });
+    return el(
+      "details",
+      { className: "remix-details share-export" },
+      el("summary", {}, "Use it in other MuJoCo apps"),
+      el(
+        "p",
+        { className: "b-detail" },
+        "Download the robot and its environment as a .mjz model file. It opens in MuJoCo Live (live.mujoco.org) and other MuJoCo apps. The program or trained brain (policy) stays here: share the link for those.",
+      ),
+      download,
+    );
   }
 
   get isOpen(): boolean {
