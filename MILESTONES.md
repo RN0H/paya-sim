@@ -226,12 +226,15 @@ today keep opening forever.
       "couldn't verify", and the recipe still opens and runs. Unit tests with
       fixture links carrying an older engine version. (Done: the verdict
       logic, Details and fixtures; A6's verify UI must use `verifyOutcome()`.)
-- [ ] Works with MuJoCo Live: a recipe can be exported as a self-contained
+- [x] Works with MuJoCo Live: a recipe can be exported as a self-contained
       `.mjz` that opens in MuJoCo Live (robot + environment; programs and
       policies stay Paya-only), and the ingredient format accepts MuJoCo
       Live-style model sources (`https://`, `github:` shorthand, `.mjz`
       archives) through the same validator. `.mjb` files (compiled, tied to
       one MuJoCo version) are refused with a plain-language reason.
+      (Done: export + the pure source/archive reader and gate; the paste or
+      upload UI is A9's. Opening a download in live.mujoco.org is an
+      **(owner)** check.)
 - [x] The remix bar shows the lineage in plain words; details (hashes,
       engine) sit behind "Details".
 - **Acceptance:** unit round-trip tests for v2, including every optional
@@ -790,3 +793,31 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - A `.json` file (or text starting with `{`) dropped on the page or picked
     by the header's "Open file" goes to My ingredients and opens the builder;
     `.xml` still opens as a robot model.
+- 2026-11-17 (A3, part 3): done: MuJoCo Live interop. Left in A3: only the
+  replay box (needs the A4 runner for policy recipes). Notes:
+  - `src/share/zip.ts` (pure): `writeZip()` (stored, fixed timestamps: same
+    files, same bytes) and `readZip()` for untrusted archives (entry and size
+    limits before unpacking, inflation fed in 1 KB slices and stopped at the
+    declared size, CRC check; `..`/absolute names, passwords, zip64 and split
+    archives refused). Inflating uses `DecompressionStream("deflate-raw")`.
+  - `src/share/mjz.ts`: `recipeMjz(core)` → `{ fileName, bytes }`: one
+    `model.xml` at the root (MuJoCo's own encoder uses that name). The share
+    dialog has a collapsed "Use it in other MuJoCo apps" with "Download model
+    (.mjz)". MuJoCo 3.17.0 opens a `.mjz` through its archive provider by
+    loading the path `<archive>.mjz/model.xml` from an `MjVFS` (the tests do
+    this; `mj_loadXML("<archive>.mjz")` alone does not work). Every template ×
+    environment export runs bit-identically to the recipe's sim.
+  - `src/robot/modelSource.ts` (pure + engine): `parseModelSource()` takes
+    `https://` and `github:owner/repo/ref/path` (→ raw.githubusercontent.com;
+    a ref can't contain `/`); `readModelFile(name, bytes)` turns `.xml`,
+    `.mjz` and `.stl` into an ingredient shape (the model's one top-level
+    body through the ingredient whitelist, degrees converted to radians, or
+    its one STL mesh with its uniform scale); `validateModelFile(mj, name,
+    bytes, card)` runs `validateIngredient`. `.mjb` (starts with int32 54321)
+    and pickles are refused by name and by content. Not supported yet, each
+    with a plain reason: `<include>`, `<default>` classes, plugins, OBJ
+    meshes, posed or re-centred meshes, several top-level bodies.
+  - A9: links still carry ingredients as `paya-ingredient` packages (card +
+    shape); a model source is an import route into a package, not a new link
+    format. Nothing fetches yet: when A9 fetches a source, ask before
+    fetching from a link and refuse private/LAN addresses.
