@@ -1,3 +1,8 @@
+---
+name: paya-ingredient
+description: Make a part (an "ingredient") for the Paya Sim robot simulator as one JSON file, and check it on the person's own computer with the paya-ingredient checker before handing it over.
+---
+
 # Making a Paya Sim ingredient: a guide for AI agents
 
 You are an AI agent working for one person. They want a new **ingredient**
@@ -33,8 +38,9 @@ there, private, until they decide to share it.
   "how it moves", not "joint type".
 - Don't upload the part anywhere, and don't add anything to the file beyond
   the fields below: the checker refuses unknown fields.
-- If the checker refuses the part, tell the person the reason in your own
-  words and what you changed to fix it.
+- The checker's messages are written for you. When you tell the person
+  what happened, use your own plain words: what was wrong and what you
+  changed to fix it.
 
 ## Get the checker
 
@@ -48,28 +54,38 @@ Wherever the person opens Paya Sim, the checker sits beside it under
 these two files into one folder:
 
 ```sh
-curl -O http://192.168.1.20:4173/pai-sim/tools/paya-ingredient.mjs
-curl -O http://192.168.1.20:4173/pai-sim/tools/mujoco.wasm
+curl -fO http://192.168.1.20:4173/pai-sim/tools/paya-ingredient.mjs
+curl -fO http://192.168.1.20:4173/pai-sim/tools/mujoco.wasm
 node paya-ingredient.mjs help
 ```
 
+If `curl` reports a 404, the site hasn't been built with the checker yet:
+ask the person to run `npm run build` where Paya Sim lives (or serve it
+with `npm run build && npm run preview -- --host`). If `node` says
+`SyntaxError: Unexpected token '<'`, what you downloaded is a web page, not
+the checker: check the address.
+
 **In a copy of the Paya Sim repository:** `npm ci`, then
-`npm run ingredient -- help` (everything after `--` goes to the checker).
+`npm run ingredient -- help` (everything after `--` goes to the checker;
+file names are read from the folder you run it in).
 
 ### Commands
 
 | Command | What it does |
 |---|---|
 | `check <file.json>...` | Checks one or more ingredient files. |
-| `pack <model> --card <card.json> [--out <file>] [--force]` | Turns an `.stl`, `.xml` (MJCF model with one top-level body) or `.mjz` file plus a card into one ingredient file, checks it, and writes it only if it passes. The default name is `<model name>.ingredient.json` next to the model; an existing file is only replaced with `--force`. |
+| `pack <model> --card <card.json> [--out <file>] [--force]` | Turns an `.stl`, `.xml` (a whole MuJoCo model with one top-level body; `.mjcf` works too) or `.mjz` (`.zip`) file plus a card into one ingredient file, checks it, and writes it only if it passes. The default name is `<model name>.ingredient.json` next to the model; an existing file is only replaced with `--force`. |
 | `card [--mjcf]` | Prints a starter card for an STL part (or an MJCF part with `--mjcf`). |
 
-Add `--json` to any `check` or `pack` to get one JSON object:
-`{ "ok": true|false, "results": [{ "file", "ok", "reasons": [...], "name", "massKg", "triangles" }] }`.
+Add `--json` to `check` or `pack` to get one JSON object on standard
+output, whatever happens:
+`{ "ok": true|false, "results": [{ "file", "ok", "reasons": [...], "name", "massKg", "triangles", "notes" }] }`,
+or `{ "ok": false, "error": "..." }` for a usage or file problem.
 
 Exit codes: **0** accepted, **1** refused (the reasons are printed, one per
 line, in plain language), **2** a usage or file problem (a typo in the
-command, a missing file).
+command, a missing file, an output file that already exists), **3**
+something broke inside the checker.
 
 ## The ingredient file
 
@@ -88,8 +104,11 @@ One JSON file (UTF-8, at most 2 MB):
 STL; line-wrapped base64 is fine) or `{ "kind": "mjcf", "xml": "<the
 fragment>" }`. Nothing else may be in the file.
 
-**Units:** metres, kilograms, and angles in **radians** (also in MJCF, where
-MuJoCo would normally read degrees). Up is +z. Positions are in the part's
+**Units:** metres, kilograms, and angles in **radians**, also in the
+package's MJCF fragment (where MuJoCo would normally read degrees). A whole
+MuJoCo model you `pack` is different: it's read the way MuJoCo reads it
+(degrees unless it has `<compiler angle="radian"/>`), and its angles are
+converted to radians in the package. `pack` prints a note saying so. Up is +z. Positions are in the part's
 own frame: its origin is the point that sits on the robot.
 
 ## The card
@@ -99,7 +118,7 @@ own frame: its origin is the point that sits on the robot.
 | `name` | yes | Shown to people. At most 40 ordinary characters. |
 | `material` | yes for MJCF; this or `mass` for STL | One of `foam`, `wood`, `rubber`, `plastic`, `aluminium`, `steel`. Mass and inertia are computed from the shape and the material's density. |
 | `mass` | STL only, optional | Total mass in kg (0.001 to 50). Wins over the material. |
-| `attachments` | yes | 1 to 16 points where the part connects to a robot: `{ "name": "mount", "pos": [x, y, z], "axis": [x, y, z] }`. Names use letters, digits, `-` and `_`. `pos` is within 2 m of the origin. `axis` (optional, default +z) is the direction of the joint or the mounting face, any non-zero length. |
+| `attachments` | yes | 1 to 16 points where the part connects to a robot: `{ "name": "mount", "pos": [x, y, z], "axis": [x, y, z] }`. Names use letters, digits, `-` and `_`. each number in `pos` is between -2 and 2 m. `axis` (optional, default +z) is the direction of the joint or the mounting face, any non-zero length. |
 | `joint` | yes | How the part moves relative to what it's attached to: `none` (fixed), `hinge` (turns, like a wheel), `slide` (moves in a line). |
 | `collision` | yes | The simple shape used for bumping into things: `box`, `sphere`, `cylinder`, `capsule`, or `convex` (the mesh's convex hull; STL only). MJCF parts collide with their own geoms: pick the closest primitive. |
 | `license` | yes | How others may use the part, like `CC-BY-4.0`, `CC0-1.0` or `MIT`. At most 64 plain characters. |
@@ -126,10 +145,11 @@ An example card for a wheel modelled in millimetres:
 |---|---|
 | Ingredient file | 2 MB |
 | STL mesh | 1.4 MB, 20,000 triangles |
-| Size | at most 2 m across, at least 2 mm |
+| STL mesh size | at most 2 m across, at least 2 mm |
 | Mass | 0.001 kg to 50 kg |
 | Attachment points | 16 |
 | MJCF fragment | 100,000 characters, 200 elements, nested at most 12 deep |
+| Name, license | 40 characters, 64 characters |
 
 If a mesh is too detailed, simplify ("decimate") it in a 3D tool rather
 than cutting parts off.
@@ -153,7 +173,9 @@ elements and attributes (anything else is refused):
 | `joint` | `name`, `type` (`hinge`, `slide`, `ball`), `limited`, `pos`, `axis`, `range`, `damping`, `stiffness`, `armature`, `frictionloss`, `springref` |
 | `inertial` | `pos`, `quat`, `mass`, `diaginertia`, `fullinertia` |
 
-- Values are numbers (or the keywords listed). Names use letters, digits,
+- Values are numbers, or keywords: geom and site `type` as listed for
+  `geom`, joint `type` as listed, and `limited` is `true`, `false` or
+  `auto`. Names use letters, digits,
   `-` and `_`. No meshes, assets, includes, plugins, `freejoint`, defaults,
   text or entities. Comments are allowed and ignored.
 - A `joint` may only go inside a child `body` (it joins that body to the
@@ -161,6 +183,8 @@ elements and attributes (anything else is refused):
 - The card needs a `material` (geoms without their own `mass` or `density`
   are made of it) and no `mass`; to set exact masses, put `mass` on geoms.
 - At least one geom.
+- Keep the part under 2 m across, like an STL part: the drop test refuses
+  parts that are far too big.
 
 A complete MJCF ingredient that passes the checker:
 

@@ -1,7 +1,8 @@
 import { defineConfig } from "vitest/config";
-import { createReadStream, readFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 
 /** Oldest browsers we support: iOS/macOS Safari 15, and Chromium/Firefox of the same era. */
@@ -24,6 +25,7 @@ const TYPES: Record<string, string> = {
   wasm: "application/wasm",
   zip: "application/zip",
   json: "application/json",
+  md: "text/markdown; charset=utf-8",
 };
 
 function pyodideDir(): string {
@@ -58,11 +60,46 @@ export function pyodidePlugin(): Plugin {
   };
 }
 
+/**
+ * The ingredient checker for agents (A9) is built into dist/tools/ by
+ * vite.tools.config.ts and served from there by `vite preview`. The dev
+ * server serves the last build's copy, or a plain 404 that says how to make
+ * one, instead of answering with the app's page (which a download would
+ * otherwise save as "the checker").
+ */
+export function toolsDevPlugin(): Plugin {
+  let base = "/";
+  return {
+    name: "paya-tools-dev",
+    configResolved(config) {
+      base = config.base;
+    },
+    configureServer(server) {
+      const prefix = `${base}tools/`;
+      const dir = fileURLToPath(new URL("./dist/tools/", import.meta.url));
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? "").split("?")[0]!;
+        if (!path.startsWith(prefix)) return next();
+        const name = path.slice(prefix.length);
+        const file = join(dir, name);
+        if (/^[\w.-]+$/.test(name) && existsSync(file)) {
+          res.setHeader("Content-Type", TYPES[name.split(".").pop()!] ?? "text/plain; charset=utf-8");
+          createReadStream(file).pipe(res);
+          return;
+        }
+        res.statusCode = 404;
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.end("No such file in tools/. If the ingredient checker hasn't been built yet, run npm run build (or serve the site with npm run build && npm run preview -- --host).\n");
+      });
+    },
+  };
+}
+
 // Served from https://rn0h.github.io/pai-sim/, so assets live under /pai-sim/.
 export default defineConfig({
   base: "/pai-sim/",
   // Python programs: Pyodide is served from our own site, loaded on first use.
-  plugins: [pyodidePlugin()],
+  plugins: [pyodidePlugin(), toolsDevPlugin()],
   // Older iPhones can't update Safari past iOS 15/16, and Safari < 16.4 rejects
   // newer syntax (e.g. class static blocks in Three.js) with a blank page, so
   // lower the bundle to what Safari 15 parses. See tests/unit/compat.test.ts.

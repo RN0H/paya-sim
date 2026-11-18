@@ -1,15 +1,16 @@
 /**
  * The headless ingredient checker (A9, agent route): the same A3 gate the
  * page runs (`validateIngredient()`), from a terminal. A person's own AI
- * agent runs it before handing them an ingredient file; nothing is sent
- * anywhere, it only reads and writes local files.
+ * agent runs it before handing them an ingredient file. It only reads and
+ * writes local files; nothing is sent anywhere.
  *
  *   paya-ingredient check <package.json>...        is this file a valid ingredient?
  *   paya-ingredient pack <model> --card <card.json> turn an STL / MJCF / .mjz + card into a package
  *   paya-ingredient card [--mjcf]                   print a starter card to fill in
  *
- * Add --json for machine-readable output. Exit codes: 0 = accepted,
- * 1 = refused (the reasons are printed), 2 = usage or file error.
+ * Add --json for one JSON object on stdout, whatever happens. Exit codes:
+ * 0 = accepted, 1 = refused (reasons printed), 2 = a usage or file problem,
+ * 3 = something broke inside the checker.
  *
  * Node only (file paths), but every file access goes through `CliIo`, so the
  * unit tests drive it directly. The entry point is ./paya-ingredient.ts;
@@ -18,15 +19,17 @@
 import { basename, dirname, extname, join } from "node:path";
 import type { Mujoco } from "../src/physics/engine";
 import { validateIngredient, type IngredientCard, type IngredientPackage, type ValidIngredient } from "../src/robot/ingredient";
-import { packageFromModel, readModelFile } from "../src/robot/modelSource";
+import { kindFromName, packageFromModel, readModelFile } from "../src/robot/modelSource";
 
 export const EXIT_OK = 0;
 export const EXIT_REFUSED = 1;
 export const EXIT_USAGE = 2;
+export const EXIT_BROKEN = 3;
 
 export interface CliIo {
   readFile(path: string): Uint8Array;
-  writeFile(path: string, text: string): void;
+  /** Write a new file; with `replace` false it must fail if the file exists (no check-then-write race). */
+  writeFile(path: string, text: string, replace: boolean): void;
   exists(path: string): boolean;
   out(text: string): void;
   err(text: string): void;
@@ -48,18 +51,20 @@ Usage:
 Options:
   --json   Print one JSON object instead of sentences.
 
-Exit codes: 0 accepted, 1 refused (reasons printed), 2 usage or file error.
-Guide: docs/agents/ingredient-skill.md`;
+Exit codes: 0 accepted, 1 refused (reasons printed), 2 usage or file problem, 3 checker broke.
+Guide: ingredient-skill.md, next to this checker (the site's tools/ folder).`;
 
 /** One file's result, as printed with --json. */
 export interface CheckResult {
   file: string;
   ok: boolean;
-  /** Plain-language reasons the file was refused (empty when accepted). */
+  /** Plain-language reasons the file was refused, or couldn't be read (empty when accepted). */
   reasons: string[];
   name?: string;
   massKg?: number;
   triangles?: number;
+  /** Things the person should know about an accepted file (e.g. how angles were read). */
+  notes?: string[];
 }
 
 /** A starter card: every field a person must decide, with sensible defaults. */
@@ -84,28 +89,47 @@ export function starterCard(kind: "stl" | "mjcf"): IngredientCard {
       };
 }
 
+export const ANGLES_NOTE =
+  "Angles in a whole MuJoCo model are read the way MuJoCo reads them (degrees, unless the model has <compiler angle=\"radian\"/>) and saved in the ingredient in radians.";
+
 interface Parsed {
   command: string;
   files: string[];
   flags: Map<string, string | true>;
 }
 
-const VALUE_FLAGS = new Set(["--card", "--out"]);
-const BOOL_FLAGS = new Set(["--json", "--force", "--mjcf", "--help"]);
+/** Which options each command takes; anything else is a usage mistake rather than silently ignored. */
+const OPTIONS: Record<string, { values: string[]; switches: string[] }> = {
+  check: { values: [], switches: ["--json"] },
+  pack: { values: ["--card", "--out"], switches: ["--json", "--force"] },
+  card: { values: [], switches: ["--mjcf"] },
+  help: { values: [], switches: [] },
+};
 
 function parseArgs(argv: string[]): Parsed | string {
   const [command = "", ...rest] = argv;
   const files: string[] = [];
   const flags = new Map<string, string | true>();
+  const allowed = OPTIONS[command];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
-    if (VALUE_FLAGS.has(a)) {
-      const v = rest[++i];
-      if (v === undefined || v.startsWith("--")) return `${a} needs a file name after it.`;
-      flags.set(a, v);
-    } else if (BOOL_FLAGS.has(a) || a === "-h") flags.set(a === "-h" ? "--help" : a, true);
-    else if (a.startsWith("--")) return `Unknown option ${a}.`;
-    else files.push(a);
+    if (a === "--help" || a === "-h") {
+      flags.set("--help", true);
+      continue;
+    }
+    if (!a.startsWith("--")) {
+      files.push(a);
+      continue;
+    }
+    const eq = a.indexOf("=");
+    const name = eq > 0 ? a.slice(0, eq) : a;
+    if (!allowed) return `Unknown command "${command}".`;
+    if (allowed.values.includes(name)) {
+      const v = eq > 0 ? a.slice(eq + 1) : rest[++i];
+      if (!v || v.startsWith("--")) return `${name} needs a file name after it.`;
+      flags.set(name, v);
+    } else if (allowed.switches.includes(name) && eq < 0) flags.set(name, true);
+    else return `${command} doesn't take the option ${name}.`;
   }
   return { command, files, flags };
 }
@@ -124,6 +148,7 @@ function describe(r: CheckResult, io: CliIo): void {
     if (r.triangles !== undefined) parts.push(`${r.triangles} triangles`);
     parts.push("stable in the drop test");
     io.out(`OK ${r.file}: "${r.name}" passed every check.\n   ${parts.join(", ")}.`);
+    for (const n of r.notes ?? []) io.out(`   Note: ${n}`);
   } else {
     io.out(`REFUSED ${r.file}:\n${r.reasons.map((why, i) => `   ${i + 1}. ${why}`).join("\n")}`);
   }
@@ -134,27 +159,41 @@ function read(io: CliIo, path: string): Uint8Array | string {
     return io.readFile(path);
   } catch (e) {
     const code = (e as { code?: string }).code;
-    return code === "ENOENT" ? `There's no file called ${path}.` : `Can't read ${path} (${code ?? (e as Error).message}).`;
+    if (code === "ENOENT") return `There's no file called ${path}.`;
+    if (code === "EISDIR") return `${path} is a folder, not a file.`;
+    return `Can't read ${path} (${code ?? (e as Error).message}).`;
   }
 }
 
 /** Run one command. Returns the process exit code. */
 export async function runIngredientCli(argv: string[], io: CliIo): Promise<number> {
-  const parsed = parseArgs(argv);
-  if (typeof parsed === "string") {
-    io.err(`${parsed}\n\n${USAGE}`);
+  const json = argv.includes("--json");
+  /** A usage mistake: say what's wrong and how to use the checker. */
+  const usage = (why: string) => {
+    if (json) io.out(JSON.stringify({ ok: false, error: why }, null, 2));
+    io.err(`${why}\n\n${USAGE}`);
     return EXIT_USAGE;
-  }
+  };
+  /** A file problem (missing, unreadable, unwritable): just the sentence. */
+  const fileProblem = (why: string) => {
+    if (json) io.out(JSON.stringify({ ok: false, error: why }, null, 2));
+    io.err(why);
+    return EXIT_USAGE;
+  };
+  const report = (results: CheckResult[]) => {
+    const ok = results.every((r) => r.ok);
+    if (json) io.out(JSON.stringify({ ok, results }, null, 2));
+    else for (const r of results) describe(r, io);
+    return ok;
+  };
+
+  const parsed = parseArgs(argv);
+  if (typeof parsed === "string") return usage(parsed);
   const { command, files, flags } = parsed;
-  const json = flags.has("--json");
   if (command === "help" || command === "--help" || command === "-h" || flags.has("--help")) {
     io.out(USAGE);
     return EXIT_OK;
   }
-  const usage = (why: string) => {
-    io.err(`${why}\n\n${USAGE}`);
-    return EXIT_USAGE;
-  };
 
   if (command === "card") {
     if (files.length) return usage("card takes no file names.");
@@ -165,18 +204,22 @@ export async function runIngredientCli(argv: string[], io: CliIo): Promise<numbe
   if (command === "check") {
     if (!files.length) return usage("check needs at least one ingredient file.");
     const results: CheckResult[] = [];
+    let unreadable = false;
     let mj: Mujoco | null = null;
     for (const file of files) {
       const bytes = read(io, file);
-      if (typeof bytes === "string") return usage(bytes);
+      if (typeof bytes === "string") {
+        // Keep going: one missing file shouldn't hide the other files' results.
+        unreadable = true;
+        results.push({ file, ok: false, reasons: [bytes] });
+        continue;
+      }
       mj ??= await io.engine();
       const v = validateIngredient(mj, bytes);
       results.push(v.ok ? summary(file, v.value) : { file, ok: false, reasons: v.reasons });
     }
-    const allOk = results.every((r) => r.ok);
-    if (json) io.out(JSON.stringify({ ok: allOk, results }, null, 2));
-    else for (const r of results) describe(r, io);
-    return allOk ? EXIT_OK : EXIT_REFUSED;
+    const ok = report(results);
+    return ok ? EXIT_OK : unreadable ? EXIT_USAGE : EXIT_REFUSED;
   }
 
   if (command === "pack") {
@@ -184,44 +227,48 @@ export async function runIngredientCli(argv: string[], io: CliIo): Promise<numbe
     const model = files[0]!;
     const cardPath = flags.get("--card");
     if (typeof cardPath !== "string") return usage("pack needs a card: --card <card.json> (paya-ingredient card prints a starter).");
+    const kind = kindFromName(model);
+    if (kind.ok && kind.value === "ingredient") return usage(`${model} looks like an ingredient file already: use "check" to check it.`);
     const out = (flags.get("--out") as string | undefined) ?? join(dirname(model), `${basename(model, extname(model))}.ingredient.json`);
-    if (io.exists(out) && !flags.has("--force")) return usage(`${out} already exists. Pick another name with --out, or add --force to replace it.`);
+    const replace = flags.has("--force");
+    if (io.exists(out) && !replace) return fileProblem(`${out} already exists. Pick another name with --out, or add --force to replace it.`);
 
     const modelBytes = read(io, model);
-    if (typeof modelBytes === "string") return usage(modelBytes);
+    if (typeof modelBytes === "string") return fileProblem(modelBytes);
     const cardBytes = read(io, cardPath);
-    if (typeof cardBytes === "string") return usage(cardBytes);
+    if (typeof cardBytes === "string") return fileProblem(cardBytes);
     let card: unknown;
     try {
       card = JSON.parse(new TextDecoder().decode(cardBytes));
     } catch {
-      return usage(`${cardPath} isn't readable JSON.`);
+      return fileProblem(`${cardPath} isn't readable JSON.`);
     }
-    if (typeof card !== "object" || card === null || Array.isArray(card)) return usage(`${cardPath} should hold one JSON object (the card).`);
+    if (typeof card !== "object" || card === null || Array.isArray(card)) return fileProblem(`${cardPath} should hold one JSON object (the card).`);
 
-    const refuse = (reasons: string[]) => {
-      const r: CheckResult = { file: out, ok: false, reasons };
-      if (json) io.out(JSON.stringify({ ok: false, results: [r] }, null, 2));
-      else describe(r, io);
-      return EXIT_REFUSED;
-    };
+    // A refusal names the model: the output file is never written.
     const shape = await readModelFile(model, modelBytes);
-    if (!shape.ok) return refuse(shape.reasons);
+    if (!shape.ok) {
+      report([{ file: model, ok: false, reasons: shape.reasons }]);
+      return EXIT_REFUSED;
+    }
     const pkg: IngredientPackage = packageFromModel(shape.value, card as IngredientCard);
     const text = `${JSON.stringify(pkg, null, 2)}\n`;
     const v = validateIngredient(await io.engine(), text);
-    if (!v.ok) return refuse(v.reasons);
+    if (!v.ok) {
+      report([{ file: model, ok: false, reasons: v.reasons }]);
+      return EXIT_REFUSED;
+    }
     try {
-      io.writeFile(out, text);
+      io.writeFile(out, text, replace);
     } catch (e) {
-      return usage(`Can't write ${out} (${(e as { code?: string }).code ?? (e as Error).message}).`);
+      const code = (e as { code?: string }).code;
+      return fileProblem(code === "EEXIST" ? `${out} already exists. Pick another name with --out, or add --force to replace it.` : `Can't write ${out} (${code ?? (e as Error).message}).`);
     }
     const r = summary(out, v.value);
-    if (json) io.out(JSON.stringify({ ok: true, results: [r] }, null, 2));
-    else {
-      describe(r, io);
-      io.out(`Wrote ${out}. In Paya Sim, add it with "Open file" or by dropping it on the page; it then shows under "My ingredients" in Build.`);
-    }
+    // A whole model's angles follow MuJoCo's rules, not the ingredient's: say so, since it changes the numbers.
+    if (pkg.shape.kind === "mjcf") r.notes = [ANGLES_NOTE];
+    report([r]);
+    if (!json) io.out(`Wrote ${out}. In Paya Sim, add it with "Open file" or by dropping it on the page; it then shows under "My ingredients" in Build.`);
     return EXIT_OK;
   }
 
