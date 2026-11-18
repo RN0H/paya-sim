@@ -46,6 +46,8 @@ export class BuilderPanel {
   private readonly status: HTMLElement;
   private readonly radios = new Map<PartField, HTMLInputElement[]>();
   private readonly sensorBoxes: HTMLInputElement[] = [];
+  /** The "Ingredients (parts)" section: "My ingredients" (A9) is added at its end. */
+  readonly ingredientsSection: HTMLElement;
 
   constructor(
     form: HTMLFormElement,
@@ -149,6 +151,7 @@ export class BuilderPanel {
       sensors,
     );
     ingredients.setAttribute("aria-labelledby", ingredientsId);
+    this.ingredientsSection = ingredients;
 
     form.append(this.notice, templates, nameRow, this.nameError, ingredients, this.errorBox, this.status);
     this.sync(true);

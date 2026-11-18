@@ -385,7 +385,7 @@ delightful to open, share and remix.
 Goal: anyone can add their own part, either by having their own agent build
 it or by uploading a file, and it stays private until they share it.
 
-- [ ] Import an ingredient package (drag and drop or file picker). It passes
+- [x] Import an ingredient package (drag and drop or file picker). It passes
       the A3 validator or is refused with a plain-language reason. Imported
       ingredients are stored only in the browser (IndexedDB, wrapped in
       try/catch) and appear in the parts panel under "My ingredients".
@@ -776,6 +776,23 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     `tests/e2e/kitchen.spec.ts` checks every header control is on screen at
     390–1280 px, and one row where there's room. A new header control must
     fit those sizes.
+- 2026-11-18 (A9, part 1): done: importing an ingredient package (file
+  picker or drop on the page) through the A3 gate, kept in IndexedDB, listed
+  under "My ingredients" in the builder. Left in A9: the STL/MJCF upload with
+  the card editor, attaching an ingredient to a robot, the agent skill (+ a
+  headless validator CLI), and sharing. Notes:
+  - `src/ui/myIngredientsModel.ts` (pure: `importIngredient()`, messages,
+    `IngredientStore` + `memoryStore()`), `src/ui/ingredientDb.ts` (IndexedDB
+    database "paya", store "ingredients", keyed by the package file's
+    SHA-256; falls back to a page-lifetime store and says so),
+    `src/ui/myIngredients.ts` (the panel, appended to the builder's
+    `ingredientsSection`). Max 50 per browser; duplicates are refused.
+  - A stored ingredient keeps its package text, so whoever attaches it to a
+    robot next should run it through `validateIngredient()` again before use
+    (stored data can be edited by hand).
+  - A `.json` file (or text starting with `{`) dropped on the page or picked
+    by the header's "Open file" goes to My ingredients and opens the builder;
+    `.xml` still opens as a robot model.
 - 2026-11-17 (A3, part 3): done: MuJoCo Live interop. Left in A3: only the
   replay box (needs the A4 runner for policy recipes). Notes:
   - `src/share/zip.ts` (pure): `writeZip()` (stored, fixed timestamps: same

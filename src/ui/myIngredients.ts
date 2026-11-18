@@ -1,0 +1,182 @@
+/**
+ * The "My ingredients" part of the builder (A9): add an ingredient file
+ * (file picker, or drop it on the page), see your own parts, remove them.
+ * Every file passes the A3 gate (`validateIngredient`) before it's kept, or is
+ * refused with the plain-language reason. Kept only in this browser.
+ *
+ * DOM only: the rules live in ./myIngredientsModel.ts (unit-tested).
+ */
+import type { Checked, ValidIngredient } from "../robot/ingredient";
+import { button, el, toast } from "./components";
+import { describeIngredient, importIngredient, shortName, type IngredientStore, type StoredIngredient } from "./myIngredientsModel";
+
+export interface MyIngredientsOptions {
+  /** Where ingredients are kept (IndexedDB, or the page-lifetime fallback). */
+  store: Promise<IngredientStore>;
+  /** The A3 gate, bound to the physics engine. */
+  validate(bytes: Uint8Array): Checked<ValidIngredient>;
+}
+
+let uid = 0;
+
+export class MyIngredients {
+  readonly root: HTMLElement;
+  private items: StoredIngredient[] = [];
+  private store: IngredientStore | null = null;
+  private readonly list: HTMLUListElement;
+  private readonly empty: HTMLElement;
+  private readonly note: HTMLElement;
+  private readonly errorBox: HTMLElement;
+  private readonly addBtn: HTMLButtonElement;
+  private readonly input: HTMLInputElement;
+  private busy = false;
+  /** Resolves once the stored list has been read (tests and the app can wait on it). */
+  readonly ready: Promise<void>;
+
+  constructor(private readonly opts: MyIngredientsOptions) {
+    const headingId = `b-mine-${++uid}`;
+    const inputId = `${headingId}-file`;
+    this.input = el("input", { id: inputId, type: "file", accept: ".json,application/json", className: "visually-hidden" });
+    // The visible button opens the picker; the input itself is out of the tab order.
+    this.input.tabIndex = -1;
+    this.input.setAttribute("aria-hidden", "true");
+    this.input.addEventListener("change", () => {
+      const file = this.input.files?.[0];
+      this.input.value = ""; // allow adding the same file again after fixing it
+      if (file) void this.importFile(file);
+    });
+    this.addBtn = button("Add an ingredient", { small: true, className: "b-mine-add", onClick: () => {
+        if (!this.busy) this.input.click();
+      },
+    });
+    this.addBtn.setAttribute("aria-describedby", `${headingId}-about`);
+
+    this.list = el("ul", { className: "b-mine-list" });
+    this.empty = el("p", { className: "b-detail b-mine-empty" }, "None yet.");
+    this.note = el("p", { className: "b-detail b-mine-note" }, "This browser won't keep them after you close the page.");
+    this.note.hidden = true;
+    this.errorBox = el("div", { className: "b-errors b-mine-error" });
+    this.errorBox.setAttribute("role", "alert");
+    this.errorBox.hidden = true;
+
+    this.root = el(
+      "section",
+      { className: "b-mine" },
+      el("h4", { id: headingId }, "My ingredients"),
+      el(
+        "p",
+        { className: "b-detail", id: `${headingId}-about` },
+        "Your own parts, added from an ingredient file (.json). They stay in this browser until you share them.",
+        // Dropping needs a mouse: phones don't show this part.
+        el("span", { className: "b-mine-drop" }, " You can also drop the file on the page."),
+      ),
+      this.note,
+      this.list,
+      this.empty,
+      this.errorBox,
+      el("div", { className: "b-mine-actions" }, this.addBtn, this.input),
+    );
+    this.root.setAttribute("aria-labelledby", headingId);
+    this.render();
+    this.ready = this.load();
+  }
+
+  /** The ingredients shown, newest first. */
+  get ingredients(): readonly StoredIngredient[] {
+    return this.items;
+  }
+
+  private async load(): Promise<void> {
+    this.store = await this.opts.store;
+    this.note.hidden = this.store.lasting;
+    this.items = await this.store.list();
+    this.render();
+  }
+
+  /** Check a file and keep it if it passes. Returns true when it was added. */
+  async importFile(file: File): Promise<boolean> {
+    if (this.busy) {
+      this.showError(`Still checking the last file. Add "${shortName(file.name)}" again in a moment.`);
+      return false;
+    }
+    this.setBusy(true);
+    try {
+      await this.ready;
+      // Let "Checking…" show before the physics check holds the page for a moment.
+      await new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      let bytes: Uint8Array;
+      try {
+        bytes = new Uint8Array(await file.arrayBuffer());
+      } catch {
+        this.showError(`Couldn't read "${shortName(file.name)}". Try adding it again.`);
+        return false;
+      }
+      const result = importIngredient(file.name, bytes, (b) => this.opts.validate(b), this.items, Date.now());
+      if (!result.ok) {
+        this.showError(result.message);
+        return false;
+      }
+      const saved = await this.store!.put(result.item);
+      this.items = [result.item, ...this.items];
+      this.showError(null);
+      this.render();
+      const said = saved
+        ? `Added "${result.item.name}" to My ingredients.`
+        : `Added "${result.item.name}" for now, but this browser couldn't save it for next time.`;
+      toast(said); // also read out by screen readers
+      return true;
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
+  private async removeItem(item: StoredIngredient, index: number): Promise<void> {
+    if (!(await this.store!.remove(item.id))) {
+      this.showError(`Couldn't remove "${item.name}": this browser wouldn't change its saved parts. Try again.`);
+      return;
+    }
+    this.showError(null);
+    this.items = this.items.filter((i) => i.id !== item.id);
+    this.render();
+    toast(`Removed "${item.name}".`);
+    // Keep focus in the list (the next item's Remove button), or on Add when the list is empty.
+    const buttons = this.list.querySelectorAll<HTMLButtonElement>(".b-mine-remove");
+    (buttons[Math.min(index, buttons.length - 1)] ?? this.addBtn).focus();
+  }
+
+  private render(): void {
+    this.list.replaceChildren(
+      ...this.items.map((item, index) => {
+        const remove = button("Remove", {
+          small: true,
+          variant: "quiet",
+          className: "b-mine-remove",
+          ariaLabel: `Remove ${item.name}`,
+          onClick: () => void this.removeItem(item, index),
+        });
+        return el(
+          "li",
+          { className: "b-mine-item" },
+          el("div", { className: "b-mine-text" }, el("span", { className: "b-choice-name" }, item.name), el("span", { className: "b-detail" }, describeIngredient(item))),
+          remove,
+        );
+      }),
+    );
+    this.list.hidden = this.items.length === 0;
+    this.empty.hidden = this.items.length > 0;
+  }
+
+  private setBusy(busy: boolean): void {
+    this.busy = busy;
+    // aria-disabled, not disabled: a disabled button loses keyboard focus.
+    this.addBtn.setAttribute("aria-disabled", String(busy));
+    this.addBtn.textContent = busy ? "Checking the ingredient…" : "Add an ingredient";
+  }
+
+  private showError(message: string | null): void {
+    // Clear first, so the same refusal twice in a row is read out again.
+    this.errorBox.textContent = "";
+    this.errorBox.hidden = message === null;
+    if (message !== null) requestAnimationFrame(() => (this.errorBox.textContent = message));
+  }
+}
