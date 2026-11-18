@@ -2,28 +2,28 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-11-17 (second run). `main` at `18ce9c1`; no open builder PRs.
+**Last run:** 2026-11-18. `main` at `4e4c0be`; one open builder PR (#21, A9 part 1, head `894ac3d`).
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes (kitchen words, header fit merged in #18) | #18 merged before QA reviewed it. `main` green; #15 fix confirmed | none |
-| A2 First-run experience | 4/4 boxes (merged in #13) | #13: **pass with notes** (earlier run) | none |
-| A3 Share v2 | 6/8 boxes. Open: replay before run, MuJoCo Live | #17 merged before QA reviewed it. Golden hashes reproduce in Node and Chromium | none |
+| A1 Identity + design system | 6/6 boxes | `main` green; #15 fixed (earlier run) | none |
+| A2 First-run experience | 4/4 boxes (#13) | #13: **pass with notes** (earlier run) | none |
+| A3 Share v2 | 7/8 boxes. Open: replay before run (waits on A4) | #20 (MuJoCo Live) merged before QA reviewed it. Checked on `main`: green, `.mjz` download works at 390×844 | none |
 | A4 Policy runner | not started | none | none |
 | A5 Line-follow policy | not started | none | none |
 | A6 Policy share + verify | not started | none | none |
 | A7 Humanoid showcase | not started | none | none |
 | A8 Offerings | not started | none | none |
-| A9 Bring your own ingredient | 0/4 boxes (validator exists from A3) | none | none |
+| A9 Bring your own ingredient | 0/4 on `main`; #21 ticks box 1 (import + My ingredients) | #21: **pass with notes** (4 low findings, needs a rebase for a `MILESTONES.md` conflict) | none |
 
-## Checks on `main` (18ce9c1)
+## Checks on `main` (4e4c0be)
 
-- **`npm run check`:** typecheck OK, unit tests 416/416, build OK. e2e 142/142 in system Chrome (21.7 min, local workers), including axe on every screen (phone + desktop, light + dark) and the performance budget.
+- **`npm run check`:** typecheck OK, unit 453/453, build OK. e2e 144/144 in system Chrome (20.9 min, 1 worker), including axe on every screen (phone + desktop, light + dark), the 44 px check and the performance budget. No flakes.
 - **Determinism:** golden trajectories for all 3 templates are bit-exact (max diff 0), and all 10 golden hashes match, in Node (unit suite) and in Chromium (scratch harness against `src/`).
-- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`; no WebGPU in `src/`. Test changes since `be1fc74` are additions plus a selectors-only rename commit (`dcdd55c`, "Share" → "Share recipe"); no assertion weakened, no golden data changed.
-- **Exploratory, 390×844 and 844×390 touch:** no horizontal overflow, every header control on screen, no visible control under 44 px. Landscape header now fits on one row with Pause and Reset visible (#15 fixed).
+- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`; no WebGPU in `src/`. Test changes since `18ce9c1` are additions only (`mjz` unit + e2e, an a11y step).
+- **Exploratory (390×844 touch):** the share dialog's "Use it in other MuJoCo apps" and "Download model (.mjz)" are 44 px tall, plain-language, and download `hello-rover.mjz`. No overflow, no console errors.
 - **WebKit still not available:** the sandbox proxy blocks the Playwright browser download (cdn.playwright.dev, playwright.download.prss.microsoft.com). Every WebKit check remains an **owner** check.
 
 ## Alpha exit test progress
@@ -43,6 +43,7 @@ Stand-in is Chromium at 390×844 touch, because WebKit is unavailable. Unchanged
 
 ## Log
 
+- 2026-11-18: PR #21 (A9 import): pass with notes. 147/147 e2e, 431 unit; merged onto `main` also green. 12 hostile files all refused. `main` 4e4c0be green (453 unit, 144 e2e); determinism reproduces in Node and Chromium. No new issues.
 - 2026-11-17 (run 2): no open builder PRs. `main` 18ce9c1 green locally (416 unit, 142 e2e), determinism reproduces in Node and Chromium. #15 confirmed fixed (already closed). No new issues.
 - 2026-11-17: first QA run.
   - PR #13 (A2): pass with notes. 112/112 e2e, and merged with `main` still green. Notes: goal timer runs during the tour; Scout's switches start on.
