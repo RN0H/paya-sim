@@ -1,0 +1,28 @@
+/**
+ * Size and shape limits for policy files, checked before anything is parsed
+ * (file size, header size) and while parsing (parameters, layers, widths),
+ * so an oversized or hostile file can't make a phone run out of memory.
+ * Pure.
+ */
+export const POLICY_LIMITS = {
+  /** Largest weights file, in bytes (a 1M-parameter float32 MLP is ~4 MB). */
+  maxFileBytes: 8 * 1024 * 1024,
+  /** Largest safetensors JSON header, in bytes. */
+  maxHeaderBytes: 256 * 1024,
+  /** Most weights and biases in total. */
+  maxParameters: 1_000_000,
+  /** Most dense layers. */
+  maxLayers: 12,
+  /** Widest layer (inputs or outputs). */
+  maxWidth: 2048,
+  /** Most tensors / graph nodes a file may list (parsed or not). */
+  maxEntries: 512,
+} as const;
+
+const mb = (n: number) => `${Math.round((n / (1024 * 1024)) * 10) / 10} MB`;
+
+export const TOO_BIG = `This brain file is too big: the most we run is ${mb(POLICY_LIMITS.maxFileBytes)}.`;
+export const TOO_MANY_PARAMETERS = `This brain is too big to run on a phone: the most we run is ${POLICY_LIMITS.maxParameters.toLocaleString("en-US")} numbers (weights).`;
+export const TOO_MANY_LAYERS = `This brain has too many layers: the most we run is ${POLICY_LIMITS.maxLayers}.`;
+export const TOO_WIDE = `This brain has a layer that's too wide: the most we run is ${POLICY_LIMITS.maxWidth} numbers per layer.`;
+export const TOO_MANY_ENTRIES = `This brain file lists too many parts: the most we read is ${POLICY_LIMITS.maxEntries}.`;

@@ -250,26 +250,26 @@ today keep opening forever.
 Goal: a small policy produces bit-identical actions on every device, so a
 shared score can be checked exactly.
 
-- [ ] `src/policy/` (new module, pure, no DOM, no Three.js): load a small MLP
+- [x] `src/policy/` (new module, pure, no DOM, no Three.js): load a small MLP
       (dense layers + common activations such as ReLU, tanh, ELU) from
       **safetensors** and from the **ONNX** MLP subset (Gemm / MatMul / Add +
       those activations). Anything outside the subset is rejected with a
       readable reason, never guessed.
-- [ ] No WebGPU anywhere in the runner or the exit-test path (ground rule
+- [x] No WebGPU anywhere in the runner or the exit-test path (ground rule
       7). If ONNX Runtime Web is used for policies outside the subset, it is
       configured for its WASM backend on iOS.
-- [ ] Inference uses only IEEE-754 basic arithmetic in a fixed order. No
+- [x] Inference uses only IEEE-754 basic arithmetic in a fixed order. No
       `Math.exp` / `Math.tanh` / other transcendental `Math.*` (their results
       can differ between browsers): use our own fixed implementations.
-- [ ] Never load pickle formats (`.pt`, `.pkl`, `.pth`): reject them with a
+- [x] Never load pickle formats (`.pt`, `.pkl`, `.pth`): reject them with a
       plain-language message (loading a pickle can run code).
-- [ ] Size and shape limits (max file size, max parameters, max layers),
+- [x] Size and shape limits (max file size, max parameters, max layers),
       checked before parsing; parsing happens in a worker.
-- [ ] Observation builder per robot: turns sim state into the policy's input
+- [x] Observation builder per robot: turns sim state into the policy's input
       vector according to the policy's `io` contract; action mapper turns
       outputs into actuator commands. Stochastic policies run their mean
       action.
-- [ ] Policies drive the robot through the same control tick as programs
+- [x] Policies drive the robot through the same control tick as programs
       (M4), so the sim loop and goals don't change.
 - **Acceptance:** unit tests: a checked-in fixture MLP (safetensors and
   ONNX versions of the same weights) gives identical outputs from both
@@ -821,3 +821,48 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     shape); a model source is an import route into a package, not a new link
     format. Nothing fetches yet: when A9 fetches a source, ask before
     fetching from a link and refuse private/LAN addresses.
+- 2026-11-18 (A4): done, apart from the WebKit run of the cross-engine e2e
+  (Playwright's WebKit can't be downloaded here: an **(owner)** check; the
+  test runs by itself wherever WebKit is installed). Notes for A5–A7:
+  - `src/policy/` (pure unless noted): `fmath.ts` (exp, expm1, tanh,
+    sigmoid, ELU from + - * / only; a unit test bans transcendental `Math.*`
+    and `**` anywhere in the module), `mlp.ts` (`Mlp`, `forward()`: bias
+    first, then inputs left to right, in float64), `safetensors.ts` /
+    `onnx.ts` (readers and writers), `load.ts` (`loadPolicyWeights()`: size,
+    pickle, format, parse; never throws), `limits.ts`, `io.ts`
+    (`bindPolicy()`), `driver.ts` (`PolicyDriver`, `TraceHasher`),
+    `rollout.ts` (`rollout()`, `seedPose()`). Browser only: `parse.ts`
+    (`parsePolicyInWorker()`) + `worker.ts`, and `testHooks.ts`
+    (`__paiSim.policyParse` / `policyRollout`, lazy-loaded).
+  - safetensors files must say how their layers connect: metadata key
+    `paya.mlp` = JSON `{"layers":[{"weight","bias","activation","alpha"?}]}`,
+    weights `[out, in]`. Tensors it doesn't name are ignored (that's how a
+    stochastic policy runs its mean). ONNX: a chain of Gemm or MatMul+Add,
+    each optionally followed by Relu/Tanh/Elu/Sigmoid (Identity allowed);
+    only the path to the first output is used. Anything else is refused.
+  - Observation sources: `sensor:<name>`, `qpos:a-b`, `qvel:a-b`
+    (inclusive), `prev_action`, `time`. Then `(x - mean) / std`. Actions:
+    `ctrl = out * scale + offset`, written every step (held between policy
+    ticks). A NaN/infinite output stops the policy and zeroes the motors.
+    Ticks every `round(1 / controlHz / timestep)` physics steps.
+  - Trace hash (A5 claims, A6 verify): SHA-256 over a header
+    (`paya/trace v1 nq= nv= nu=`) and every physics step's `time, qpos,
+    qvel, ctrl` as little-endian float64. Seeds: 0 = the environment's start
+    pose; others nudge it by ≤ 1 cm and ≤ 0.05 rad (integer PRNG).
+    `rollout()` runs `beforeStep → step → record → goal` like the page loop.
+  - The page's live sim loop doesn't run policies yet: A6 wires
+    `PolicyDriver.beforeStep()` in where the program controller's goes (same
+    contract; it never holds physics).
+  - Determinism: Node, Chromium (e2e) and JavaScriptCore (`bun
+    scripts/policy-crosscheck.ts`; Bun runs Safari's JS and WASM engine) all
+    give the golden trace hashes. MuJoCo's WASM imports no JS `Math`
+    functions, so physics is bit-identical across engines. Caveat for A5/A6:
+    goals use `Math.atan2` / `Math.hypot` (line track lap counting), so a
+    score that depends on *when* a goal ends could in principle differ by a
+    step on another browser; prefer fixed-length rollouts (`stopWhenDone:
+    false`) for claims, and score from the trace.
+  - Fixtures: `node scripts/policy-fixtures.mjs` (our fixture MLP and golden
+    data, PROTECTED) and `scripts/policy-reference-onnx.py` (files made by
+    the official `onnx` package + ONNX Runtime outputs; needs Python, one-off).
+  - A3's replay box is still open: it needs a policy recipe running in the
+    page, which is A6's.
