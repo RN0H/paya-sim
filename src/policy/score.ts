@@ -36,11 +36,16 @@ export function offLineTrack(x: number, y: number): boolean {
 }
 
 /**
- * One lap of the line track, anticlockwise like the goal: from the start,
+ * One lap of the line track, anticlockwise (the way the robot starts
+ * facing; the page's goal also accepts a clockwise lap, a claim doesn't):
+ * from the start,
  * round the right bend (x > the straights' end), along the top (y > 0),
  * round the left bend (x < -the straights' end), back onto the bottom
  * (y < 0), and across the start line (x ≥ the start's x). Leaving the track
- * at any point ends it as "off".
+ * at any point ends it as "off". The finish is the start line, so a
+ * claimed lap time can be a few hundredths of a second shorter than the
+ * page's goal time (which counts the angle swept round the oval's centre
+ * and starts its clock once the robot moves): label it as the claim's own.
  */
 export function lineLapWatcher(): LapWatcher {
   let stage = 0;
@@ -62,8 +67,10 @@ export function lineLapWatcher(): LapWatcher {
   };
 }
 
-/** How an environment's claim score reads, for the UI (A6). */
+/** How an environment's claim score is measured and reads (A6's UI). */
 export interface ScoreKind {
+  /** A fresh watcher for one run: when it stops being "running", the run ends. */
+  watcher(): LapWatcher;
   /** Plain words: "Average lap time". */
   label: string;
   unit: "s";
@@ -72,5 +79,5 @@ export interface ScoreKind {
 
 /** Environments that can carry a claimed score, and what it means there. */
 export const CLAIM_SCORES: Readonly<Record<string, ScoreKind>> = {
-  line: { label: "Average lap time", unit: "s", better: "lower" },
+  line: { watcher: lineLapWatcher, label: "Average lap time", unit: "s", better: "lower" },
 };

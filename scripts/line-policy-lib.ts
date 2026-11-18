@@ -315,7 +315,7 @@ tags:
 
 # Sensor bot line follower (Paya Sim)
 
-A tiny policy (a "robot brain") for [Paya Sim](https://github.com/RN0H/paya-sim)'s
+A tiny policy (a "robot brain") for Paya Sim's
 Sensor bot on the line track: it reads the two line probes under the robot's
 nose and drives both wheels so the robot follows the line round the oval.
 

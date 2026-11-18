@@ -6,8 +6,8 @@
  *
  * The rules (part of the claim format, so changing them means bumping
  * `CLAIM_FORMAT`):
- * - each seed runs `rollout()` from `seedPose(start, seed)` until the lap
- *   watcher (score.ts, arithmetic only) says the lap is done or the robot
+ * - each seed runs `rollout()` from `seedPose(start, seed)` until the
+ *   environment's watcher (`CLAIM_SCORES`, score.ts, arithmetic only) says the lap is done or the robot
  *   left the track, or the environment's time limit;
  * - the claim's trace hash is SHA-256 of `paya/claim v1\n` followed by one
  *   line per seed, in the claim's order: `<seed> <trace hash>\n`;
@@ -26,7 +26,7 @@ import type { ClaimedResult, PolicyIO } from "../share/link";
 import { currentEngine } from "../share/version";
 import type { Mlp } from "./mlp";
 import { rollout } from "./rollout";
-import { CLAIM_SCORES, lineLapWatcher, type LapState } from "./score";
+import { CLAIM_SCORES, type LapState } from "./score";
 
 export const CLAIM_FORMAT = "paya/claim v1";
 
@@ -71,11 +71,12 @@ export function claimTraceHash(runs: readonly { seed: number; traceHash: string 
 
 /** Run a policy over the seeds and measure its claim. Never throws for bad inputs (returns the reasons). */
 export function measureClaim(mj: Mujoco, opts: ClaimOptions): ClaimOutcome {
-  if (!CLAIM_SCORES[opts.env.id]) return { ok: false, errors: [`Scores can't be claimed in "${opts.env.name}" yet.`] };
+  const kind = Object.prototype.hasOwnProperty.call(CLAIM_SCORES, opts.env.id) ? CLAIM_SCORES[opts.env.id] : undefined;
+  if (!kind) return { ok: false, errors: [`Scores can't be claimed in "${opts.env.name}" yet.`] };
   if (opts.seeds.length === 0) return { ok: false, errors: ["A claim needs at least one seed."] };
   const runs: SeedRun[] = [];
   for (const seed of opts.seeds) {
-    const watcher = lineLapWatcher();
+    const watcher = kind.watcher();
     let body: ReturnType<typeof simView> | null = null;
     const r = rollout(mj, {
       spec: opts.spec,

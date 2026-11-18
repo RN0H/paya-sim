@@ -10,7 +10,7 @@ tags:
 
 # Sensor bot line follower (Paya Sim)
 
-A tiny policy (a "robot brain") for [Paya Sim](https://github.com/RN0H/paya-sim)'s
+A tiny policy (a "robot brain") for Paya Sim's
 Sensor bot on the line track: it reads the two line probes under the robot's
 nose and drives both wheels so the robot follows the line round the oval.
 
@@ -38,4 +38,4 @@ sigma 0.08, learning rate 0.04, seed 5 (331 s on one CPU core).
 Of the last 8 networks, the one that did best on 12 held-out start seeds is kept.
 Re-running the script with the same seed gives the same file.
 
-Check the file reproduces its claim: `node scripts/train-line-policy.mjs --check`.
+Check the file reproduces its claim (in a Paya Sim checkout): `node scripts/train-line-policy.mjs --check`.

@@ -2,8 +2,9 @@
 /**
  * A5: train the Sensor bot to follow the line track, and measure its claim.
  *
- *   node scripts/train-line-policy.mjs                 # train (seed 5), write tests/fixtures/policies/line-follower/
+ *   node scripts/train-line-policy.mjs                 # train (seed 5) into out/line-follower/
  *   node scripts/train-line-policy.mjs --seed 7 --generations 80 --out /tmp/lf
+ *   node scripts/train-line-policy.mjs --write-fixture # train into tests/fixtures/policies/line-follower/ (protected)
  *   node scripts/train-line-policy.mjs --check         # re-run the checked-in weights; exit 1 unless the claim reproduces exactly
  *   node scripts/train-line-policy.mjs --policy-ref <hf-user>/<repo> <commit>
  *                                                      # print the recipe's policy reference for the uploaded file
@@ -61,7 +62,11 @@ const config = {
   seed: Number(opt("--seed", lib.DEFAULT_CONFIG.seed)),
   generations: Number(opt("--generations", lib.DEFAULT_CONFIG.generations)),
 };
-const out = resolve(opt("--out", FIXTURE_DIR));
+if (flag("--write-fixture") && args.includes("--out")) {
+  console.error("use either --write-fixture or --out, not both");
+  process.exit(2);
+}
+const out = flag("--write-fixture") ? FIXTURE_DIR : resolve(opt("--out", join(root, "out/line-follower")));
 console.log(`training: seed ${config.seed}, ${config.generations} generations, ${lib.parameters()} weights`);
 const trained = await lib.train(config, (line) => console.log(line));
 const weights = lib.writeWeights(trained.mlp, config);
