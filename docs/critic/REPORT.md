@@ -2,50 +2,71 @@
 
 The principal critic's living report: product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). Rewritten each run.
 
-**This run:** 2026-11-18, 06 PT · `main` at `a07d2e1` · focus **A: experience as a newcomer** (first critic run; everything here is a baseline)
+**This run:** 2026-11-18, 14 PT · `main` at `9ce70aa` · focus **B: attack the system** (first security run)
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 6 | – (baseline) | Parts → MJCF compiler, a whole sim in a link and a deterministic policy runner (A4) are rare together in a browser. But "verified on this device", the real differentiator, isn't wired up yet (A6). |
-| Quality | 7 | – | Every journey I tried (tour, share, open the link fresh, challenge + program) finished with zero console errors at 4× CPU throttle. QA reports 453 unit and 144 e2e tests green. |
-| Usefulness | 5 | – | After the 1-minute tour there's little to do: 4 environments, a success that leads nowhere (no "share your time"), and a challenge you "win" by picking a pre-written example. |
-| Accessibility | 7 | – | axe is clean, targets are 44 px, the keyboard tour works, dark mode and landscape look good, and the goal is announced live ("Off the track!"). Minus: px type ignores the user's font-size setting (#26), the robot leaves the view (#25), and the 3D view has no text description. |
-| Security | 6 | – | Not attacked this run (focus A). Baseline only: no third-party requests seen on load, programs run in a worker, pickle formats are refused (A4). Focus B will test this properly. |
+| Novelty | 6 | → | No change since this morning (A9 agent route merged; "verified on this device" still waits on A5–A6). |
+| Quality | 7 | → | The defensive code is careful: `decodeShare` caps payload, inflate and JSON size and never throws; the zip reader limits entries, total size and streamed inflate output, and rejects traversal; ingredient MJCF is an element allow-list; `src/` has no `innerHTML` at all. |
+| Usefulness | 5 | → | Not re-tested (focus B). |
+| Accessibility | 7 | → | Not re-tested (focus B). |
+| Security | 5 | ↓ from 6 (baseline was untested) | Programs from links escape the worker: one tap on **Run its program** can reach any server and load remote code via `import()` (#32, high), and can write 419 MB of persistent storage and keep a cross-link device ID (#33). Everything else I threw at it held. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
-| 2026-11-18 | a07d2e1 | 1.7 s | 7.3 s | 2 | 0.22 / 10.93 / 0.01 MB (uncompressed, #27) | 0.99 | 24–31 (lite mode) |
+| 2026-11-18 (B) | 9ce70aa | 1.5 s | 3.1 s | 2 | 0.22 / 10.93 / 0.01 MB (uncompressed, #27) | 1.00 | 25–36 (lite mode) |
+| 2026-11-18 (A) | a07d2e1 | 1.7 s | 7.3 s | 2 | 0.22 / 10.93 / 0.01 MB | 0.99 | 24–31 (lite mode) |
 
-Other counts: tour to a copied share link takes **7 taps**. "Take on a challenge" to finishing a lap takes **~6 taps** (Code → example → Run → Close) plus 28 s of sim time. Pyodide (12 MB) is correctly not loaded until Python is used.
+"First robot moving" now means sim time advancing after the second tap. This morning's 7.3 s measured visible body motion, so the two numbers aren't directly comparable. Third-party requests on load: **none**. `npm audit`: 0 vulnerabilities (all deps and prod only). Runtime licenses: MuJoCo Apache-2.0, Blockly Apache-2.0, Pyodide MPL-2.0, three MIT, acorn MIT. All fine to redistribute.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Make every success a share moment (the taste test).** Right now "Lap complete! Time: 28.2 s" is a small green pill, and then nothing (`src/ui/goalBanner.ts:108`). This is the payasam moment: offer "Share your lap (28.2 s): can a friend beat it?". That makes a recipe link carrying the claimed time, and the receiver gets "Beat 28.2 s" in their goal banner. It reuses A3's claimed-result slot and turns the product's loop (make → share → remix) into a reason to share. It's cheap, and it's the best growth mechanic available before A6.
-2. **Keep the robot on stage** (#25). Use a follow camera plus a "Find my robot" button. The first 10 seconds decide everything, and right now the robot is a 15 px blob in the tour and off-screen after 6 s of driving.
-3. **Make Blocks the default for newcomers, and make the challenge teach.** The code panel opens on JavaScript (`// Top-level code runs once; loop() …`), with the line cut off at the panel edge and Run below the fold on a phone. A newcomer "finishes" the line track by picking the finished example, so nothing is learned. Better: open in Blocks, and have the challenge path start from a half-done Blocks program ("the robot drives straight; add one block so it turns when it sees the line"). The success then belongs to them.
+1. **Make the program sandbox an allow-list with a real boundary (#32, #33).** The mission is "open a stranger's link safely". Today the boundary is a deny-list of API names, and it misses syntax (`import()`) and newer APIs (`navigator.storage`). Better: start program workers from a `blob:` URL, so they inherit a `<meta>` CSP from `index.html` (`connect-src 'self'`, `script-src 'self' blob: 'unsafe-eval' 'wasm-unsafe-eval'`). That works on static hosting, where we can't set headers. Then build the worker's globals from an allow-list, with a unit test that fails when an unknown global appears. Add one e2e test that routes `**/*` and fails on any off-origin request from a link program. This has to land before A6: policies and ingredient URLs will make links far more attractive to abuse.
+2. **Make every success a share moment** (carried over). "Lap complete! 28.2 s" should offer "Can a friend beat it?" as a recipe carrying the claimed time. It's the cheapest growth loop, and it uses A3's result slot.
+3. **Keep the robot on stage** (#25, carried over). Follow camera and "Find my robot". The first 10 seconds still decide everything.
 
-## Deep dive: a newcomer on a cheap phone
+## Deep dive: attacking a static site whose links carry code
 
-What works, and should be protected:
-- The **welcome is excellent**: one question, four plain choices, a visible skip, and it fits at 390×844 with no jargon (screenshot `01-first`). Two taps to a moving robot is best-in-class.
-- **The tour's "see the difference" step teaches real physics in plain words** ("Smaller wheels roll less far with every turn").
-- **A shared link opens fast and honestly**: "Nothing is uploaded: the whole recipe is in the link", 437 characters for a tour robot, remix lineage in plain words with hashes behind Details.
-- The dark mode and landscape layouts are polished (`20-blocks-dark`, `22-landscape-build`).
+**Threat model (short).** Assets: the recipient's device (CPU, battery, storage), their privacy (IP, visit linkage), their trust in what a link *claims* (scores, "verified"), and their own saved work (My ingredients in IndexedDB). Attackers: anyone who can get a link opened, or a file (`.xml`, `.json`, `.mjz`) imported. There's no server to attack, so every boundary is in the browser:
+1. The link decoder.
+2. The program worker.
+3. The MJCF and ingredient gates.
+4. The words the UI uses about claims.
 
-Friction, each with what better looks like:
-- **Two goals at once in the tour.** During "Watch it go", the Playground banner says "Drive into the green circle. 0:57 left" while the tour says "watch". The robot drives past the circle and the timer ticks for nothing. QA noted the timer in #13. *Better:* hide the goal banner during the tour, or make the tour's drive aim for the circle so the first success is a real goal reached.
-- **Scout, the first choice, can only get worse in "Change one thing".** Both switches start on (big wheels, fast motors), so any change gives "Not as far as before". Most people tap the first option. *Better:* offer Scout's switches as "Small wheels / Slow motors" so flipping one is an upgrade, or let the step pick the switch that improves the run.
-- **The recipient banner takes about 170 px of a 844 px screen** and says "you're editing your own copy" before they've touched anything. Its primary action is "Run its program", even for a tour robot whose program is the default. *Better:* one line ("Shared by a friend: Scout · Remix") with Run only when the recipe has a non-default program. Use the native share sheet (`navigator.share`, not used anywhere in `src/`) on phones, next to Copy link. On an iPhone that's the expected path.
-- **Kitchen language works where it's paired with plain words** ("Ingredients (parts)", "Share recipe", and "A recipe is a link to this robot…" explains itself). Risk: "Share recipe" is an icon-only button on a phone (`⇪` at 390 px), so the kitchen word is never seen there. "Taste test" doesn't appear in the UI yet; save it for idea #1, where it will make sense.
-- **Header at 390 px:** the robot select truncates to "My robot: Sc" and there are 9 controls before the canvas. *Better:* move scene, environment and Open file into one "Change scene" sheet. Newcomers need Build, Code, Share and the pad.
-- **Screen readers:** the goal changes are announced live, and the time HUD is correctly `aria-live="off"`. But the canvas has no role or label, so a blind user never learns where the robot is. *Better:* a "Describe the scene" button (or a text summary in the canvas label) that says "Rover is 1.2 m from the green circle, facing it". That's novel and cheap, because the physics state is already there.
+| Boundary | Attack | Result |
+|---|---|---|
+| Decoder | Oversized, malformed and deeply nested input, `__proto__` keys, bad versions | **Holds.** `own()` lookups, size caps before parse, no `innerHTML` anywhere, and fuzzing is already in the tests. Error text uses `JSON.stringify` and renders as text. |
+| Program worker | `fetch`/XHR/WebSocket/`importScripts`/`postMessage` | Blocked (all `undefined`). |
+| Program worker | Dynamic `import("http://…")`, JS and Python (`from js import eval`) | **Escapes (#32).** The request leaves, remote code runs, and the robot drives on as normal. Nothing in the banner (screenshot: the "Speedy" link after Run) hints that code ran or the network was used. |
+| Program worker | `navigator.storage.getDirectory()` (OPFS) | **Escapes (#33).** 419 MB persisted after one tap and survived a browser restart. A visitor ID is readable by any later link's program. |
+| Program worker | Memory bombs (`Float64Array` loop) | Holds: `RangeError` reported with the line, and the sim keeps going. |
+| Program worker | `while(true)`, `close()` | Holds: watchdog at 5 s / 1 s (the `close()` message is misleading, #34). |
+| Program worker | Timer spinning 900 ms between ticks | **Degrades (#34):** RTF 0.04 forever, no error or explanation. |
+| Program worker | Log spam (1e5 × 10 KB lines per tick) | Holds: capped, and RTF stays 1.00. |
+| Blocks | Code that doesn't match the blocks | Holds: when blocks are present, code is regenerated from them; `robot_read` uses `JSON.stringify`. |
+| MJCF (Open file) | `<include file="/etc/passwd">` | Refused, with a plain message. |
+| MJCF (Open file) | 108k bodies | Refused, with MuJoCo's message. |
+| MJCF (Open file) | 48k bodies (0.3 KB file) | **Main thread blocked ~55 s (#35).** |
+| MJCF (Open file) | NaN position | **Frozen at 0.0 s, silently (#35).** |
+| MJCF (Open file) | Gear 1e12 on a 1e-9 kg link | Runs, no blow-up seen. |
+| Ingredients / `.mjz` | Zip bombs, traversal, zip64, duplicate entries | Holds by design (`src/share/zip.ts:144-287`: streamed inflate capped at the stated size, CRC checked). QA also ran 32 hostile files through it. |
+| Ingredients / `.mjz` | `replicate`, `plugin`, `mesh` in ingredient MJCF | Refused: only body/geom/joint/site/inertial are allowed. |
+| Claims | "Verified" spoofing | Not possible yet (A6 unbuilt). Details honestly says "Claimed score … (not checked on this device yet)". |
 
-Not reproduced, for the record: a suspected freeze after running a program turned out to be a bug in my own script. With the program running and the panel closed, sim time advances at 1.0× and the lap completes.
+**Forward-looking risks, before A6 lands** (each with what better looks like):
+- **Link-asserted facts shown as facts.** `src/share/details.ts:51` shows "Can be checked exactly: **yes (runs the same on every device)**" whenever the link's `deterministic` field is `true`. The link author wrote that, not the device. *Better:* derive it from the runner ("this brain file is in the exactly-checkable format": A4 can decide that after parsing). Until then, phrase it as the author's claim ("The sharer says it can be checked exactly").
+- **Consent before running someone else's code.** "Run its program" is the primary, one-tap action, and the recipient never sees the code. Even with #32 and #33 fixed, a recipient should get a one-line summary ("This program is 12 lines of JavaScript. View it") before it runs. A6's "Check it on this device" will run weights from arbitrary HTTPS URLs and needs the same pattern. That's cheap, honest, and it teaches.
+- **One origin holds all trust.** Every recipe's code runs in the same origin as the user's own My ingredients. The longer-term robust design is to run untrusted programs in a sandboxed `<iframe sandbox="allow-scripts">` (opaque origin, no storage at all) that hosts the worker. That makes #33's whole class impossible, not just the APIs we think of. Worth a spike before A6.
+- **Production exposes `window.__paiSim`** (sim handle, rollout hooks). That's harmless without XSS, but it's free attack surface. Gate it behind `?test` or `import.meta.env.MODE`.
+- **Hosting.** `vite preview` sends no security headers: no CSP, no `X-Content-Type-Options`, no `Referrer-Policy`. Ground rule 3 makes this the real hosting path for alpha, so the `<meta>` CSP from change 1 matters more than it would on Pages.
+
+**Stress:** 90 rapid scene, environment and Reset switches. The JS heap stayed flat (6.6 MB at start, then 8.7, 8.8 and 8.9 MB after each 30 switches), RTF stayed at 1.00 and fps at 44–46, with no errors. That's no sign of leaked handles on the JS side. WASM linear memory isn't reachable from the test hooks. *Better:* expose `wasmBytes()` in `__paiSim`, so a leak test can assert that MuJoCo's memory stays flat too.
 
 ## Log (newest first, last 21 runs)
 
-- 2026-11-18 (A, `a07d2e1`): first run, baseline scores. Newcomer journeys all work; robot leaves the view (#25), px type (#26), uncompressed WASM (#27). Top idea: make success a share moment.
+- 2026-11-18 14 PT (B, `9ce70aa`): first security run. Decoder, zip and ingredient gates hold. Program worker escapes via `import()` (#32 high) and OPFS (#33). Watchdog slow-crawl (#34); silent Open-file freezes (#35). Security 6→5.
+- 2026-11-18 06 PT (A, `a07d2e1`): first run, baseline scores. Newcomer journeys all work; robot leaves the view (#25), px type (#26), uncompressed WASM (#27). Top idea: make success a share moment.
