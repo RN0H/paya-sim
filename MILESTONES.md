@@ -419,7 +419,7 @@ it or by uploading a file, and it stays private until they share it.
   ingredient intact and a tampered file is refused; axe check passes on every
   new screen and state; screenshots attached.
 
-## A10 — Cooking by chat: your own agent makes robots, ingredients and worlds
+## A10 — Cooking by chat: your own agent or a capture makes robots, ingredients and worlds
 
 **Status: drafted, not scheduled.** Not in any lane (see "Alpha lanes").
 The owner decides when it lands and which lane builds it. Needs A3's
@@ -430,17 +430,31 @@ ingredient skill there as planned. A10's plug-in route (Part 1) builds on
 that skill and does not write a second one. If A10 is scheduled before A9's
 agent box is ticked, finish A9's box first.
 
-Goal: someone describes a robot, a part or a world in plain words, their
-own AI agent builds it, and it reaches the simulator only after passing
-the same checks as an uploaded file. The result shares like anything else.
+Goal: someone describes a robot, a part or a world in plain words, or
+captures a real place with their phone, and their own AI agent or a scan
+turns it into something the simulator can use. It reaches the simulator only
+after passing the same checks as an uploaded file. The result shares like
+anything else.
 
-A10 comes in two parts:
+One kitchen panel, two ways in: **Cook with your own AI** offers **Agent**
+(describe it in words) and **Capture** (bring in a real place: answer a few
+measurements, with optional photos, or import a phone scan). Both produce the
+same validated outputs.
+
+The first audience for Capture is robot deployment teams: someone scans a
+deployment site, shares it with their engineers, the engineers train a robot
+on it in their own tools, and they share the policy back so anyone can verify
+it on a phone against that same site.
+
+A10 comes in three parts:
 - **Part 1, the plug-in route,** is the owner's preferred path: the user's
   own agent connects over MCP. It changes nothing in the share format and
   adds no UI to the first screen.
 - **Part 2, custom environments and in-app chat,** changes the share format
   and handles a secret (the user's key). It lands only after the alpha exit
   test passes, unless the owner decides otherwise.
+- **Part 3, Capture,** turns a real place into an environment. It needs Part
+  2's environment format and lands after Part 2.
 
 Rules for this milestone (on top of the alpha ground rules):
 
@@ -462,6 +476,24 @@ Rules for this milestone (on top of the alpha ground rules):
   words beside it ("Cook with your own AI", "Add to my kitchen").
 - **Tests never touch a model.** A scripted fake model replays fixture
   replies, including bad ones. Real models are an **(owner)** check.
+- **Measurements first, scans second.** The default way to capture a place
+  is a short interview: the user's own agent asks for a few dimensions and
+  writes the environment. It works on any phone, needs no LiDAR or capture
+  app, and gives an exact, editable spec small enough for a link. Importing
+  a 3D scan is an upgrade for places the interview can't describe well
+  (cluttered rooms, uneven floors).
+- **We don't build reconstruction, and we don't depend on one app.** Capture
+  apps already turn phones into 3D scans (for example Scaniverse, Polycam,
+  RTAB-Map, or Apple's RoomPlan on LiDAR iPhones). Paya imports standard
+  formats only (GLB/glTF, OBJ, STL, USDZ, PLY) and never embeds an app's
+  code or relies on its account or cloud.
+- **Photos and scans stay with the user.** They're processed on the device or
+  by the user's own agent, never sent to Paya and never put in a link. The
+  link carries the validated environment spec; a scan's visual mesh travels
+  only as a private ingredient until the user shares it.
+- **Honest about accuracy.** A captured world is labelled "An approximate
+  model of your place" in the UI, and verified results say they were
+  verified on that model, not on the real site.
 
 ### Part 1 — Plug in your own agent
 
@@ -528,7 +560,9 @@ Rules for this milestone (on top of the alpha ground rules):
       until the user taps "Add to my kitchen". Recipe text and names go to
       the model as data. Model replies are shown as plain text, never HTML.
       One provider first, behind a small provider interface so others (or a
-      browser key-wallet extension) can be added later.
+      browser key-wallet extension) can be added later. The panel has two
+      options, **Agent** and **Capture**; Capture stays hidden until Part 3
+      lands.
 - **Acceptance (Part 2):** unit tests for environment fixtures (valid, one
   that blows up, one that traps the start pose, oversized), environment
   spec round trip, golden hashes and size limits; all existing v1/v2 share
@@ -544,9 +578,72 @@ Rules for this milestone (on top of the alpha ground rules):
   still passes. The axe check passes on every new state (phone + desktop,
   light + dark). Screenshots attached. **(owner)**: a real model run with
   five prompts of your choosing, judged by eye.
+
+### Part 3 — Capture a real place (after Part 2)
+
+Measurements first:
+
+- [ ] Measure-and-describe interview: the cooking skill and the "make an
+      environment" tool get a guided interview. The user's own agent asks
+      for the essentials one at a time, in plain words: the floor's length
+      and width; doorways and openings (where and how wide); fixed obstacles
+      such as racks, shelves, tables and pillars (size and position); the
+      floor type (sets friction); and any ramps or steps. The user answers
+      with a tape measure or the phone's measuring app, and can attach
+      photos as hints for the agent. The agent writes an `EnvironmentSpec`;
+      anything it guessed rather than was told is marked as a guess and
+      shown to the user to confirm.
+- [ ] In the app: **Capture** in the cook panel, with the interview as the
+      default path. Preview the built world, correct it by dragging an
+      obstacle or answering again, see the "approximate model" label, then
+      tap "Add to my kitchen". Sharing it uses the normal recipe link.
+- [ ] Hand off to engineers: from a captured world's "Details", export it as
+      a MuJoCo file (`.mjz`, A3's MuJoCo Live interop) together with its
+      spec, so engineers can train in their own tools. A policy they share
+      back verifies against the same environment hash on any phone (A6).
+
+Scans as an upgrade:
+
+- [ ] Spike first: import one real room scan from each of Scaniverse (GLB),
+      Polycam (glTF or OBJ), RTAB-Map (OBJ or PLY) and a RoomPlan app
+      (USDZ), through A9's import as it is today. Record file size, load
+      time, memory and real-time factor at 390×844 with 4× CPU throttle,
+      what broke, and which conversion below is needed. Write it up in
+      `docs/research/capture-spike.md`, and check each app's terms for
+      using its exports in a shared product. The results decide the scope
+      of the next box; update it in the same PR if the spike says so.
+- [ ] Scan to environment (`src/envs/capture.ts`, pure): turn an imported
+      scan into an `EnvironmentSpec`. The floor becomes a height field;
+      walls and large objects are fitted to boxes (RoomPlan exports already
+      give dimensioned boxes); small clutter is dropped from physics. An
+      optional decimated copy of the scan is kept as visual-only geometry,
+      within a size limit, and drawn faintly over the preview. LiDAR scans
+      keep their real units; for scans without scale, the user confirms one
+      known measurement (for example a doorway's width). The result goes
+      through the environment validator and its physics sanity test like
+      any other environment, and the user can correct it the same way as an
+      interview result.
+
+- **Acceptance (Part 3):** unit tests for interview fixtures (a complete set
+  of answers, a missing dimension the agent must ask for, contradictory
+  answers, an obstacle outside the floor), each producing a valid spec or a
+  plain-language question or refusal; guessed values are flagged in the
+  spec; the spike write-up is merged; unit tests for the scan converter with
+  fixture scans (a clean room, a noisy one, one without scale, one
+  oversized); golden hashes for converted specs; e2e at 390×844 touch with
+  the scripted fake model: answer the interview, correct one obstacle by
+  dragging, add it, run the template rover in it, share, and open the link
+  in a fresh page with the same environment hash; e2e: import a fixture scan
+  the same way; e2e: no photo or scan bytes appear in any link or network
+  request; the exported `.mjz` loads in MuJoCo in Node; the performance test
+  passes with the largest allowed captured world; axe passes on every new
+  state; screenshots attached. **(owner)**: describe a real room on the
+  iPhone through the interview, share it, and verify a policy on it; then
+  try the same room from a free scanning app.
 - **Not in A10:** text-to-mesh (free-form STL from words; quality isn't
   there yet), any model run when a recipe is opened, a Paya-hosted model or
-  key, voice input.
+  key, voice input, running photogrammetry or Gaussian-splat reconstruction
+  ourselves, and rendering splats.
 - **Owner decisions before scheduling:**
   1. Should Part 1 land before the alpha exit test, or after it?
   2. Is an in-app box for the user's own key acceptable under "no secrets"
@@ -554,6 +651,8 @@ Rules for this milestone (on top of the alpha ground rules):
      and in-app chat waits for key-wallet extensions.
   3. Which lane? Part 1 is mostly `src/agent/` and `scripts/` (core);
      Part 2's chat panel is `src/ui/` (experience). A split like A9's works.
+     Part 3's converter is `src/envs/` (core) and its panel is `src/ui/`
+     (experience).
 
 ---
 
