@@ -190,7 +190,11 @@ export const spotWords = (spot: MountSpot): string => SPOT_WORDS[spot];
 
 function checkMounts(input: unknown, errors: string[]): IngredientMount[] {
   if (input === undefined) return [];
-  if (!Array.isArray(input) || input.length > MOUNT_SPOTS.length) {
+  if (!Array.isArray(input)) {
+    errors.push("The robot's list of its own ingredients isn't described properly.");
+    return [];
+  }
+  if (input.length > MOUNT_SPOTS.length) {
     errors.push(`A robot can carry at most ${MOUNT_SPOTS.length} of your own ingredients: one on top, one at the front and one at the back.`);
     return [];
   }

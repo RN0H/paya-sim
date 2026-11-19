@@ -1668,6 +1668,12 @@ a {
   margin-top: 6px;
 }
 
+.b-mount-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .b-mount-label {
   font-size: var(--text-sm);
   color: var(--color-muted);

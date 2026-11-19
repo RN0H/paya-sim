@@ -91,7 +91,7 @@ export class BuilderPanel {
       const btn = button(el("span", { className: "b-template-name" }, t.spec.name), { className: "b-template" });
       btn.append(el("span", { className: "b-detail" }, t.blurb));
       btn.dataset.template = t.id;
-      btn.addEventListener("click", () => this.apply(templateSpec(t.id), `Started from ${t.spec.name}.`, true));
+      btn.addEventListener("click", () => this.apply(templateSpec(t.id), `Started from ${t.spec.name}.${this.partsNote()}`, true));
       templates.append(btn);
     }
 
@@ -207,7 +207,12 @@ export class BuilderPanel {
   /** Start over from a template (as if its button was pressed). */
   useTemplate(id: string): void {
     const spec = templateSpec(id);
-    this.apply(spec, `Started from ${spec.name}.`, true);
+    this.apply(spec, `Started from ${spec.name}.${this.partsNote()}`, true);
+  }
+
+  /** Said when a new robot replaces one carrying the user's own parts. */
+  private partsNote(): string {
+    return this.current.ingredients?.length ? " Your own parts came off; put them back from My ingredients." : "";
   }
 
   /** Build `spec` as if the user had picked it here (the guided tour changes the robot this way). */
@@ -228,10 +233,20 @@ export class BuilderPanel {
     return this.apply(r.spec, r.said);
   }
 
-  /** Take every copy of ingredient `id` off the robot (it was removed from My ingredients). */
+  /**
+   * Take every copy of ingredient `id` off the robot (it was removed from My
+   * ingredients). When another scene is running, it stays running: the
+   * robot is rebuilt without the part the next time it's shown.
+   */
   detachIngredient(id: string, name: string): void {
     if (!(this.current.ingredients ?? []).some((m) => m.id === id)) return;
-    this.apply(withoutIngredient(this.current, id), `"${name}" was taken off your robot.`);
+    const next = withoutIngredient(this.current, id);
+    if (!this.showing) {
+      this.current = next;
+      this.sync(false);
+      return;
+    }
+    this.apply(next, `"${name}" was taken off your robot.`);
   }
 
   /**
@@ -317,14 +332,16 @@ export class BuilderPanel {
           const spot = where.value as MountSpot;
           this.apply(withMountSpot(this.current, index, spot), `"${name}" moved ${spotWords(spot)}.`);
         });
-        const controls: HTMLElement[] = [el("label", { htmlFor: where.id, className: "b-mount-label" }, "Where"), where];
+        // Each label stays beside its menu when the row wraps on a phone.
+        const field = (label: string, control: HTMLSelectElement) => el("span", { className: "b-mount-field" }, el("label", { htmlFor: control.id, className: "b-mount-label" }, label), control);
+        const controls: HTMLElement[] = [field("Where", where)];
         if (info && info.points.length > 1) {
           const point = select(`${nameId}-point`, info.points.map((p, i) => ({ value: String(i), label: p })));
           point.value = String(m.point);
           point.dataset.focusKey = `${index}-point`;
-          point.setAttribute("aria-label", `Which point of ${info.name} touches the robot`);
+          point.setAttribute("aria-label", `Touches at: which point of ${info.name} touches the robot`);
           point.addEventListener("change", () => this.apply(withMountPoint(this.current, index, Number(point.value)), `"${name}" is now attached at ${point.selectedOptions[0]?.text ?? "that point"}.`));
-          controls.push(el("label", { htmlFor: point.id, className: "b-mount-label" }, "Touches at"), point);
+          controls.push(field("Touches at", point));
         }
         const off = button("Take off", {
           small: true,
@@ -335,7 +352,8 @@ export class BuilderPanel {
             this.apply(withoutMount(this.current, index), `"${name}" was taken off your robot.`);
             // Keep focus in the list, or on the section heading's list when it's now empty.
             const offs = this.mountList.querySelectorAll<HTMLButtonElement>(".b-mount-off");
-            const nextFocus = offs[Math.min(index, offs.length - 1)] ?? this.ingredientsSection.querySelector<HTMLElement>(".b-mine-attach");
+            const putBack = [...this.ingredientsSection.querySelectorAll<HTMLElement>(".b-mine-attach")];
+            const nextFocus = offs[Math.min(index, offs.length - 1)] ?? putBack.find((b) => b.getAttribute("aria-label") === `Put on robot: ${info?.name}`) ?? putBack[0];
             nextFocus?.focus();
           },
         });

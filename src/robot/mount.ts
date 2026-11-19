@@ -11,10 +11,15 @@
  *
  * Pure string building (no MuJoCo at run time, no DOM). `lookup` must only
  * return ingredients that passed the gate (`validateIngredient`).
+ *
+ * Angles: ingredients write them in radians, but the robot's model keeps
+ * MuJoCo's default (degrees), which the environments rely on. So an MJCF
+ * part's angles (`euler`, `axisangle`, and a hinge or ball joint's `range`
+ * and `springref`) are converted to degrees here.
  */
 import { findPart } from "./parts";
 import { spotWords, type IngredientMount, type MountSpot, type RobotSpec } from "./spec";
-import { ingredientMjcf, type Checked, type PreparedIngredient } from "./ingredient";
+import { ingredientMjcf, type Checked, type MjcfElement, type PreparedIngredient } from "./ingredient";
 import type { MountedParts } from "./compile";
 
 type Vec3 = [number, number, number];
@@ -23,18 +28,42 @@ type Quat = [number, number, number, number];
 /** How far a hinge or slide joint resists motion (keeps loose parts calm). */
 const JOINT_DAMPING = 0.002;
 const JOINT_ARMATURE = 0.0005;
-/** How far a "slide" part can move along its axis, each way (m). */
+/** How far a "slide" part can move out from the chassis (m). Its axis points into the chassis, so it moves between -this and 0. */
 const SLIDE_RANGE = 0.01;
 /** How close to the ground (m, at rest) a fitted part may come. */
 const GROUND_CLEARANCE = 0.003;
 /** The colour ingredients are drawn in (as in the card editor). */
 const PART_RGBA = "0.85 0.6 0.3 1";
+/** The simpler shape a mesh part collides as, drawn see-through over the mesh (as in the card editor's preview). */
+const FITTED_RGBA = "0.25 0.55 0.9 0.3";
 
 const fmt = (n: number): string => {
   const v = Number(n.toFixed(6));
   return Object.is(v, -0) ? "0" : String(v);
 };
 const vec = (...xs: number[]) => xs.map(fmt).join(" ");
+
+const degrees = (text: string, which: (i: number) => boolean): string =>
+  text
+    .trim()
+    .split(/\s+/)
+    .map((t, i) => (which(i) ? String((Number(t) * 180) / Math.PI) : t))
+    .join(" ");
+
+/** An MJCF fragment written in radians, rewritten for a model that reads degrees. */
+export function fragmentInDegrees(els: readonly MjcfElement[]): MjcfElement[] {
+  return els.map((e) => {
+    const type = e.attrs.find(([k]) => k === "type")?.[1] ?? "hinge";
+    const angular = e.tag === "joint" && type !== "slide";
+    const attrs = e.attrs.map(([k, v]): [string, string] => {
+      if (k === "euler") return [k, degrees(v, () => true)];
+      if (k === "axisangle") return [k, degrees(v, (i) => i === 3)];
+      if (angular && (k === "range" || k === "springref")) return [k, degrees(v, () => true)];
+      return [k, v];
+    });
+    return { tag: e.tag, attrs, children: fragmentInDegrees(e.children) };
+  });
+}
 
 /** The point on the chassis for each spot, and its outward direction, in the robot's frame. */
 export function spotFrame(spec: RobotSpec, spot: MountSpot): { pos: Vec3; normal: Vec3 } {
@@ -115,12 +144,12 @@ export function mountParts(spec: RobotSpec, lookup: (id: string) => PreparedIngr
       return;
     }
     const prefix = `ing${i}_`;
-    const made = ingredientMjcf(prep, prefix);
+    const made = ingredientMjcf(prep.fragment ? { ...prep, fragment: fragmentInDegrees(prep.fragment) } : prep, prefix);
     let body = made.body;
     if (prep.mesh && card.collision !== "convex") {
-      // Draw the real mesh; the simpler shape it collides as stays hidden (group 3), like MuJoCo's own viewer does.
+      // Draw the real mesh, and the simpler shape it bumps into things as see-through over it, as the card editor does.
       body = `<geom name="${prefix}look" type="mesh" mesh="${prefix}mesh" contype="0" conaffinity="0" mass="0" rgba="${PART_RGBA}"/>
-${body.replace(`rgba="${PART_RGBA}"`, `group="3" rgba="${PART_RGBA}"`)}`;
+${body.replace(`rgba="${PART_RGBA}"`, `rgba="${FITTED_RGBA}"`)}`;
     }
     if (prep.mesh && wheel) {
       // Lowest point of the part at rest; the ground is one wheel radius below the robot's centre.
@@ -138,7 +167,7 @@ ${body.replace(`rgba="${PART_RGBA}"`, `group="3" rgba="${PART_RGBA}"`)}`;
       card.joint === "hinge"
         ? `\n        <joint name="${prefix}joint" type="hinge" pos="${vec(...point.pos)}" axis="${vec(...axis)}" damping="${fmt(JOINT_DAMPING)}" armature="${fmt(JOINT_ARMATURE)}"/>`
         : card.joint === "slide"
-          ? `\n        <joint name="${prefix}joint" type="slide" pos="${vec(...point.pos)}" axis="${vec(...axis)}" range="${vec(-SLIDE_RANGE, SLIDE_RANGE)}" damping="${fmt(JOINT_DAMPING * 10)}" armature="${fmt(JOINT_ARMATURE)}"/>`
+          ? `\n        <joint name="${prefix}joint" type="slide" pos="${vec(...point.pos)}" axis="${vec(...axis)}" range="${vec(-SLIDE_RANGE, 0)}" damping="${fmt(JOINT_DAMPING * 10)}" armature="${fmt(JOINT_ARMATURE)}"/>`
           : "";
     asset += made.asset ? `\n    ${made.asset}` : "";
     bodies += `

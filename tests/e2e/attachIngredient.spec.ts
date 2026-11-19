@@ -2,8 +2,11 @@
  * A9: putting your own ingredient on a robot.
  *
  * The acceptance run, on a 390×844 touch phone with taps only: upload an
- * STL, fill the card, put it on the rover, drive it, reload and find it
- * under "My ingredients". While the part is on the robot, "Share recipe"
+ * STL, fill the card (including a point tapped on the 3D preview), put it
+ * on the rover, use the tapped point, drive it with the on-screen pad,
+ * reload and find it under "My ingredients". (Native menus are set with
+ * `selectOption` and the pad is held with touch pointer events, as in the
+ * other phone tests: Playwright can't tap inside an OS menu or hold a tap.) While the part is on the robot, "Share recipe"
  * says to share the ingredient first instead of making a link that would
  * break. On desktop, with the keyboard only: an MJCF part moved to another
  * spot and attachment point, taken off again, and removing a part from My
@@ -43,7 +46,7 @@ async function audit(page: Page, name: string): Promise<void> {
   expect(bad, `${name}: serious or critical accessibility violations`).toEqual([]);
 }
 
-async function bigEnough(page: Page, scope: ReturnType<Page["locator"]>): Promise<void> {
+async function bigEnough(scope: ReturnType<Page["locator"]>): Promise<void> {
   for (const c of [...(await scope.getByRole("button").all()), ...(await scope.getByRole("combobox").all())]) {
     if (!(await c.isVisible())) continue;
     const box = (await c.boundingBox())!;
@@ -76,6 +79,12 @@ test.describe("on a phone", () => {
     await expect(ed).toBeVisible();
     await ed.getByLabel("Made of").selectOption("rubber");
     await ed.getByLabel("When it's on a robot").selectOption("hinge");
+    // A second attachment point, tapped on the part in the 3D preview.
+    const canvas = ed.locator("canvas");
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(ed.locator(".ce-points > li")).toHaveCount(2);
     await ed.getByRole("button", { name: "Add to My ingredients" }).tap();
     await expect(ed).toBeHidden();
     await expect(mine(page).getByRole("list")).toContainText("Chunky wheel");
@@ -89,7 +98,7 @@ test.describe("on a phone", () => {
     const row = onRobot(page).getByRole("listitem");
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("Chunky wheel");
-    await expect(row).toContainText("It turns freely around the point where it's attached.");
+    await expect(row).toContainText("It spins freely where it's attached, like a turntable on that spot.");
     await expect(row.getByRole("combobox", { name: "Where Chunky wheel goes" })).toHaveValue("top");
     await expect.poll(async () => (await spec(page)).ingredients?.map((m) => m.spot)).toEqual(["top"]);
     expect(await page.evaluate(() => window.__paiSim.scene())).toBe("build");
@@ -97,13 +106,22 @@ test.describe("on a phone", () => {
     const [, , partZ] = await page.evaluate(() => window.__paiSim.bodyPos("ing0_part"));
     const [, , roverZ] = await page.evaluate(() => window.__paiSim.bodyPos("rover"));
     expect(partZ).toBeGreaterThan(roverZ);
-    await bigEnough(page, mine(page));
-    await bigEnough(page, onRobot(page));
+    await bigEnough(mine(page));
+    await bigEnough(onRobot(page));
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), "no horizontal scroll").toBe(false);
     await onRobot(page).scrollIntoViewIfNeeded();
     await audit(page, "a part on the robot, phone");
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${SHOTS}/a9-attach-phone.png` });
+
+    // The tapped point touches the robot instead of the bottom one, then back again.
+    const touches = row.getByRole("combobox", { name: "Touches at: which point of Chunky wheel touches the robot" });
+    await touches.selectOption({ label: "point1" });
+    await expect.poll(async () => (await spec(page)).ingredients?.[0]?.point).toBe(1);
+    await expect(builder(page).locator(".b-errors").first()).toBeHidden();
+    await page.screenshot({ path: `${SHOTS}/a9-attach-point1-phone.png` });
+    await touches.selectOption({ label: "bottom" });
+    await expect.poll(async () => (await spec(page)).ingredients?.[0]?.point).toBe(0);
 
     // Move it to the back.
     await row.getByRole("combobox", { name: "Where Chunky wheel goes" }).selectOption("back");
@@ -166,7 +184,7 @@ test("desktop, keyboard only: move a part, pick its attachment point, take it of
   await expect(where).toBeFocused(); // focus stays on the control after the robot is rebuilt
 
   // Touches at: its upright face instead of its base.
-  const point = row.getByRole("combobox", { name: "Which point of L bracket touches the robot" });
+  const point = row.getByRole("combobox", { name: "Touches at: which point of L bracket touches the robot" });
   await expect(point).toHaveValue("0");
   await point.focus();
   await page.keyboard.press("ArrowDown");

@@ -21,7 +21,11 @@ export interface MyIngredientsOptions {
    * can't be used, else null. Without it, only ingredient files can be added.
    */
   makeIngredient?(fileName: string, bytes: Uint8Array, submit: (fileName: string, text: string) => Promise<string | null>): Promise<string | null>;
-  /** Fit an ingredient to the robot being built. Resolves to the plain reason it couldn't be, or null. Without it, there's no "Put on robot". */
+  /**
+   * Fit an ingredient to the robot being built. Resolves to the plain reason
+   * when the ingredient itself can't be used (shown here), else null (the
+   * builder shows its own problems, like a full robot). Without it, there's no "Put on robot".
+   */
   attach?(item: StoredIngredient): Promise<string | null>;
   /** Called after an ingredient was removed (the robot should drop it too). */
   removed?(item: StoredIngredient): void;
@@ -194,9 +198,7 @@ export class MyIngredients {
   }
 
   private async attachItem(item: StoredIngredient): Promise<void> {
-    const refused = await this.opts.attach!(item);
-    // The builder shows its own refusals (where the robot's errors go); only a failed check is shown here.
-    this.showError(refused && refused.startsWith("Couldn't") ? refused : null);
+    this.showError(await this.opts.attach!(item));
   }
 
   private render(): void {

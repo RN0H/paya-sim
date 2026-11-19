@@ -486,7 +486,8 @@ async function main(): Promise<void> {
           if (!checked.ok) return `Couldn't use "${item.name}": ${checked.reasons[0] ?? "it isn't a valid ingredient any more."}`;
           checkedParts.set(item.id, checked.value.prepared);
         }
-        return builder.attach(item.id, item.name);
+        builder.attach(item.id, item.name); // the builder shows its own problems (where the robot's errors go)
+        return null;
       },
       removed: (item) => {
         builder.detachIngredient(item.id, item.name);
@@ -667,7 +668,7 @@ async function main(): Promise<void> {
       },
       makeModelFile: () => {
         const core = snapshot();
-        if (typeof core === "string") return { ok: false, reason: "A model opened from a file is already a model file: use the file you opened." };
+        if (typeof core === "string") return { ok: false, reason: cur.sceneId === "custom" ? "A model opened from a file is already a model file: use the file you opened." : core };
         return recipeMjz(core);
       },
     });

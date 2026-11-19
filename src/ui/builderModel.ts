@@ -176,7 +176,7 @@ export function mountNotes(spec: RobotSpec): string[] {
 export function jointWords(joint: "none" | "hinge" | "slide"): string {
   switch (joint) {
     case "hinge":
-      return "It turns freely around the point where it's attached.";
+      return "It spins freely where it's attached, like a turntable on that spot.";
     case "slide":
       return "It can slide a little in and out at the point where it's attached.";
     default:

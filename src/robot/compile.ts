@@ -199,8 +199,8 @@ export function compile(spec: RobotSpec, options: CompileOptions = {}): string {
   if (want !== (mounted?.count ?? 0)) {
     throw new SpecError([
       want === 1
-        ? "This robot carries one of your own ingredients, and it isn't in this browser."
-        : `This robot carries ${want} of your own ingredients, and they aren't all in this browser.`,
+        ? "This robot uses a home-made ingredient (part) that isn't in this browser, so it can't be built here."
+        : `This robot uses ${want} home-made ingredients (parts) that aren't all in this browser, so it can't be built here.`,
     ]);
   }
   const { body, actuators, sensors } = robotFragments(valid, options.pose, want ? mounted : undefined);
@@ -211,8 +211,8 @@ export function compile(spec: RobotSpec, options: CompileOptions = {}): string {
     <light pos="0 0 4" dir="0 0 -1"/>
     <geom name="floor" type="plane" size="0 0 0.1" rgba="0.9 0.92 0.94 1"/>`;
   const sensorBlock = sensors ? `\n  <sensor>${sensors}\n  </sensor>` : "";
-  // Ingredients write angles in radians (src/robot/ingredient.ts); robots made only of library parts are unchanged.
-  const head = want ? `\n  <compiler angle="radian" autolimits="true"/>${mounted!.asset ? `\n  <asset>${mounted!.asset}\n  </asset>` : ""}` : "";
+  // Robots made only of library parts are unchanged. (mount.ts writes ingredients' angles in degrees, like the rest of the model.)
+  const head = want && mounted!.asset ? `\n  <asset>${mounted!.asset}\n  </asset>` : "";
   const contact = want && mounted!.contact ? `\n  <contact>${mounted!.contact}\n  </contact>` : "";
   return `<mujoco model="${xmlAttr(options.modelName ?? valid.name)}">${head}
   <option timestep="${fmt(TIMESTEP)}" gravity="0 0 -9.81" integrator="implicitfast"/>

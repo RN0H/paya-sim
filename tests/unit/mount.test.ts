@@ -10,7 +10,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { loadEngine, Sim, type Mujoco } from "../../src/physics/engine";
 import { compile, ROBOT_BODY, tryCompile } from "../../src/robot/compile";
 import { validateIngredient, type PreparedIngredient } from "../../src/robot/ingredient";
-import { mountParts, mountPose, quatBetween, rotate } from "../../src/robot/mount";
+import { fragmentInDegrees, mountParts, mountPose, quatBetween, rotate } from "../../src/robot/mount";
+import { dropScene, parseMjcfFragment } from "../../src/robot/ingredient";
 import { MOUNT_SPOTS, SPEC_VERSION, validateSpec, type RobotSpec } from "../../src/robot/spec";
 import { templateSpec } from "../../src/robot/templates";
 import { envScene, findEnv } from "../../src/envs";
@@ -46,8 +47,8 @@ const base = (): RobotSpec => ({
   sensors: [],
 });
 
-function build(spec: RobotSpec): Sim {
-  const mounted = mountParts(spec, lookup);
+function build(spec: RobotSpec, find: (id: string) => PreparedIngredient | undefined = lookup): Sim {
+  const mounted = mountParts(spec, find);
   if (!mounted.ok) throw new Error(mounted.reasons.join(" "));
   const built = envScene(findEnv("playground"), spec, mounted.value);
   if (!built.ok) throw new Error(built.errors.join(" "));
@@ -89,14 +90,16 @@ describe("spec: ingredients on a robot", () => {
     expect(bad([{ id: "a".repeat(64), spot: "top", point: 0, script: "x" }])).toMatch(/isn't described properly/);
     expect(bad([{ id: "a".repeat(64), spot: "top", point: 0 }, { id: "b".repeat(64), spot: "top", point: 0 }])).toMatch(/Only one ingredient fits on top/);
     expect(bad(new Array(4).fill({ id: "a".repeat(64), spot: "top", point: 0 }))).toMatch(/at most 3/);
-    expect(bad("top")).toMatch(/at most 3/);
+    expect(bad("top")).toMatch(/list of its own ingredients isn't described properly/);
+    expect(bad(null)).toMatch(/list of its own ingredients isn't described properly/);
   });
 
   it("compile refuses a robot whose ingredients weren't fitted, instead of leaving them off", () => {
     const spec: RobotSpec = { ...base(), ingredients: [{ id: wheelId, spot: "top", point: 0 }] };
-    expect(() => compile(spec)).toThrow(/isn't in this browser/);
+    expect(() => compile(spec)).toThrow(/home-made ingredient \(part\) that isn't in this browser/);
     const r = tryCompile(spec);
     expect(r.ok).toBe(false);
+    expect(r.ok ? "" : r.errors.join(" ")).toMatch(/can't be built here/);
   });
 
   it("robots without ingredients compile exactly as before (no compiler, asset or contact blocks)", () => {
@@ -241,3 +244,86 @@ function prepBody(prep: PreparedIngredient): string {
   if (prep.mesh) throw new Error("mesh fixture");
   return prep.pkg.shape.kind === "mjcf" ? prep.pkg.shape.xml.replace(/<geom /g, '<geom density="2700" ') : "";
 }
+
+describe("angles: ingredients write radians, robots read degrees", () => {
+  it("converts euler, axisangle and hinge/ball ranges, but not slide ranges", () => {
+    const parsed = parseMjcfFragment(
+      `<geom type="box" size="0.01 0.01 0.01" euler="0 0 1.5707963267948966"/><body axisangle="0 0 1 3.141592653589793"><joint type="hinge" range="-0.5 0.5" springref="0.25"/><joint type="slide" range="-0.01 0"/><geom type="sphere" size="0.01"/></body>`,
+    );
+    if (!parsed.ok) throw new Error(parsed.reasons.join(" "));
+    const out = fragmentInDegrees(parsed.value);
+    const attr = (e: { attrs: [string, string][] }, k: string) => e.attrs.find(([a]) => a === k)?.[1];
+    expect(attr(out[0]!, "euler")!.split(" ").map(Number)).toEqual([0, 0, 90]);
+    expect(attr(out[1]!, "axisangle")!.split(" ").map(Number)).toEqual([0, 0, 1, 180]);
+    const [hinge, slide] = out[1]!.children;
+    const range = attr(hinge!, "range")!.split(" ").map(Number);
+    expect(range[0]).toBeCloseTo(-28.6478897565, 9);
+    expect(range[1]).toBeCloseTo(28.6478897565, 9);
+    expect(Number(attr(hinge!, "springref"))).toBeCloseTo(14.3239449, 6);
+    expect(attr(slide!, "range")).toBe("-0.01 0");
+  });
+
+  it("an MJCF part with turned geoms sits on the robot exactly as it's drawn on its own", () => {
+    const xml = `<geom name="g" type="box" size="0.03 0.01 0.005" pos="0 0 0.005" euler="0.3 0 0.7" density="1000"/>`;
+    const pkg = { format: "paya-ingredient" as const, version: 1 as const, card: { name: "Turned", material: "wood" as const, attachments: [{ name: "base", pos: [0, 0, 0] as [number, number, number], axis: [0, 0, -1] as [number, number, number] }], joint: "none" as const, collision: "box" as const, license: "CC0-1.0" }, shape: { kind: "mjcf" as const, xml } };
+    const parsed = parseMjcfFragment(xml);
+    if (!parsed.ok) throw new Error(parsed.reasons.join(" "));
+    const prep: PreparedIngredient = { pkg, fragment: parsed.value };
+    const alone = new Sim(mj, dropScene(prep));
+    const robot = build({ ...base(), ingredients: [{ id: "d".repeat(64), spot: "top", point: 0 }] }, () => prep);
+    try {
+      const q = (s: Sim, name: string) => {
+        const id = mj.mj_name2id(s.model, mj.mjtObj.mjOBJ_GEOM.value, name);
+        return Array.from(s.model.geom_quat.slice(4 * id, 4 * id + 4) as ArrayLike<number>);
+      };
+      const a = q(alone, "ing_g");
+      const b = q(robot, "ing0_g");
+      for (let i = 0; i < 4; i++) expect(b[i]).toBeCloseTo(a[i]!, 9);
+    } finally {
+      alone.dispose();
+      robot.dispose();
+    }
+  });
+
+  it("an ingredient on the robot doesn't turn the line track's tape (the environment's own angles stay in degrees)", () => {
+    for (const env of ["line", "sumo", "maze"]) {
+      const tape = (spec: RobotSpec) => {
+        const mounted = mountParts(spec, lookup);
+        if (!mounted.ok) throw new Error(mounted.reasons.join(" "));
+        const built = envScene(findEnv(env), spec, spec.ingredients ? mounted.value : undefined);
+        if (!built.ok) throw new Error(built.errors.join(" "));
+        const sim = new Sim(mj, built.xml);
+        try {
+          // Every world geom (not on the robot): its orientation.
+          const out: number[] = [];
+          const m = sim.model;
+          for (let g = 0; g < m.ngeom; g++) if (m.geom_bodyid[g] === 0) out.push(...Array.from(m.geom_quat.slice(4 * g, 4 * g + 4) as ArrayLike<number>));
+          return out;
+        } finally {
+          sim.dispose();
+        }
+      };
+      expect(tape({ ...base(), ingredients: [{ id: bracketId, spot: "top", point: 0 }] }), env).toEqual(tape(base()));
+    }
+  });
+});
+
+describe("slide parts", () => {
+  it("only slide outwards, so they can't sink into the chassis", () => {
+    const wheel = lookup(wheelId)!;
+    const slide: PreparedIngredient = { ...wheel, pkg: { ...wheel.pkg, card: { ...wheel.pkg.card, joint: "slide" } } };
+    const mounted = mountParts({ ...base(), ingredients: [{ id: wheelId, spot: "top", point: 0 }] }, () => slide);
+    expect(mounted.ok && mounted.value.bodies).toMatch(/type="slide"[^>]*range="-0.01 0"/);
+    const sim = build({ ...base(), ingredients: [{ id: wheelId, spot: "top", point: 0 }] }, () => slide);
+    try {
+      sim.advance(1);
+      const j = sim.model.njnt - 1;
+      const q = sim.data.qpos[sim.model.jnt_qposadr[j]!]!;
+      expect(q).toBeLessThanOrEqual(1e-3); // never more than a hair into the chassis
+      expect(q).toBeGreaterThanOrEqual(-0.0101);
+      expect(sim.instabilityCount()).toBe(0);
+    } finally {
+      sim.dispose();
+    }
+  });
+});
