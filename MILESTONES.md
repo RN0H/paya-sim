@@ -1038,3 +1038,38 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     (one file, Node 20+) with `mujoco.wasm` and the guide beside it, as part
     of `npm run build`, so the site serves all three under `tools/`. In a
     checkout: `npm run ingredient -- check <file>`.
+- 2026-11-18 (A5): done (the Hugging Face upload is the **(owner)** step).
+  Notes for A6–A7:
+  - `scripts/train-line-policy.mjs` (+ `scripts/line-policy-lib.ts`):
+    OpenAI-ES over a 4→12→2 tanh MLP (86 weights), integer PRNG and
+    Irwin–Hall Gaussians, float32 candidates; ~5.5 min on one core, seed 5.
+    Two runs gave byte-identical files. It writes to `out/line-follower/`
+    unless given `--write-fixture`. `--check` re-runs the checked-in
+    weights; `--policy-ref <hf-user>/<repo> <commit>` prints the recipe's
+    `PolicyRef` for the uploaded file.
+  - Files (PROTECTED): `tests/fixtures/policies/line-follower/`
+    `model.safetensors`, `io.json`, `claim.json`, `README.md` (the model
+    card; the same layout as the Hugging Face repo, so A6's mocked fetch can
+    serve this folder at `/<user>/<repo>/resolve/<commit>/…`).
+  - Claims: `src/policy/claim.ts` `measureClaim()` is THE definition A6's
+    "Check it on this device" must re-run (don't re-implement it): each seed
+    runs until the arithmetic-only lap watcher (`src/policy/score.ts`, no
+    `Math.*`) says lap or off-track, or the time limit; claim trace hash =
+    SHA-256 of `paya/claim v1\n` + `<seed> <trace hash>\n` per seed; score =
+    mean lap time in seconds (lower is better, `CLAIM_SCORES.line`), only
+    when every seed finishes a clean lap. Claims exist only for the line
+    track so far (each `CLAIM_SCORES` entry brings its own watcher).
+    `rollout()` gained `stopWhen`.
+  - For A6: the claimed lap time ends at the start line, so it runs a few
+    hundredths of a second shorter than the page's "Lap complete! Time:"
+    (and a clockwise lap gets no claim): label it as the claim's own.
+    `ClaimedResult` doesn't record the claim rules (`CLAIM_FORMAT`); if they
+    ever change, old claims will just fail to verify, so consider an
+    optional `format` field (A3's link format) before A6 ships. A link may
+    carry 64 seeds × 90 s: run `measureClaim` in a worker that can be
+    terminated. The policy laps seeds 0–7 but not every start (seed 37
+    leaves the track), so a physics change will likely need a retrain.
+  - Line follower: average lap 12.26 s over seeds 0–7 (the example program
+    takes ~28 s). Same score and claim hash in Node, Chromium
+    (`tests/e2e/linePolicy.spec.ts`, `__paiSim.policyClaim`) and Bun/JSC
+    (`bun scripts/policy-crosscheck.ts`); WebKit is an **(owner)** check.
