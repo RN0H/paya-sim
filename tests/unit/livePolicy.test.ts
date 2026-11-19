@@ -122,10 +122,10 @@ describe("a policy on the live control tick", () => {
 });
 
 /** A fake fetch serving `bytes` (streamed in chunks) or a status. */
-function fakeFetch(bytes: Uint8Array | number, opts: { length?: string | null; stream?: boolean } = {}): FetchLike & { calls: { url: string; credentials: string }[] } {
-  const calls: { url: string; credentials: string }[] = [];
+function fakeFetch(bytes: Uint8Array | number, opts: { length?: string | null; stream?: boolean } = {}): FetchLike & { calls: { url: string; credentials: string; referrerPolicy: string }[] } {
+  const calls: { url: string; credentials: string; referrerPolicy: string }[] = [];
   const f = (async (url, init) => {
-    calls.push({ url, credentials: init.credentials });
+    calls.push({ url, credentials: init.credentials, referrerPolicy: init.referrerPolicy });
     if (init.signal?.aborted) throw new DOMException("aborted", "AbortError");
     if (typeof bytes === "number") return { ok: false, status: bytes, headers: { get: () => null }, arrayBuffer: async () => new ArrayBuffer(0) };
     const data = bytes;
@@ -144,17 +144,17 @@ function fakeFetch(bytes: Uint8Array | number, opts: { length?: string | null; s
       body,
       arrayBuffer: async () => data.slice().buffer,
     };
-  }) as FetchLike & { calls: { url: string; credentials: string }[] };
+  }) as FetchLike & { calls: { url: string; credentials: string; referrerPolicy: string }[] };
   f.calls = calls;
   return f;
 }
 
 describe("downloading a brain file", () => {
-  it("returns the bytes when the fingerprint matches, without cookies", async () => {
+  it("returns the bytes when the fingerprint matches, without cookies or a referrer", async () => {
     const f = fakeFetch(weights);
     const r = await fetchPolicyWeights(ref(), f);
     expect(r).toEqual({ ok: true, bytes: weights });
-    expect(f.calls).toEqual([{ url: HF, credentials: "omit" }]);
+    expect(f.calls).toEqual([{ url: HF, credentials: "omit", referrerPolicy: "no-referrer" }]);
     // Same without a streamed body.
     expect(await fetchPolicyWeights(ref(), fakeFetch(weights, { stream: false }))).toEqual({ ok: true, bytes: weights });
   });
@@ -207,7 +207,7 @@ describe("downloading a brain file", () => {
   });
 
   it("spots private hosts", () => {
-    for (const h of ["localhost", "a.localhost", "printer.local", "127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.0.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "[::1]", "fd00::1", "fe80::1", "::ffff:127.0.0.1"]) expect(isPrivateHost(h), h).toBe(true);
+    for (const h of ["localhost", "a.localhost", "printer.local", "127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.0.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "[::1]", "fd00::1", "fe80::1", "::ffff:127.0.0.1", "::ffff:7f00:1", "::7f00:1", "64:ff9b::7f00:1", "ff02::1", "224.0.0.1", "255.255.255.255", "198.18.0.1", "nas.lan", "router.home.arpa"]) expect(isPrivateHost(h), h).toBe(true);
     for (const h of ["huggingface.co", "172.32.0.1", "8.8.8.8", "cdn-lfs.hf.co", "2606:4700::1111"]) expect(isPrivateHost(h), h).toBe(false);
   });
 });

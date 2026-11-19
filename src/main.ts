@@ -293,6 +293,7 @@ async function main(): Promise<void> {
     let liveLoading: AbortController | null = null;
     let liveError: string | null = null;
     let remixBar: RemixBar | null = null;
+    const WATCH_FAILED = "We couldn't start the robot's brain. Check your connection and try again.";
     /** See TestHooks.programTrace. */
     let trace: number[][] = [];
     let traceBody = 0;
@@ -304,7 +305,14 @@ async function main(): Promise<void> {
         if (goal && goalView) goal.update(goalView);
         if (live && live.target === s) {
           const go = live.beforeStep();
-          if (live.driver.state === "failed") setTimeout(() => stopWatching(live?.driver.error ?? null), 0);
+          if (live.driver.state === "failed") {
+            // Stop once, after this step (not from inside it), and only if it's still this run.
+            const failed = live;
+            live = null;
+            setTimeout(() => {
+              if (!live && !liveLoading) stopWatching(failed.driver.error);
+            }, 0);
+          }
           return go;
         }
         if (program) {
@@ -603,36 +611,52 @@ async function main(): Promise<void> {
       syncUi();
     };
 
-    /** Start (or start over) the shared brain on the robot showing. */
+    /** The shared run is the recipe's robot in its world: anywhere else it wouldn't be a replay. */
+    const notItsWorld = (): string | null =>
+      cur.sceneId !== BUILD_SCENE || cur.envId !== (opened?.env ?? DEFAULT_ENV_ID)
+        ? `Open the recipe's own robot in its world (${findEnv(opened?.env).name}) to watch its brain drive it.`
+        : null;
+
+    /** The brain runner, loaded on first "Watch it drive itself" (the page doesn't carry it until then). */
+    let watchMod: typeof import("./policy/watch") | null = null;
+
+    /** Start (or start over) the shared brain on the robot showing. Needs `watchMod`. */
     const restartWatching = (policy: PolicyRef, mlp: Mlp, announce = true) => {
-      void import("./policy/live").then(({ startLivePolicy }) => {
-        if (cur.sceneId !== BUILD_SCENE) return stopWatching("Open the recipe's robot to watch its brain drive it.");
-        const started = startLivePolicy(cur.sim, builtSpec, policy, mlp);
-        if (!started.ok) return stopWatching(started.errors.join(" "));
-        live = started.run;
-        liveMlp = mlp;
-        liveError = null;
-        override = null;
-        // A fresh attempt at the challenge, from the start, like Reset.
-        if (goal) {
-          goal.restart();
-          banner.update(goal.status);
-        }
-        remixBar?.setWatching("running");
-        if (announce) toast("Its brain is driving. This is the shared run; it hasn't been checked on this device yet.");
-        syncUi();
-      });
+      if (!watchMod) return stopWatching(WATCH_FAILED);
+      const away = notItsWorld();
+      if (away) return stopWatching(away);
+      const started = watchMod.startLivePolicy(cur.sim, builtSpec, policy, mlp);
+      if (!started.ok) return stopWatching(started.errors.join(" "));
+      live = started.run;
+      liveMlp = mlp;
+      liveError = null;
+      override = null;
+      // A fresh attempt at the challenge, from the start, like Reset.
+      if (goal) {
+        goal.restart();
+        banner.update(goal.status);
+      }
+      remixBar?.setWatching("running");
+      if (announce) toast("Its brain is driving. This is the shared run; it hasn't been checked on this device yet.");
+      syncUi();
     };
 
     /** "Watch it drive itself": download and check the recipe's brain, then let it drive. */
     const startWatching = async (policy: PolicyRef) => {
-      if (program) stopProgram("Stopped: the shared brain is driving now.");
+      if (program) stopProgram("Stopped your program to watch the shared brain.");
       stopWatching(null);
+      const away = notItsWorld();
+      if (away) return stopWatching(away);
       const ctl = (liveLoading = new AbortController());
       remixBar?.setWatching("loading");
       toast("Getting the robot's brain file and checking its fingerprint…");
-      const { loadSharedBrain } = await import("./policy/watch");
-      const got = await loadSharedBrain(policy, ctl.signal);
+      let got: Awaited<ReturnType<typeof import("./policy/watch").loadSharedBrain>>;
+      try {
+        watchMod ??= await import("./policy/watch");
+        got = await watchMod.loadSharedBrain(policy, ctl.signal);
+      } catch {
+        got = { ok: false, error: WATCH_FAILED };
+      }
       if (liveLoading !== ctl) return; // stopped or replaced meanwhile
       liveLoading = null;
       if (!got.ok) return stopWatching(got.error);

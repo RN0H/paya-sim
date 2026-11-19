@@ -12,7 +12,7 @@ import { looksLikePickle, type PolicyRef } from "../share/link";
 import { POLICY_LIMITS, TOO_BIG } from "./limits";
 import { isPickleName, PICKLE_REFUSED } from "./load";
 
-export type FetchLike = (url: string, init: { signal?: AbortSignal; credentials: "omit"; redirect: "follow"; cache: "no-store" | "default" }) => Promise<{
+export type FetchLike = (url: string, init: { signal?: AbortSignal; credentials: "omit"; redirect: "follow"; referrerPolicy: "no-referrer"; cache: "no-store" | "default" }) => Promise<{
   ok: boolean;
   status: number;
   headers: { get(name: string): string | null };
@@ -38,13 +38,14 @@ export const notFound = (status: number) => `We couldn't download this robot's b
  */
 export function isPrivateHost(hostname: string): boolean {
   const h = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
-  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  if (h === "localhost" || /\.(localhost|local|internal|lan|home\.arpa)$/.test(h)) return true;
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
   if (v4) {
     const [a, b] = [Number(v4[1]), Number(v4[2])];
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19));
   }
-  if (h.includes(":")) return h === "::" || h === "::1" || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || h.startsWith("::ffff:");
+  // IPv6: loopback, unique-local, link-local, multicast, and IPv4 written as IPv6 (mapped, compatible, NAT64).
+  if (h.includes(":")) return h === "::" || h === "::1" || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || /^ff/.test(h) || /^::(ffff:)?[0-9a-f.]+(:[0-9a-f]+)?$/.test(h) || h.startsWith("64:ff9b:");
   return false;
 }
 
@@ -103,7 +104,11 @@ export async function fetchPolicyWeights(policy: PolicyRef, fetcher: FetchLike, 
   let bytes: Uint8Array | null;
   try {
     // No cookies or credentials: a shared link must not act as the person who opened it.
-    const res = await fetcher(url, { signal, credentials: "omit", redirect: "follow", cache: "default" });
+    // No referrer: the weights host doesn't learn which page (or LAN address) asked.
+    // Redirects are followed (Hugging Face sends files from its CDN); one to a
+    // private address can't be spotted here, but its answer is unreadable
+    // without CORS and would fail the fingerprint check anyway.
+    const res = await fetcher(url, { signal, credentials: "omit", redirect: "follow", referrerPolicy: "no-referrer", cache: "default" });
     if (!res.ok) return { ok: false, error: notFound(res.status) };
     bytes = await readCapped(res, POLICY_LIMITS.maxFileBytes);
   } catch {

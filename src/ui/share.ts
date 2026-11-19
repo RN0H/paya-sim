@@ -227,16 +227,16 @@ export interface RemixInfo {
   details?: DetailRow[];
 }
 
-/** The "Remixed from …" bar on a page opened from a share link. */
 /** The "Watch it drive itself" button's states. */
 export type WatchState = "idle" | "loading" | "running";
 
 export const WATCH_LABELS: Record<WatchState, string> = {
   idle: "Watch it drive itself",
-  loading: "Getting its brain…",
+  loading: "Cancel getting its brain",
   running: "Stop watching",
 };
 
+/** The "Remixed from …" bar on a page opened from a share link. */
 export class RemixBar {
   private watchBtn: HTMLButtonElement | null = null;
   private watchState: WatchState = "idle";
@@ -279,6 +279,8 @@ export class RemixBar {
     const close = button("Dismiss");
     close.setAttribute("aria-label", "Dismiss the remix note");
     close.addEventListener("click", () => {
+      // Without the bar there'd be no way to stop the shared brain: it stops with it.
+      if (this.watchState !== "idle") info.watch?.stop();
       this.root.hidden = true;
       info.afterDismiss?.focus();
     });

@@ -10,6 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { writeSafetensors } from "../../src/policy/safetensors";
 import { templateSpec } from "../../src/robot/templates";
 import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
 import { encodeShare, type ClaimedResult, type PolicyIO, type ShareState } from "../../src/share/link";
@@ -23,14 +24,20 @@ const HF = "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef01234
 /** Physics steps the page hashes (LIVE_TRACE_STEPS: 10 s). */
 const TRACE_STEPS = 5000;
 
-function recipe(over: { robotHash?: string } = {}): ShareState {
+/** A brain whose outputs blow up to infinity (nine layers of 1e38 weights). */
+function blowUp(): Buffer {
+  const layer = (inSize: number) => ({ inSize, outSize: 2, weight: new Float64Array(2 * inSize).fill(1e38), bias: new Float64Array(2).fill(1), activation: "linear" as const });
+  return Buffer.from(writeSafetensors({ layers: [layer(4), ...Array.from({ length: 8 }, () => layer(2))] }));
+}
+
+function recipe(over: { robotHash?: string; body?: Buffer } = {}): ShareState {
   const robot = templateSpec("sensor-bot");
   return {
     v: 2,
     robot,
     env: "line",
     policy: {
-      weights: { sha256: sha256Hex(new Uint8Array(weights)), url: `${HF}/model.safetensors`, format: "safetensors" },
+      weights: { sha256: sha256Hex(new Uint8Array(over.body ?? weights)), url: `${HF}/model.safetensors`, format: "safetensors" },
       robot: over.robotHash ?? hashRobotSpec(robot),
       io,
       license: "MIT",
@@ -40,13 +47,14 @@ function recipe(over: { robotHash?: string } = {}): ShareState {
   };
 }
 
-/** Serve Hugging Face from the fixture folder (or `body` instead); block every other off-site request. */
-async function mockHub(page: Page, body?: Buffer): Promise<string[]> {
+/** Serve Hugging Face from the fixture folder (or `body` instead, after `hold` resolves); block every other off-site request. */
+async function mockHub(page: Page, body?: Buffer, hold?: Promise<void>): Promise<string[]> {
   const fetched: string[] = [];
   await page.route(/^https?:\/\/(?!localhost)/, async (route) => {
     const url = route.request().url();
     fetched.push(url);
     if (url === `${HF}/model.safetensors`) {
+      await hold;
       await route.fulfill({ status: 200, body: body ?? weights, headers: { "content-type": "application/octet-stream", "access-control-allow-origin": "*" } });
     } else await route.fulfill({ status: 404, body: "", headers: { "access-control-allow-origin": "*" } });
   });
@@ -121,10 +129,15 @@ test.describe("on a phone", () => {
     expect(headless.runs[0]!.steps).toBe(TRACE_STEPS);
     expect(live.trace.hash).toBe(headless.runs[0]!.traceHash);
 
+    // Goals work as they do for programs: the brain finishes the lap.
+    await expect.poll(async () => (await page.evaluate(() => window.__paiSim.goal()))?.state, { timeout: 30_000 }).toBe("success");
+    expect((await page.evaluate(() => window.__paiSim.goal()))!.time).toBeGreaterThan(11);
+
     // Reset starts the run over; Stop hands the robot back.
     await page.locator("#reset").tap();
     await expect.poll(async () => (await policy(page)).trace.steps).toBeLessThan(TRACE_STEPS);
     expect((await policy(page)).state).toBe("running");
+    expect((await page.evaluate(() => window.__paiSim.goal()))!.state).toBe("running");
     await remixBar(page).getByRole("button", { name: "Stop watching" }).tap();
     expect((await policy(page)).state).toBe("none");
     await expect(remixBar(page).getByRole("button", { name: "Watch it drive itself" })).toBeVisible();
@@ -155,6 +168,68 @@ test.describe("on a phone", () => {
     await remixBar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
     await expect(page.locator(".ui-toast")).toContainText("made for a different body");
     expect((await policy(page)).state).toBe("failed");
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("on a phone, when things go wrong", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("a brain that gives unusable numbers is stopped, and the robot is handed back", async ({ page }) => {
+    const errors = watchErrors(page);
+    const body = blowUp();
+    await mockHub(page, body);
+    await open(page, recipe({ body }));
+    await remixBar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
+    await expect(page.locator(".ui-toast")).toHaveText("The robot's brain gave an unusable number (not a number, or infinitely big), so it was stopped.");
+    const p = await policy(page);
+    expect(p.state).toBe("failed");
+    expect(p.error).toContain("unusable number");
+    await expect(remixBar(page).getByRole("button", { name: "Watch it drive itself" })).toBeVisible();
+    await expect(page.locator("#drive-pad")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("the download can be cancelled, and a late answer is ignored", async ({ page }) => {
+    const errors = watchErrors(page);
+    let release!: () => void;
+    await mockHub(page, undefined, new Promise<void>((r) => (release = r)));
+    await open(page, recipe());
+    await remixBar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
+    const cancel = remixBar(page).getByRole("button", { name: "Cancel getting its brain" });
+    await expect(cancel).toBeVisible();
+    expect((await policy(page)).state).toBe("loading");
+    await cancel.tap();
+    expect((await policy(page)).state).toBe("none");
+    await expect(remixBar(page).getByRole("button", { name: "Watch it drive itself" })).toBeVisible();
+    release();
+    await page.waitForTimeout(1000);
+    expect((await policy(page)).state).toBe("none");
+    expect(errors).toEqual([]);
+  });
+
+  test("dismissing the bar stops the brain (it's the only Stop)", async ({ page }) => {
+    const errors = watchErrors(page);
+    await mockHub(page);
+    await open(page, recipe());
+    await remixBar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
+    await expect.poll(async () => (await policy(page)).state, { timeout: 30_000 }).toBe("running");
+    await remixBar(page).getByRole("button", { name: "Dismiss" }).tap();
+    expect((await policy(page)).state).toBe("none");
+    await expect(page.locator("#drive-pad")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("in another world it isn't the shared run, so it won't play there", async ({ page }) => {
+    const errors = watchErrors(page);
+    const fetched = await mockHub(page);
+    await open(page, recipe());
+    await page.locator("#env-picker").selectOption("playground");
+    await expect.poll(() => page.evaluate(() => window.__paiSim.env())).toBe("playground");
+    await remixBar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
+    await expect(page.locator(".ui-toast")).toHaveText(/^Open the recipe's own robot in its world \(Line track\)/);
+    expect((await policy(page)).state).toBe("failed");
+    expect(fetched).toEqual([]); // refused before downloading anything
     expect(errors).toEqual([]);
   });
 });

@@ -1259,8 +1259,16 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     program's does. It hashes its first 5,000 steps: the e2e
     (`watchPolicy.spec.ts`) checks the page's live run gives exactly the
     headless `rollout()` hash for seed 0, so what plays is the shared run.
-  - Reset restarts it; a scene change, a new robot body, running a program,
-    or "Stop watching" stops it. Test hook: `__paiSim.policy()`.
+  - It plays only the recipe's own robot in its own world (seed 0, from the
+    start, and keeps driving past the claimed run). Reset restarts it; a
+    scene or world change, a new robot body, running a program, "Stop
+    watching" or dismissing the remix bar stops it; a brain that outputs
+    NaN/infinity is stopped with a message. Test hook: `__paiSim.policy()`.
+  - Left for A6: the SHA-256 of an 8 MB file is computed on the main thread
+    (pure JS); move it into the parse worker (hash first, then parse) if it
+    stutters on phones. Redirects are followed (Hugging Face's CDN needs
+    it), so a redirect to a LAN address can't be blocked here; its answer
+    is unreadable without CORS and fails the hash anyway.
   - A6 box 2 is built (fetch + hash check before parsing) but stays
     unticked: A6 says "on open"; this fetches on tap. Decide in A6 whether
     a tap is enough (it avoids fetching from a link without asking).
