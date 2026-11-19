@@ -2,7 +2,7 @@
  * The environments, in picker order (the first is the default), and how to
  * put a robot into one. Pure: no DOM.
  */
-import { tryCompile } from "../robot/compile";
+import { tryCompile, type MountedParts } from "../robot/compile";
 import type { RobotSpec } from "../robot/spec";
 import type { Sim } from "../physics/engine";
 import { PLAYGROUND } from "./playground";
@@ -26,9 +26,10 @@ export function findEnv(id: string | null | undefined): Environment {
 /**
  * Compile `spec` into `env`, spawned at the environment's start pose. The
  * model keeps the robot's name. Never throws; invalid specs give errors.
+ * `mounted`: the robot's own ingredients, from `mountParts()` (src/robot/mount.ts).
  */
-export function envScene(env: Environment, spec: RobotSpec): ReturnType<typeof tryCompile> {
-  return tryCompile(spec, { pose: env.start, world: env.world, floor: true });
+export function envScene(env: Environment, spec: RobotSpec, mounted?: MountedParts): ReturnType<typeof tryCompile> {
+  return tryCompile(spec, { pose: env.start, world: env.world, floor: true, ...(mounted ? { mounted } : {}) });
 }
 
 /** Sensors the environment needs that the robot doesn't have. */

@@ -21,6 +21,10 @@ export interface MyIngredientsOptions {
    * can't be used, else null. Without it, only ingredient files can be added.
    */
   makeIngredient?(fileName: string, bytes: Uint8Array, submit: (fileName: string, text: string) => Promise<string | null>): Promise<string | null>;
+  /** Fit an ingredient to the robot being built. Resolves to the plain reason it couldn't be, or null. Without it, there's no "Put on robot". */
+  attach?(item: StoredIngredient): Promise<string | null>;
+  /** Called after an ingredient was removed (the robot should drop it too). */
+  removed?(item: StoredIngredient): void;
 }
 
 /** 3D files that go to the card editor rather than being read as an ingredient file. */
@@ -177,10 +181,22 @@ export class MyIngredients {
     this.showError(null);
     this.items = this.items.filter((i) => i.id !== item.id);
     this.render();
+    this.opts.removed?.(item);
     toast(`Removed "${item.name}".`);
     // Keep focus in the list (the next item's Remove button), or on Add when the list is empty.
     const buttons = this.list.querySelectorAll<HTMLButtonElement>(".b-mine-remove");
     (buttons[Math.min(index, buttons.length - 1)] ?? this.addBtn).focus();
+  }
+
+  /** The ingredient with this id, if it's in the list. */
+  find(id: string): StoredIngredient | undefined {
+    return this.items.find((i) => i.id === id);
+  }
+
+  private async attachItem(item: StoredIngredient): Promise<void> {
+    const refused = await this.opts.attach!(item);
+    // The builder shows its own refusals (where the robot's errors go); only a failed check is shown here.
+    this.showError(refused && refused.startsWith("Couldn't") ? refused : null);
   }
 
   private render(): void {
@@ -193,11 +209,19 @@ export class MyIngredients {
           ariaLabel: `Remove ${item.name}`,
           onClick: () => void this.removeItem(item, index),
         });
+        const attach = this.opts.attach
+          ? button("Put on robot", {
+              small: true,
+              className: "b-mine-attach",
+              ariaLabel: `Put on robot: ${item.name}`,
+              onClick: () => void this.attachItem(item),
+            })
+          : null;
         return el(
           "li",
           { className: "b-mine-item" },
           el("div", { className: "b-mine-text" }, el("span", { className: "b-choice-name" }, item.name), el("span", { className: "b-detail" }, describeIngredient(item))),
-          remove,
+          el("div", { className: "b-mine-buttons" }, ...(attach ? [attach] : []), remove),
         );
       }),
     );

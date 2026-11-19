@@ -6,11 +6,19 @@
  *
  * DOM only: the editing rules live in ./builderModel.ts (unit-tested).
  */
-import { cloneSpec, type RobotSpec } from "../robot/spec";
+import { cloneSpec, spotWords, type MountSpot, type RobotSpec } from "../robot/spec";
 import { TEMPLATES, templateSpec } from "../robot/templates";
 import {
   builderErrors,
+  jointWords,
+  mountNotes,
   partOptions,
+  SPOT_CHOICES,
+  withMount,
+  withMountPoint,
+  withMountSpot,
+  withoutIngredient,
+  withoutMount,
   sensorOptions,
   withColor,
   withName,
@@ -18,7 +26,15 @@ import {
   withSensor,
   type PartField,
 } from "./builderModel";
-import { button, el } from "./components";
+import { button, el, select } from "./components";
+
+/** What the builder shows about one of the user's own ingredients. */
+export interface IngredientInfo {
+  name: string;
+  /** Its attachment points' names, in card order. */
+  points: string[];
+  joint: "none" | "hinge" | "slide";
+}
 
 export interface BuilderOptions {
   initial: RobotSpec;
@@ -27,6 +43,8 @@ export interface BuilderOptions {
    * (the previous scene keeps running), or null on success.
    */
   onChange(spec: RobotSpec): string | null;
+  /** Look up one of the user's own ingredients (A9), for the "On your robot" list. */
+  ingredient?(id: string): IngredientInfo | undefined;
 }
 
 const PART_LEGENDS: Record<PartField, string> = { chassis: "Chassis", wheels: "Wheels", motor: "Motors" };
@@ -48,6 +66,10 @@ export class BuilderPanel {
   private readonly sensorBoxes: HTMLInputElement[] = [];
   /** The "Ingredients (parts)" section: "My ingredients" (A9) is added at its end. */
   readonly ingredientsSection: HTMLElement;
+  /** "On your robot" (A9): the user's own ingredients fitted to this robot. The app places it after "My ingredients". */
+  readonly mountsSection: HTMLElement;
+  private readonly mountList: HTMLUListElement;
+  private readonly mountNotes: HTMLElement;
 
   constructor(
     form: HTMLFormElement,
@@ -153,6 +175,21 @@ export class BuilderPanel {
     ingredients.setAttribute("aria-labelledby", ingredientsId);
     this.ingredientsSection = ingredients;
 
+    // ---- On your robot (A9) ---------------------------------------------------
+    const mountsId = `b-mounts-${++uid}`;
+    this.mountList = el("ul", { className: "b-mine-list b-mounts-list" });
+    this.mountNotes = el("p", { className: "b-detail b-mounts-notes" });
+    this.mountsSection = el(
+      "section",
+      { className: "b-mine b-mounts" },
+      el("h4", { id: mountsId }, "On your robot"),
+      el("p", { className: "b-detail" }, "Your own parts fitted to this robot. Pick where each one goes."),
+      this.mountList,
+      this.mountNotes,
+    );
+    this.mountsSection.setAttribute("aria-labelledby", mountsId);
+    this.mountsSection.hidden = true;
+
     form.append(this.notice, templates, nameRow, this.nameError, ingredients, this.errorBox, this.status);
     this.sync(true);
   }
@@ -179,6 +216,25 @@ export class BuilderPanel {
   }
 
   /**
+   * Fit one of the user's own ingredients to the robot, on the first free
+   * spot. Returns the plain reason when it can't be, else null.
+   */
+  attach(id: string, name: string): string | null {
+    const r = withMount(this.current, id, name);
+    if (!r.ok) {
+      this.showOther([r.message]);
+      return r.message;
+    }
+    return this.apply(r.spec, r.said);
+  }
+
+  /** Take every copy of ingredient `id` off the robot (it was removed from My ingredients). */
+  detachIngredient(id: string, name: string): void {
+    if (!(this.current.ingredients ?? []).some((m) => m.id === id)) return;
+    this.apply(withoutIngredient(this.current, id), `"${name}" was taken off your robot.`);
+  }
+
+  /**
    * Tell the panel whether the sim is running its robot. When it isn't (the
    * user picked another scene), the panel says so and offers to show it.
    */
@@ -193,22 +249,23 @@ export class BuilderPanel {
    * template), so the Name field follows the result. Otherwise a name the
    * user is still fixing is left in the field, with its error.
    */
-  private apply(next: RobotSpec, said: string, withTypedName = false): void {
+  private apply(next: RobotSpec, said: string, withTypedName = false): string | null {
     const errs = builderErrors(next);
     if (errs.name.length || errs.other.length) {
       this.showErrors(next);
-      return;
+      return [...errs.name, ...errs.other].join(" ");
     }
     const failure = this.opts.onChange(next);
     if (failure) {
       this.showOther([failure]);
       this.sync(false);
-      return;
+      return failure;
     }
     this.current = cloneSpec(next);
     this.sync(withTypedName);
     this.showErrors(this.pending());
     this.announce(said);
+    return null;
   }
 
   private announce(text: string): void {
@@ -240,5 +297,67 @@ export class BuilderPanel {
     this.colorInput.value = s.color ?? DEFAULT_COLOR;
     for (const [field, inputs] of this.radios) for (const i of inputs) i.checked = i.value === s[field];
     for (const b of this.sensorBoxes) b.checked = (s.sensors as string[]).includes(b.value);
+    this.renderMounts();
+  }
+
+  /** Redraw "On your robot" (also after an ingredient's details change). */
+  renderMounts(): void {
+    const mounts = this.current.ingredients ?? [];
+    const focused = this.mountList.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.focusKey : undefined;
+    this.mountList.replaceChildren(
+      ...mounts.map((m, index) => {
+        const info = this.opts.ingredient?.(m.id);
+        const name = info?.name ?? "A part that's no longer in My ingredients";
+        const nameId = `b-mount-${++uid}`;
+        const where = select(`${nameId}-spot`, SPOT_CHOICES);
+        where.value = m.spot;
+        where.dataset.focusKey = `${index}-spot`;
+        where.setAttribute("aria-label", `Where ${info?.name ?? "this part"} goes`);
+        where.addEventListener("change", () => {
+          const spot = where.value as MountSpot;
+          this.apply(withMountSpot(this.current, index, spot), `"${name}" moved ${spotWords(spot)}.`);
+        });
+        const controls: HTMLElement[] = [el("label", { htmlFor: where.id, className: "b-mount-label" }, "Where"), where];
+        if (info && info.points.length > 1) {
+          const point = select(`${nameId}-point`, info.points.map((p, i) => ({ value: String(i), label: p })));
+          point.value = String(m.point);
+          point.dataset.focusKey = `${index}-point`;
+          point.setAttribute("aria-label", `Which point of ${info.name} touches the robot`);
+          point.addEventListener("change", () => this.apply(withMountPoint(this.current, index, Number(point.value)), `"${name}" is now attached at ${point.selectedOptions[0]?.text ?? "that point"}.`));
+          controls.push(el("label", { htmlFor: point.id, className: "b-mount-label" }, "Touches at"), point);
+        }
+        const off = button("Take off", {
+          small: true,
+          variant: "quiet",
+          className: "b-mount-off",
+          ariaLabel: `Take off: ${info?.name ?? "this part"}`,
+          onClick: () => {
+            this.apply(withoutMount(this.current, index), `"${name}" was taken off your robot.`);
+            // Keep focus in the list, or on the section heading's list when it's now empty.
+            const offs = this.mountList.querySelectorAll<HTMLButtonElement>(".b-mount-off");
+            const nextFocus = offs[Math.min(index, offs.length - 1)] ?? this.ingredientsSection.querySelector<HTMLElement>(".b-mine-attach");
+            nextFocus?.focus();
+          },
+        });
+        off.dataset.focusKey = `${index}-off`;
+        return el(
+          "li",
+          { className: "b-mine-item b-mount" },
+          el(
+            "div",
+            { className: "b-mine-text" },
+            el("span", { className: "b-choice-name", id: nameId }, name),
+            el("span", { className: "b-detail" }, info ? jointWords(info.joint) : "Take it off, or add it to My ingredients again."),
+            el("div", { className: "b-mount-controls" }, ...controls),
+          ),
+          off,
+        );
+      }),
+    );
+    const notes = mountNotes(this.current);
+    this.mountNotes.textContent = notes.join(" ");
+    this.mountNotes.hidden = notes.length === 0;
+    this.mountsSection.hidden = mounts.length === 0;
+    if (focused) this.mountList.querySelector<HTMLElement>(`[data-focus-key="${focused}"]`)?.focus();
   }
 }

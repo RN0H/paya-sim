@@ -1,0 +1,154 @@
+/**
+ * Fitting the user's own ingredients (A9) to a robot.
+ *
+ * `mountParts(spec, lookup)` turns `spec.ingredients` into the MJCF that
+ * `compile()` places inside the robot's root body. Each ingredient is put
+ * so that its chosen attachment point sits on the chosen spot of the
+ * chassis (top, front or back), with the point's axis pointing into the
+ * chassis. Its card's joint decides how it moves there: "none" holds it
+ * still, "hinge" lets it turn freely around that axis, "slide" lets it slide
+ * a little along it. Ingredients never touch the robot's own wheels.
+ *
+ * Pure string building (no MuJoCo at run time, no DOM). `lookup` must only
+ * return ingredients that passed the gate (`validateIngredient`).
+ */
+import { findPart } from "./parts";
+import { spotWords, type IngredientMount, type MountSpot, type RobotSpec } from "./spec";
+import { ingredientMjcf, type Checked, type PreparedIngredient } from "./ingredient";
+import type { MountedParts } from "./compile";
+
+type Vec3 = [number, number, number];
+type Quat = [number, number, number, number];
+
+/** How far a hinge or slide joint resists motion (keeps loose parts calm). */
+const JOINT_DAMPING = 0.002;
+const JOINT_ARMATURE = 0.0005;
+/** How far a "slide" part can move along its axis, each way (m). */
+const SLIDE_RANGE = 0.01;
+/** How close to the ground (m, at rest) a fitted part may come. */
+const GROUND_CLEARANCE = 0.003;
+/** The colour ingredients are drawn in (as in the card editor). */
+const PART_RGBA = "0.85 0.6 0.3 1";
+
+const fmt = (n: number): string => {
+  const v = Number(n.toFixed(6));
+  return Object.is(v, -0) ? "0" : String(v);
+};
+const vec = (...xs: number[]) => xs.map(fmt).join(" ");
+
+/** The point on the chassis for each spot, and its outward direction, in the robot's frame. */
+export function spotFrame(spec: RobotSpec, spot: MountSpot): { pos: Vec3; normal: Vec3 } {
+  const [hx, , hz] = findPart("chassis", spec.chassis)!.halfSize;
+  switch (spot) {
+    case "top":
+      return { pos: [0, 0, hz], normal: [0, 0, 1] };
+    case "front":
+      return { pos: [hx, 0, 0], normal: [1, 0, 0] };
+    case "back":
+      return { pos: [-hx, 0, 0], normal: [-1, 0, 0] };
+  }
+}
+
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: Vec3): Vec3 => {
+  const n = Math.sqrt(dot(a, a));
+  return n > 1e-12 ? [a[0] / n, a[1] / n, a[2] / n] : [0, 0, 1];
+};
+
+/** The rotation (w, x, y, z) that turns unit vector `from` into unit vector `to`. */
+export function quatBetween(from: Vec3, to: Vec3): Quat {
+  const d = dot(from, to);
+  if (d < -0.999999) {
+    // Opposite directions: half a turn around any axis at right angles to `from`.
+    const side = Math.abs(from[0]) < 0.9 ? cross(from, [1, 0, 0]) : cross(from, [0, 1, 0]);
+    const [x, y, z] = unit(side);
+    return [0, x, y, z];
+  }
+  const c = cross(from, to);
+  const q: Quat = [1 + d, c[0], c[1], c[2]];
+  const n = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+  return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
+}
+
+/** Rotate `v` by unit quaternion `q`. */
+export function rotate(q: Quat, v: Vec3): Vec3 {
+  const [w, x, y, z] = q;
+  const u: Vec3 = [x, y, z];
+  const t = cross(u, v).map((k) => 2 * k) as Vec3;
+  const ut = cross(u, t);
+  return [v[0] + w * t[0] + ut[0], v[1] + w * t[1] + ut[1], v[2] + w * t[2] + ut[2]];
+}
+
+/** Where a fitted ingredient's body sits in the robot's frame. */
+export function mountPose(spec: RobotSpec, mount: IngredientMount, prep: PreparedIngredient): { pos: Vec3; quat: Quat } | null {
+  const point = prep.pkg.card.attachments[mount.point];
+  if (!point) return null;
+  const { pos: spot, normal } = spotFrame(spec, mount.spot);
+  const quat = quatBetween(unit(point.axis ?? [0, 0, 1]), [-normal[0], -normal[1], -normal[2]]);
+  const p = rotate(quat, point.pos);
+  return { pos: [spot[0] - p[0], spot[1] - p[1], spot[2] - p[2]], quat };
+}
+
+/**
+ * The MJCF for every ingredient on `spec`, or plain reasons why one can't
+ * be fitted. `lookup(id)` gives a checked ingredient, or undefined when it
+ * isn't in this browser.
+ */
+export function mountParts(spec: RobotSpec, lookup: (id: string) => PreparedIngredient | undefined): Checked<MountedParts> {
+  const mounts = spec.ingredients ?? [];
+  const wheel = findPart("wheel", spec.wheels);
+  const reasons: string[] = [];
+  let asset = "";
+  let bodies = "";
+  let contact = "";
+  mounts.forEach((m, i) => {
+    const prep = lookup(m.id);
+    if (!prep) {
+      reasons.push("One of the ingredients on this robot isn't in My ingredients any more. Take it off the robot, or add it again.");
+      return;
+    }
+    const { card } = prep.pkg;
+    const pose = mountPose(spec, m, prep);
+    if (!pose) {
+      reasons.push(`"${card.name}" doesn't have that attachment point any more. Pick another one.`);
+      return;
+    }
+    const prefix = `ing${i}_`;
+    const made = ingredientMjcf(prep, prefix);
+    let body = made.body;
+    if (prep.mesh && card.collision !== "convex") {
+      // Draw the real mesh; the simpler shape it collides as stays hidden (group 3), like MuJoCo's own viewer does.
+      body = `<geom name="${prefix}look" type="mesh" mesh="${prefix}mesh" contype="0" conaffinity="0" mass="0" rgba="${PART_RGBA}"/>
+${body.replace(`rgba="${PART_RGBA}"`, `group="3" rgba="${PART_RGBA}"`)}`;
+    }
+    if (prep.mesh && wheel) {
+      // Lowest point of the part at rest; the ground is one wheel radius below the robot's centre.
+      const v = prep.mesh.vertices;
+      let low = Infinity;
+      for (let k = 0; k + 2 < v.length; k += 3) low = Math.min(low, pose.pos[2] + rotate(pose.quat, [v[k]!, v[k + 1]!, v[k + 2]!])[2]);
+      if (low < -wheel.radius + GROUND_CLEARANCE) {
+        reasons.push(`"${card.name}" would touch the ground ${spotWords(m.spot)}. Try it on top, or pick another attachment point.`);
+        return;
+      }
+    }
+    const point = card.attachments[m.point]!;
+    const axis = unit(point.axis ?? [0, 0, 1]);
+    const joint =
+      card.joint === "hinge"
+        ? `\n        <joint name="${prefix}joint" type="hinge" pos="${vec(...point.pos)}" axis="${vec(...axis)}" damping="${fmt(JOINT_DAMPING)}" armature="${fmt(JOINT_ARMATURE)}"/>`
+        : card.joint === "slide"
+          ? `\n        <joint name="${prefix}joint" type="slide" pos="${vec(...point.pos)}" axis="${vec(...axis)}" range="${vec(-SLIDE_RANGE, SLIDE_RANGE)}" damping="${fmt(JOINT_DAMPING * 10)}" armature="${fmt(JOINT_ARMATURE)}"/>`
+          : "";
+    asset += made.asset ? `\n    ${made.asset}` : "";
+    bodies += `
+      <body name="${prefix}part" pos="${vec(...pose.pos)}" quat="${vec(...pose.quat)}">${joint}
+        ${body.split("\n").join("\n        ")}
+      </body>`;
+    contact += `
+    <exclude body1="${prefix}part" body2="wheel_left"/>
+    <exclude body1="${prefix}part" body2="wheel_right"/>`;
+  });
+  if (reasons.length) return { ok: false, reasons };
+  return { ok: true, value: { count: mounts.length, asset, bodies, contact } };
+}
