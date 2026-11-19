@@ -33,7 +33,7 @@ function makeGridTexture(): THREE.Texture {
   return tex;
 }
 
-function geometryFor(g: GeomInfo, sim: Sim): THREE.BufferGeometry | null {
+export function geometryFor(g: GeomInfo, sim: Sim): THREE.BufferGeometry | null {
   const [a, b, c] = g.size;
   switch (g.type) {
     case GeomType.PLANE: {

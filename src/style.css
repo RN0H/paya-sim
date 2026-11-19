@@ -1640,3 +1640,234 @@ a {
 .b-mine-actions {
   margin-top: 8px;
 }
+
+/* ---- Card editor: make an ingredient from a 3D file (A9) ---------------------------- */
+
+.ce-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  background: rgb(var(--shadow-color) / 0.45);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* minmax(0, …): the preview canvas must not widen the column past the screen. */
+  grid-template-columns: minmax(0, min(520px, 100%));
+  justify-content: center;
+}
+
+.ce-backdrop[hidden] {
+  display: none;
+}
+
+.ce-backdrop .ce-card {
+  position: relative;
+  top: auto;
+  right: auto;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.ce-head h2 {
+  font-size: var(--text-xl);
+}
+
+.ce-head h2:focus {
+  outline: none;
+}
+
+.ce-lede {
+  margin: 2px 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.ce-preview {
+  height: 240px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.ce-preview[hidden] {
+  display: none;
+}
+
+.part-preview-canvas {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.ce-hint {
+  margin: var(--space-1) 0 0;
+}
+
+.ce-section {
+  margin-top: var(--space-4);
+}
+
+.ce-section h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.ce-section > .b-detail {
+  margin: 0 0 var(--space-1);
+}
+
+.ce-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.ce-field[hidden] {
+  display: none;
+}
+
+.ce-field .ui-select {
+  align-self: flex-start;
+  color: var(--color-ink);
+}
+
+.ce-input {
+  font: inherit;
+  font-size: var(--text-md);
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.ce-out {
+  margin: var(--space-1) 0 0;
+}
+
+.ce-out:empty {
+  display: none;
+}
+
+.ce-out--bad {
+  color: var(--color-danger);
+}
+
+.ce-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ce-point {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 2px 2px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  font-size: var(--text-sm);
+}
+
+.ce-point-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ce-side-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.ce-details {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.ce-details > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--color-link);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.ce-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ce-details > summary::before {
+  content: "▸" / "";
+  margin-right: var(--space-1);
+}
+
+.ce-details[open] > summary::before {
+  content: "▾" / "";
+}
+
+.ce-details > summary:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.ce-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+@media (pointer: coarse) {
+  .ce-input {
+    font-size: 16px; /* under 16 px, iPhones zoom into the field */
+    min-height: var(--touch);
+  }
+}
+
+/* Phones: a full-screen sheet, so the preview and the choices get the whole width. */
+@media (max-width: 560px) {
+  .ce-backdrop {
+    display: block;
+    padding: 0;
+  }
+  .ce-backdrop .ce-card {
+    width: 100%;
+    min-height: 100%;
+    border-radius: 0;
+    border: 0;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .ce-preview {
+    height: 220px;
+  }
+  .ce-actions {
+    position: sticky;
+    bottom: 0;
+    padding: var(--space-2) 0;
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-line);
+  }
+  .ce-actions .ui-btn {
+    flex: 1;
+  }
+}

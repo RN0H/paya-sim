@@ -1073,3 +1073,33 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     takes ~28 s). Same score and claim hash in Node, Chromium
     (`tests/e2e/linePolicy.spec.ts`, `__paiSim.policyClaim`) and Bun/JSC
     (`bun scripts/policy-crosscheck.ts`); WebKit is an **(owner)** check.
+- 2026-11-19 (A9, part 3): done: the card editor for the traditional
+  upload (STL, or an MJCF `.xml` / `.mjz`, from "Add an ingredient" or an
+  `.stl` / `.mjz` dropped on the page). Box 2 stays unticked until an
+  uploaded part can be attached to a rover and driven (its acceptance e2e).
+  Left in A9: attaching an ingredient to a robot (+ the full acceptance e2e:
+  upload, card, attach, drive, reload) and sharing. Notes:
+  - `src/ui/cardEditorModel.ts` (pure + engine, unit-tested): `startDraft()`
+    gives the defaults (name from the file, units guessed (mm first),
+    plastic, fixed, an automatic collision shape, one point on the bottom,
+    CC BY 4.0); `partMass()` / `partBounds()` / `openPreview()` measure the
+    part with MuJoCo; `draftPackage()` makes the package, which goes through
+    My ingredients' normal import (the A3 gate). `src/ui/cardEditor.ts` is the
+    modal (loaded with `import()` on first use); `src/render/partPreview.ts`
+    the 3D view (draws on demand, tap → surface point + outward normal,
+    `dispose()` frees the WebGL context). The side picker does everything a
+    tap does (keyboard, no WebGL).
+  - MuJoCo fits a box/cylinder/ball/capsule to a mesh along the mesh's own
+    inertia axes, so for a disc (the fixture wheel, or any flat drum) a
+    "cylinder" comes out standing up across it (axis z, 3.6 cm wide for the
+    6 cm wheel). `fitProblem()` compares the fitted shape's box with the
+    mesh's; the editor only suggests a shape that lines up, and says so when
+    a person picks one that doesn't. The `wheel-stl.json` fixture's card
+    (collision "cylinder") has this problem: whoever attaches ingredients to
+    robots should check it (an explicit `fromto`/`quat` or the hull).
+  - Attachment axes: a tapped point's axis is the surface's outward normal;
+    side points point out of that side. The default "bottom" point's axis is
+    −z, so a hinge there spins like a turntable: the attach step should
+    explain or let people pick the spin axis.
+  - MJCF parts store `collision: "box"` (the gate wants a primitive); the
+    editor doesn't offer the choice since they collide as their own geoms.

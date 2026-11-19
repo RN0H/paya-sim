@@ -8,6 +8,7 @@ import { templateSpec } from "./robot/templates";
 import type { RobotSpec } from "./robot/spec";
 import { BuilderPanel } from "./ui/builder";
 import { MyIngredients } from "./ui/myIngredients";
+import type { CardEditor } from "./ui/cardEditor";
 import { openIngredientStore } from "./ui/ingredientDb";
 import { looksLikeIngredientFile } from "./ui/myIngredientsModel";
 import { validateIngredient } from "./robot/ingredient";
@@ -450,7 +451,20 @@ async function main(): Promise<void> {
       onChange: (spec) => loadBuild(spec),
     });
     // A9: the user's own ingredients, in the builder's "Ingredients (parts)" section.
-    const myIngredients = new MyIngredients({ store: openIngredientStore(), validate: (bytes) => validateIngredient(mj, bytes) });
+    // A9: a 3D file (.stl, .xml, .mjz) becomes an ingredient through the card editor.
+    let cardEditor: CardEditor | null = null;
+    const myIngredients = new MyIngredients({
+      store: openIngredientStore(),
+      validate: (bytes) => validateIngredient(mj, bytes),
+      makeIngredient: async (name, bytes, submit) => {
+        // Loaded on first use: it's not on the page's load path.
+        if (!cardEditor) {
+          const { CardEditor } = await import("./ui/cardEditor");
+          cardEditor ??= new CardEditor({ mj, background: [$(".bar"), $("#remix"), $(".workspace")] });
+        }
+        return cardEditor.open(name, bytes, submit);
+      },
+    });
     builder.ingredientsSection.append(myIngredients.root);
     const banner = new GoalBanner($("#goal"), (id) => builder.useTemplate(id));
     banner.focusAfterTip = envPicker;
@@ -665,8 +679,8 @@ async function main(): Promise<void> {
 
     const openFile = async (file: File) => {
       const seq = ++loadSeq;
-      if (/\.json$/i.test(file.name)) {
-        // An ingredient file goes to My ingredients, in the builder (it checks the size itself).
+      if (/\.(json|stl|mjz)$/i.test(file.name)) {
+        // An ingredient file, or a 3D part (.stl / .mjz) for the card editor, goes to My ingredients, in the builder.
         if (!builderOpen) setBuilderOpen(true);
         myIngredients.root.scrollIntoView({ block: "nearest" });
         await myIngredients.importFile(file);
@@ -730,7 +744,8 @@ async function main(): Promise<void> {
       dragDepth = 0;
       overlay.hidden = true;
       const file = e.dataTransfer?.files[0];
-      if (file) void openFile(file);
+      // Nothing opens behind the card editor while it's showing.
+      if (file && !cardEditor?.isOpen) void openFile(file);
     });
 
     // Adaptive quality: if the device can't hold ~24 fps, drop to the cheap
