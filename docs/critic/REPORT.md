@@ -2,71 +2,63 @@
 
 The principal critic's living report: product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). Rewritten each run.
 
-**This run:** 2026-11-18, 14 PT · `main` at `9ce70aa` · focus **B: attack the system** (first security run)
+**This run:** 2026-11-18, 22 PT · `main` at `1a33497` · focus **C: product, architecture and novelty** (first C run)
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 6 | → | No change since this morning (A9 agent route merged; "verified on this device" still waits on A5–A6). |
-| Quality | 7 | → | The defensive code is careful: `decodeShare` caps payload, inflate and JSON size and never throws; the zip reader limits entries, total size and streamed inflate output, and rejects traversal; ingredient MJCF is an element allow-list; `src/` has no `innerHTML` at all. |
-| Usefulness | 5 | → | Not re-tested (focus B). |
-| Accessibility | 7 | → | Not re-tested (focus B). |
-| Security | 5 | ↓ from 6 (baseline was untested) | Programs from links escape the worker: one tap on **Run its program** can reach any server and load remote code via `import()` (#32, high), and can write 419 MB of persistent storage and keep a cross-link device ID (#33). Everything else I threw at it held. |
+| Novelty | 6 | → | No alternative I found carries a **checkable** result in a link with no server: VEXcode VR runs its skills leaderboards server-side behind a team key, and MuJoCo WASM Play shares models only. A5's claim now reproduces exactly in Chromium (8 seeds, 3.6 s at 4× throttle). Moves to 7 when a person can *see* it (A6). |
+| Quality | 7 | → | 536/536 unit tests pass. Found a design gap: claims don't version the parts, compiler or environments (#41). `src/main.ts` (1,014 lines) is in 14 of the commits since Nov 15, and both lanes edit it. |
+| Usefulness | 5 | → | Unchanged: there's still nothing to *do* with a result once you have one (see change 2). |
+| Accessibility | 7 | → | Not re-tested (focus C). Metrics are flat. |
+| Security | 5 | → | #32 (high: programs from links reach the network via `import()`) and #33 are still open. The core lane moved on to A5 meanwhile, because the "fix sev:high first" rule only covers `qa` issues. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
-| 2026-11-18 (B) | 9ce70aa | 1.5 s | 3.1 s | 2 | 0.22 / 10.93 / 0.01 MB (uncompressed, #27) | 1.00 | 25–36 (lite mode) |
-| 2026-11-18 (A) | a07d2e1 | 1.7 s | 7.3 s | 2 | 0.22 / 10.93 / 0.01 MB | 0.99 | 24–31 (lite mode) |
+| 2026-11-18 (C) | 1a33497 | 1.9 s | 3.3 s | 2 | 0.22 / 10.93 / 0.01 MB (uncompressed, #27) | 1.00 | 32–38 (lite mode) |
+| 2026-11-18 (B) | 9ce70aa | 1.5 s | 3.1 s | 2 | 0.22 / 10.93 / 0.01 MB | 1.00 | 25–36 (lite mode) |
+| 2026-11-18 (A) | a07d2e1 | 1.7 s | 7.3 s* | 2 | 0.22 / 10.93 / 0.01 MB | 0.99 | 24–31 (lite mode) |
 
-"First robot moving" now means sim time advancing after the second tap. This morning's 7.3 s measured visible body motion, so the two numbers aren't directly comparable. Third-party requests on load: **none**. `npm audit`: 0 vulnerabilities (all deps and prod only). Runtime licenses: MuJoCo Apache-2.0, Blockly Apache-2.0, Pyodide MPL-2.0, three MIT, acorn MIT. All fine to redistribute.
+\*The A run measured visible body motion. Later runs measure sim time advancing after the second tap.
+
+New this run: **verification cost.** Re-measuring A5's claim on the page (`policyClaim`, line track) takes 1.0 s for one seed and **3.6 s for all 8 seeds** at 4× throttle, and the hash matches exactly. Verification is cheap enough to run every time a recipe opens, not just behind a button. Third-party requests on load: none.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Make the program sandbox an allow-list with a real boundary (#32, #33).** The mission is "open a stranger's link safely". Today the boundary is a deny-list of API names, and it misses syntax (`import()`) and newer APIs (`navigator.storage`). Better: start program workers from a `blob:` URL, so they inherit a `<meta>` CSP from `index.html` (`connect-src 'self'`, `script-src 'self' blob: 'unsafe-eval' 'wasm-unsafe-eval'`). That works on static hosting, where we can't set headers. Then build the worker's globals from an allow-list, with a unit test that fails when an unknown global appears. Add one e2e test that routes `**/*` and fails on any off-origin request from a link program. This has to land before A6: policies and ingredient URLs will make links far more attractive to abuse.
-2. **Make every success a share moment** (carried over). "Lap complete! 28.2 s" should offer "Can a friend beat it?" as a recipe carrying the claimed time. It's the cheapest growth loop, and it uses A3's result slot.
-3. **Keep the robot on stage** (#25, carried over). Follow camera and "Find my robot". The first 10 seconds still decide everything.
+1. **Close the program sandbox before A6 (#32, #33), and make critic `sev:high` block new milestones like QA's.** Unchanged from last run, and now overdue. A6 makes links carry a policy and a "verified" badge, which makes them worth forging and worth spreading, so the boundary has to hold first. The fix shape is in last run's report: a `blob:` worker under a `<meta>` CSP, with an allow-listed set of globals. *Owner decision:* extend the "fix sev:high before a new milestone" rule to `critic` issues.
+2. **Give the result something to do: make A6's verified claim a challenge.** "Verified on this device" alone means little to someone with no robotics background. "Sam's robot did a lap in 12.3 s, verified. Can yours beat it?" means a lot, and it's the one thing no competitor can do without a server. Pull the smallest slice of *taste test* into A6: the opened recipe shows the claimed score as a target, the remix runs the same check, and the new link carries a better verified score plus the parent's. That gives you a trustworthy leaderboard of two, from links alone. It costs little: claim, verify and lineage already exist.
+3. **Let small brains travel inside the link.** The A5 policy is **1,264 bytes**. Fetching it from Hugging Face adds a third-party request, a host that can disappear, a CORS dependency, the recipient's IP sent to a third party, and an account for anyone who wants to share their own. A v2 `PolicyRef` could carry `weights.inline` (base64url, at most about 4 KB) for small policies. Bigger policies keep the URL route. Links would grow by about 1.7 KB, which messaging apps handle. *Owner decision:* the exit test says "the weights download from Hugging Face". Keep that wording for A7's humanoid, and let small policies go inline.
 
-## Deep dive: attacking a static site whose links carry code
+## Deep dive: are we building the right thing?
 
-**Threat model (short).** Assets: the recipient's device (CPU, battery, storage), their privacy (IP, visit linkage), their trust in what a link *claims* (scores, "verified"), and their own saved work (My ingredients in IndexedDB). Attackers: anyone who can get a link opened, or a file (`.xml`, `.json`, `.mjz`) imported. There's no server to attack, so every boundary is in the browser:
-1. The link decoder.
-2. The program worker.
-3. The MJCF and ingredient gates.
-4. The words the UI uses about claims.
+**Where Paya Sim stands.** The closest neighbours:
+- MuJoCo's own browser viewers (Studio / live.mujoco.org, MuJoCo WASM Play): model viewers whose links point at a model URL.
+- VEXcode VR: free, Blocks and Python, school devices, shareable projects, curriculum, and server-run skill challenges.
+- Open Roberta Lab: classroom simulator.
+- Agent-driven MuJoCo through MCP servers (robotlearning123/mujoco-mcp and others): Python, desktop, no sharing.
 
-| Boundary | Attack | Result |
-|---|---|---|
-| Decoder | Oversized, malformed and deeply nested input, `__proto__` keys, bad versions | **Holds.** `own()` lookups, size caps before parse, no `innerHTML` anywhere, and fuzzing is already in the tests. Error text uses `JSON.stringify` and renders as text. |
-| Program worker | `fetch`/XHR/WebSocket/`importScripts`/`postMessage` | Blocked (all `undefined`). |
-| Program worker | Dynamic `import("http://…")`, JS and Python (`from js import eval`) | **Escapes (#32).** The request leaves, remote code runs, and the robot drives on as normal. Nothing in the banner (screenshot: the "Speedy" link after Run) hints that code ran or the network was used. |
-| Program worker | `navigator.storage.getDirectory()` (OPFS) | **Escapes (#33).** 419 MB persisted after one tap and survived a browser restart. A visitor ID is readable by any later link's program. |
-| Program worker | Memory bombs (`Float64Array` loop) | Holds: `RangeError` reported with the line, and the sim keeps going. |
-| Program worker | `while(true)`, `close()` | Holds: watchdog at 5 s / 1 s (the `close()` message is misleading, #34). |
-| Program worker | Timer spinning 900 ms between ticks | **Degrades (#34):** RTF 0.04 forever, no error or explanation. |
-| Program worker | Log spam (1e5 × 10 KB lines per tick) | Holds: capped, and RTF stays 1.00. |
-| Blocks | Code that doesn't match the blocks | Holds: when blocks are present, code is regenerated from them; `robot_read` uses `JSON.stringify`. |
-| MJCF (Open file) | `<include file="/etc/passwd">` | Refused, with a plain message. |
-| MJCF (Open file) | 108k bodies | Refused, with MuJoCo's message. |
-| MJCF (Open file) | 48k bodies (0.3 KB file) | **Main thread blocked ~55 s (#35).** |
-| MJCF (Open file) | NaN position | **Frozen at 0.0 s, silently (#35).** |
-| MJCF (Open file) | Gear 1e12 on a 1e-9 kg link | Runs, no blow-up seen. |
-| Ingredients / `.mjz` | Zip bombs, traversal, zip64, duplicate entries | Holds by design (`src/share/zip.ts:144-287`: streamed inflate capped at the stated size, CRC checked). QA also ran 32 hostile files through it. |
-| Ingredients / `.mjz` | `replicate`, `plugin`, `mesh` in ingredient MJCF | Refused: only body/geom/joint/site/inertial are allowed. |
-| Claims | "Verified" spoofing | Not possible yet (A6 unbuilt). Details honestly says "Claimed score … (not checked on this device yet)". |
+| | Paya Sim |
+|---|---|
+| **Ahead** | Build-from-parts, then program, then share as **one link with no account and no backend**. Bit-exact physics and policy across engines, so a result can be *checked on the recipient's device*. Real MuJoCo, rather than VEX's game-style physics. A headless, agent-friendly ingredient gate (A9) that MCP sims don't have. |
+| **Equal** | Blocks + JS + Python editors (VEX has this, with better teacher material). |
+| **Behind** | Things to do: VEX has dozens of themed playgrounds, levels and a season of challenges; we have 4 environments with one goal each. Model breadth: MuJoCo viewers open all of Menagerie, and we have 3 rover templates + 3 scenes. Classroom features: none, and that's fine for alpha. |
 
-**Forward-looking risks, before A6 lands** (each with what better looks like):
-- **Link-asserted facts shown as facts.** `src/share/details.ts:51` shows "Can be checked exactly: **yes (runs the same on every device)**" whenever the link's `deterministic` field is `true`. The link author wrote that, not the device. *Better:* derive it from the runner ("this brain file is in the exactly-checkable format": A4 can decide that after parsing). Until then, phrase it as the author's claim ("The sharer says it can be checked exactly").
-- **Consent before running someone else's code.** "Run its program" is the primary, one-tap action, and the recipient never sees the code. Even with #32 and #33 fixed, a recipient should get a one-line summary ("This program is 12 lines of JavaScript. View it") before it runs. A6's "Check it on this device" will run weights from arbitrary HTTPS URLs and needs the same pattern. That's cheap, honest, and it teaches.
-- **One origin holds all trust.** Every recipe's code runs in the same origin as the user's own My ingredients. The longer-term robust design is to run untrusted programs in a sandboxed `<iframe sandbox="allow-scripts">` (opaque origin, no storage at all) that hosts the worker. That makes #33's whole class impossible, not just the APIs we think of. Worth a spike before A6.
-- **Production exposes `window.__paiSim`** (sim handle, rollout hooks). That's harmless without XSS, but it's free attack surface. Gate it behind `?test` or `import.meta.env.MODE`.
-- **Hosting.** `vite preview` sends no security headers: no CSP, no `X-Content-Type-Options`, no `Referrer-Policy`. Ground rule 3 makes this the real hosting path for alpha, so the `<meta>` CSP from change 1 matters more than it would on Pages.
+The verdict: the moat is **trustworthy results with no server**. Everything else (building, coding, viewing) is matched somewhere. The plan builds the moat (A3 → A4 → A5 → A6), but the exit test checks the plumbing ("verified on this device") and not the reason someone would care. That's change 2.
 
-**Stress:** 90 rapid scene, environment and Reset switches. The JS heap stayed flat (6.6 MB at start, then 8.7, 8.8 and 8.9 MB after each 30 switches), RTF stayed at 1.00 and fps at 44–46, with no errors. That's no sign of leaked handles on the JS side. WASM linear memory isn't reachable from the test hooks. *Better:* expose `wasmBytes()` in `__paiSim`, so a leak test can assert that MuJoCo's memory stays flat too.
+**The riskiest assumption** is that a verified badge makes people share. That's untested, and the plan only gets feedback after A7. *Cheap test, this week, no code:* the owner sends two framings of the same recipe to 5 people outside robotics, by text: (a) "watch my robot follow a line", (b) "my robot did a lap in 12.3 s, can you beat it? (link)". Count who opens it, who changes something, and who sends a link back. If (b) doesn't clearly win, the case for A6's UI weakens, and A8 (Offerings) should move ahead of A7.
+
+**Architecture, for the next year:**
+- **The share format's longevity has a hole (#41).** Links store part and environment *IDs*. The numbers behind them live in code, and claims record only `{ mujoco, runner }`. I changed one wheel's friction from 1.2 to 1.21 in a throwaway checkout: the A5 claim's hash changed, and the verify logic would report "it ran differently from what was claimed" instead of the version message. *Better:* add a `world` generation guarded by a hash test (like `POLICY_RUNNER`), and in a later version store resolved part numbers in the recipe, so old robots keep their physics.
+- **`main.ts` is the merge hotspot.** 1,014 lines; 34 commits in total and 14 since Nov 15. A6 must wire `PolicyDriver` into the loop there while the UX lane edits the same file. *Better:* before A6, extract a `src/app/session.ts` (current sim, controller or driver, goal, reload) with unit tests, and keep `main.ts` as wiring only. That's a cheap refactor now and an expensive one after A6 and A7.
+- **Determinism is in good shape.** Model numbers pass through `toFixed(6)` / `toFixed(5)` before MuJoCo sees them (`src/robot/compile.ts:53`, `src/envs/mjcf.ts:4`), so `Math.sin` / `Math.cos` differences between browsers can't reach the trace. Only goal end times (`Math.hypot` / `Math.atan2`) remain, and A4 already handles them with fixed-length rollouts. The open risk is real Safari, which is still an **(owner)** check.
+- **Weight and phones.** The first load is 11.2 MB, 97% of it the MuJoCo WASM, served uncompressed on the hosting path (#27: 2.7 MB with gzip). Pyodide (13 MB) and Blocks (0.8 MB) load lazily, which is correct. A7's humanoid is the first real headroom test on a phone. Measure RTF on it before choosing the policy size, not after.
+- **Test cost.** QA's full e2e run takes about 26 min on one worker, and grows with every screen × theme × viewport. *Better:* tag a fast `@smoke` subset for builder PRs and keep the full matrix for QA's runs on `main`.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-18 22 PT (C, `1a33497`): first product/architecture run. The moat is serverless checkable results; the plan builds it but doesn't give results a use (make A6 a challenge). Claims don't version the parts or worlds (#41). Inline small policies. #32 is still open while the lane moved on. Scores flat.
 - 2026-11-18 14 PT (B, `9ce70aa`): first security run. Decoder, zip and ingredient gates hold. Program worker escapes via `import()` (#32 high) and OPFS (#33). Watchdog slow-crawl (#34); silent Open-file freezes (#35). Security 6→5.
 - 2026-11-18 06 PT (A, `a07d2e1`): first run, baseline scores. Newcomer journeys all work; robot leaves the view (#25), px type (#26), uncompressed WASM (#27). Top idea: make success a share moment.

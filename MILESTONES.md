@@ -1048,3 +1048,68 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     import is checked against `connect-src`. The name deny-list
     (`workerSafety.ts`) stays as defence in depth. Checked in Chromium only;
     Safari/iOS and Firefox are owner checks.
+- 2026-11-18 (A5): done (the Hugging Face upload is the **(owner)** step).
+  Notes for A6–A7:
+  - `scripts/train-line-policy.mjs` (+ `scripts/line-policy-lib.ts`):
+    OpenAI-ES over a 4→12→2 tanh MLP (86 weights), integer PRNG and
+    Irwin–Hall Gaussians, float32 candidates; ~5.5 min on one core, seed 5.
+    Two runs gave byte-identical files. It writes to `out/line-follower/`
+    unless given `--write-fixture`. `--check` re-runs the checked-in
+    weights; `--policy-ref <hf-user>/<repo> <commit>` prints the recipe's
+    `PolicyRef` for the uploaded file.
+  - Files (PROTECTED): `tests/fixtures/policies/line-follower/`
+    `model.safetensors`, `io.json`, `claim.json`, `README.md` (the model
+    card; the same layout as the Hugging Face repo, so A6's mocked fetch can
+    serve this folder at `/<user>/<repo>/resolve/<commit>/…`).
+  - Claims: `src/policy/claim.ts` `measureClaim()` is THE definition A6's
+    "Check it on this device" must re-run (don't re-implement it): each seed
+    runs until the arithmetic-only lap watcher (`src/policy/score.ts`, no
+    `Math.*`) says lap or off-track, or the time limit; claim trace hash =
+    SHA-256 of `paya/claim v1\n` + `<seed> <trace hash>\n` per seed; score =
+    mean lap time in seconds (lower is better, `CLAIM_SCORES.line`), only
+    when every seed finishes a clean lap. Claims exist only for the line
+    track so far (each `CLAIM_SCORES` entry brings its own watcher).
+    `rollout()` gained `stopWhen`.
+  - For A6: the claimed lap time ends at the start line, so it runs a few
+    hundredths of a second shorter than the page's "Lap complete! Time:"
+    (and a clockwise lap gets no claim): label it as the claim's own.
+    `ClaimedResult` doesn't record the claim rules (`CLAIM_FORMAT`); if they
+    ever change, old claims will just fail to verify, so consider an
+    optional `format` field (A3's link format) before A6 ships. A link may
+    carry 64 seeds × 90 s: run `measureClaim` in a worker that can be
+    terminated. The policy laps seeds 0–7 but not every start (seed 37
+    leaves the track), so a physics change will likely need a retrain.
+  - Line follower: average lap 12.26 s over seeds 0–7 (the example program
+    takes ~28 s). Same score and claim hash in Node, Chromium
+    (`tests/e2e/linePolicy.spec.ts`, `__paiSim.policyClaim`) and Bun/JSC
+    (`bun scripts/policy-crosscheck.ts`); WebKit is an **(owner)** check.
+- 2026-11-19 (A9, part 3): done: the card editor for the traditional
+  upload (STL, or an MJCF `.xml` / `.mjz`, from "Add an ingredient" or an
+  `.stl` / `.mjz` dropped on the page). Box 2 stays unticked until an
+  uploaded part can be attached to a rover and driven (its acceptance e2e).
+  Left in A9: attaching an ingredient to a robot (+ the full acceptance e2e:
+  upload, card, attach, drive, reload) and sharing. Notes:
+  - `src/ui/cardEditorModel.ts` (pure + engine, unit-tested): `startDraft()`
+    gives the defaults (name from the file, units guessed (mm first),
+    plastic, fixed, an automatic collision shape, one point on the bottom,
+    CC BY 4.0); `partMass()` / `partBounds()` / `openPreview()` measure the
+    part with MuJoCo; `draftPackage()` makes the package, which goes through
+    My ingredients' normal import (the A3 gate). `src/ui/cardEditor.ts` is the
+    modal (loaded with `import()` on first use); `src/render/partPreview.ts`
+    the 3D view (draws on demand, tap → surface point + outward normal,
+    `dispose()` frees the WebGL context). The side picker does everything a
+    tap does (keyboard, no WebGL).
+  - MuJoCo fits a box/cylinder/ball/capsule to a mesh along the mesh's own
+    inertia axes, so for a disc (the fixture wheel, or any flat drum) a
+    "cylinder" comes out standing up across it (axis z, 3.6 cm wide for the
+    6 cm wheel). `fitProblem()` compares the fitted shape's box with the
+    mesh's; the editor only suggests a shape that lines up, and says so when
+    a person picks one that doesn't. The `wheel-stl.json` fixture's card
+    (collision "cylinder") has this problem: whoever attaches ingredients to
+    robots should check it (an explicit `fromto`/`quat` or the hull).
+  - Attachment axes: a tapped point's axis is the surface's outward normal;
+    side points point out of that side. The default "bottom" point's axis is
+    −z, so a hinge there spins like a turntable: the attach step should
+    explain or let people pick the spin axis.
+  - MJCF parts store `collision: "box"` (the gate wants a primitive); the
+    editor doesn't offer the choice since they collide as their own geoms.

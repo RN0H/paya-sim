@@ -2,7 +2,7 @@
  * A1 browser checks: accessibility and the design system.
  *
  * axe-core checks every screen (the sim, the start screen and the tour (A2;
- * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients, A9), the code panel in both
+ * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
  * error, a toast, and a shared recipe's Details) on desktop and on a 390×844 touch phone, in light and
  * dark mode: zero serious or critical violations. Each state is
@@ -10,6 +10,7 @@
  * device setting (page and 3D sky), and reduced motion stops animations and
  * camera gliding.
  */
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -20,6 +21,11 @@ import { templateSpec } from "../../src/robot/templates";
 const SHOTS = "test-results/screenshots";
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 const ingredient = (name: string) => fileURLToPath(new URL(`../fixtures/ingredients/${name}`, import.meta.url));
+/** The wheel fixture's mesh as a plain .stl file (for the card editor). */
+function wheelStlFile(): { name: string; mimeType: string; buffer: Buffer } {
+  const pkg = JSON.parse(readFileSync(ingredient("wheel-stl.json"), "utf8")) as { shape: { data: string } };
+  return { name: "wheel.stl", mimeType: "model/stl", buffer: Buffer.from(pkg.shape.data, "base64") };
+}
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 function watchErrors(page: Page): string[] {
@@ -121,6 +127,21 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.locator(".ui-toast")).toHaveCount(0, { timeout: 8_000 });
   await audit(page, "My ingredients with a part");
   await shot("my-ingredients");
+  // A9: the card editor for a 3D file, then its Details, then a refusal.
+  await mine.locator('input[type="file"]').setInputFiles(wheelStlFile());
+  const editor = page.getByRole("dialog", { name: "Make an ingredient" });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByText(/Weighs about/)).toBeVisible();
+  await audit(page, "the card editor");
+  await shot("card-editor");
+  await editor.locator("summary", { hasText: "Details" }).click();
+  await editor.getByLabel("The file's units").selectOption("m");
+  await editor.getByRole("button", { name: "Add to My ingredients" }).click();
+  await expect(editor.getByRole("alert")).toContainText("too big");
+  await audit(page, "the card editor with Details and a refusal");
+  await shot("card-editor-refused");
+  await editor.getByRole("button", { name: "Cancel" }).click();
+  await expect(editor).toBeHidden();
   await builder.getByRole("button", { name: "Close the builder" }).click();
 
   // Code panel: the code view, then the blocks view.
