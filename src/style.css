@@ -1641,6 +1641,48 @@ a {
   margin-top: 8px;
 }
 
+/* "Put on robot" + "Remove": side by side, under the text when the panel is narrow. */
+.b-mine-item {
+  flex-wrap: wrap;
+}
+
+.b-mine-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* ---- On your robot (A9): the user's own ingredients fitted to the robot ---------------- */
+
+.b-mounts[hidden],
+.b-mounts-notes[hidden] {
+  display: none;
+}
+
+.b-mount-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+}
+
+.b-mount-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.b-mount-label {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.b-mounts > .b-mounts-notes {
+  margin: 6px 0 0;
+}
+
 /* ---- Card editor: make an ingredient from a 3D file (A9) ---------------------------- */
 
 .ce-backdrop {

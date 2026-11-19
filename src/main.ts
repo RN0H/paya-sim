@@ -10,8 +10,9 @@ import { BuilderPanel } from "./ui/builder";
 import { MyIngredients } from "./ui/myIngredients";
 import type { CardEditor } from "./ui/cardEditor";
 import { openIngredientStore } from "./ui/ingredientDb";
-import { looksLikeIngredientFile } from "./ui/myIngredientsModel";
-import { validateIngredient } from "./robot/ingredient";
+import { looksLikeIngredientFile, privateIngredientsMessage } from "./ui/myIngredientsModel";
+import { validateIngredient, type PreparedIngredient } from "./robot/ingredient";
+import { mountParts } from "./robot/mount";
 import { DEFAULT_ENV_ID, ENVIRONMENTS, envScene, findEnv, GoalTracker, simView, type EnvView, type TrackedStatus } from "./envs";
 import { GoalBanner } from "./ui/goalBanner";
 import { CodePanel } from "./ui/codePanel";
@@ -421,8 +422,16 @@ async function main(): Promise<void> {
      */
     /** The robot in the "My robot" scene (the builder only takes a spec once it has loaded). */
     let builtSpec: RobotSpec = initialSpec;
+    /** A9: the user's own ingredients that passed the gate this session, by id (checked again before first use). */
+    const checkedParts = new Map<string, PreparedIngredient>();
     const loadBuild = (spec: RobotSpec, env: string = envId, reframe = false): string | null => {
-      const built = envScene(findEnv(env), spec);
+      let mounted;
+      if (spec.ingredients?.length) {
+        const fitted = mountParts(spec, (id) => checkedParts.get(id));
+        if (!fitted.ok) return fitted.reasons.join(" ");
+        mounted = fitted.value;
+      }
+      const built = envScene(findEnv(env), spec, mounted);
       if (!built.ok) return built.errors.join(" ");
       let sim: Sim;
       try {
@@ -449,6 +458,12 @@ async function main(): Promise<void> {
     const builder = new BuilderPanel($<HTMLFormElement>("#builder-form"), {
       initial: initialSpec, // the Hello scene's robot, or the template suiting ?env=
       onChange: (spec) => loadBuild(spec),
+      ingredient: (id) => {
+        const item = myIngredients.find(id);
+        if (!item) return undefined;
+        const card = checkedParts.get(id)?.pkg.card;
+        return { name: item.name, points: card?.attachments.map((a) => a.name) ?? [], joint: card?.joint ?? "none" };
+      },
     });
     // A9: the user's own ingredients, in the builder's "Ingredients (parts)" section.
     // A9: a 3D file (.stl, .xml, .mjz) becomes an ingredient through the card editor.
@@ -464,8 +479,22 @@ async function main(): Promise<void> {
         }
         return cardEditor.open(name, bytes, submit);
       },
+      attach: async (item) => {
+        if (!checkedParts.has(item.id)) {
+          // Stored parts can be edited by hand: they pass the gate again before going on a robot.
+          const checked = validateIngredient(mj, item.text);
+          if (!checked.ok) return `Couldn't use "${item.name}": ${checked.reasons[0] ?? "it isn't a valid ingredient any more."}`;
+          checkedParts.set(item.id, checked.value.prepared);
+        }
+        builder.attach(item.id, item.name); // the builder shows its own problems (where the robot's errors go)
+        return null;
+      },
+      removed: (item) => {
+        builder.detachIngredient(item.id, item.name);
+        checkedParts.delete(item.id);
+      },
     });
-    builder.ingredientsSection.append(myIngredients.root);
+    builder.ingredientsSection.append(myIngredients.root, builder.mountsSection);
     const banner = new GoalBanner($("#goal"), (id) => builder.useTemplate(id));
     banner.focusAfterTip = envPicker;
 
@@ -614,6 +643,11 @@ async function main(): Promise<void> {
       const sameKind = cur.sceneId === BUILD_SCENE ? !!opened?.robot : cur.sceneId === opened?.scene;
       if (sameKind && opened?.policy) extra.policy = opened.policy;
       if (sameKind && opened?.ingredients) extra.ingredients = opened.ingredients;
+      if (cur.sceneId === BUILD_SCENE && builtSpec.ingredients?.length) {
+        // A9: a link must not point at parts only this browser has (it would break for whoever opens it).
+        const names = builtSpec.ingredients.map((m) => `“${myIngredients.find(m.id)?.name ?? "your own part"}”`);
+        return privateIngredientsMessage(names);
+      }
       if (cur.sceneId === BUILD_SCENE) return { v: SHARE_VERSION, robot: builtSpec, env: cur.envId ?? DEFAULT_ENV_ID, ...extra };
       if (cur.sceneId === "custom") {
         return "A model opened from a file can't go in a link yet. Pick “My robot” or one of the bundled scenes to share.";
@@ -634,7 +668,7 @@ async function main(): Promise<void> {
       },
       makeModelFile: () => {
         const core = snapshot();
-        if (typeof core === "string") return { ok: false, reason: "A model opened from a file is already a model file: use the file you opened." };
+        if (typeof core === "string") return { ok: false, reason: cur.sceneId === "custom" ? "A model opened from a file is already a model file: use the file you opened." : core };
         return recipeMjz(core);
       },
     });

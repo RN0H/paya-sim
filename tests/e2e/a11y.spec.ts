@@ -142,6 +142,15 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await shot("card-editor-refused");
   await editor.getByRole("button", { name: "Cancel" }).click();
   await expect(editor).toBeHidden();
+  // A9: the part on the robot ("On your robot"), then taken off again so the recipe can be shared below.
+  await mine.getByRole("button", { name: /^Put on robot: / }).click();
+  const onRobot = builder.getByRole("region", { name: "On your robot" });
+  await expect(onRobot.getByRole("listitem")).toHaveCount(1);
+  await onRobot.scrollIntoViewIfNeeded();
+  await audit(page, "a part on the robot");
+  await shot("on-your-robot");
+  await onRobot.getByRole("button", { name: /^Take off: / }).click();
+  await expect(onRobot).toBeHidden();
   await builder.getByRole("button", { name: "Close the builder" }).click();
 
   // Code panel: the code view, then the blocks view.

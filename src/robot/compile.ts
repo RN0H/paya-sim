@@ -32,6 +32,24 @@ export interface CompileOptions {
   floor?: boolean;
   /** Extra MJCF placed inside `<worldbody>` (environment props). Trusted, not escaped. */
   world?: string;
+  /**
+   * The robot's own ingredients (`spec.ingredients`), as made by
+   * `mountParts()` in ./mount.ts after each ingredient passed the gate.
+   * Required when the spec has any; trusted MJCF.
+   */
+  mounted?: MountedParts;
+}
+
+/** MJCF for the ingredients fitted to a robot (see ./mount.ts). */
+export interface MountedParts {
+  /** How many ingredients these are (must match `spec.ingredients`). */
+  count: number;
+  /** Elements for inside `<asset>` (meshes). */
+  asset: string;
+  /** `<body>` elements for inside the robot's root body. */
+  bodies: string;
+  /** Elements for inside `<contact>` (pairs that must not collide). */
+  contact: string;
 }
 
 /** Simulation timestep for compiled robots, in seconds. */
@@ -144,7 +162,7 @@ function sensorParts(spec: RobotSpec, p: Parts): { geoms: string; sensors: strin
 }
 
 /** Build the robot's MJCF fragments. The spec must already be valid. */
-export function robotFragments(spec: RobotSpec, pose: Pose = { x: 0, y: 0, yaw: 0 }): RobotFragments {
+export function robotFragments(spec: RobotSpec, pose: Pose = { x: 0, y: 0, yaw: 0 }, mounted?: MountedParts): RobotFragments {
   const p = resolve(spec);
   const { chassis, wheel, motor } = p;
   const [hx, hy, hz] = chassis.halfSize;
@@ -157,7 +175,7 @@ export function robotFragments(spec: RobotSpec, pose: Pose = { x: 0, y: 0, yaw: 
     <body name="${ROBOT_BODY}" pos="${vec(pose.x, pose.y, z)}" quat="${quat}">
       <freejoint name="${ROBOT_BODY}"/>
       <geom name="chassis" type="box" size="${vec(hx, hy, hz)}" mass="${fmt(chassis.mass + 2 * motor.mass)}" rgba="${color}"/>
-      <geom name="nose" type="box" size="${vec(0.01, hy * 0.6, 0.002)}" pos="${vec(hx - 0.012, 0, hz + 0.002)}" rgba="0.95 0.95 0.97 1" ${VISUAL}/>${casterGeoms("front", p)}${casterGeoms("back", p)}${sensorGeoms}${wheelBody("left", p)}${wheelBody("right", p)}
+      <geom name="nose" type="box" size="${vec(0.01, hy * 0.6, 0.002)}" pos="${vec(hx - 0.012, 0, hz + 0.002)}" rgba="0.95 0.95 0.97 1" ${VISUAL}/>${casterGeoms("front", p)}${casterGeoms("back", p)}${sensorGeoms}${mounted?.bodies ?? ""}${wheelBody("left", p)}${wheelBody("right", p)}
     </body>`;
 
   const actuator = (side: "left" | "right") => `
@@ -176,7 +194,16 @@ export function compile(spec: RobotSpec, options: CompileOptions = {}): string {
   const poseErrors = checkPose(options.pose);
   if (poseErrors.length) throw new SpecError(poseErrors);
   const valid = checked.spec;
-  const { body, actuators, sensors } = robotFragments(valid, options.pose);
+  const want = valid.ingredients?.length ?? 0;
+  const mounted = options.mounted;
+  if (want !== (mounted?.count ?? 0)) {
+    throw new SpecError([
+      want === 1
+        ? "This robot uses a home-made ingredient (part) that isn't in this browser, so it can't be built here."
+        : `This robot uses ${want} home-made ingredients (parts) that aren't all in this browser, so it can't be built here.`,
+    ]);
+  }
+  const { body, actuators, sensors } = robotFragments(valid, options.pose, want ? mounted : undefined);
   const floor =
     options.floor === false
       ? ""
@@ -184,12 +211,15 @@ export function compile(spec: RobotSpec, options: CompileOptions = {}): string {
     <light pos="0 0 4" dir="0 0 -1"/>
     <geom name="floor" type="plane" size="0 0 0.1" rgba="0.9 0.92 0.94 1"/>`;
   const sensorBlock = sensors ? `\n  <sensor>${sensors}\n  </sensor>` : "";
-  return `<mujoco model="${xmlAttr(options.modelName ?? valid.name)}">
+  // Robots made only of library parts are unchanged. (mount.ts writes ingredients' angles in degrees, like the rest of the model.)
+  const head = want && mounted!.asset ? `\n  <asset>${mounted!.asset}\n  </asset>` : "";
+  const contact = want && mounted!.contact ? `\n  <contact>${mounted!.contact}\n  </contact>` : "";
+  return `<mujoco model="${xmlAttr(options.modelName ?? valid.name)}">${head}
   <option timestep="${fmt(TIMESTEP)}" gravity="0 0 -9.81" integrator="implicitfast"/>
   <worldbody>${floor}${options.world ?? ""}${body}
   </worldbody>
   <actuator>${actuators}
-  </actuator>${sensorBlock}
+  </actuator>${sensorBlock}${contact}
 </mujoco>
 `;
 }
@@ -216,5 +246,10 @@ export function tryCompile(
   if (!checked.ok) return checked;
   const poseErrors = checkPose(options.pose);
   if (poseErrors.length) return { ok: false, errors: poseErrors };
-  return { ok: true, xml: compile(checked.spec, options), spec: checked.spec };
+  try {
+    return { ok: true, xml: compile(checked.spec, options), spec: checked.spec };
+  } catch (err) {
+    if (err instanceof SpecError) return { ok: false, errors: err.errors };
+    throw err;
+  }
 }

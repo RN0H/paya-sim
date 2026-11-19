@@ -393,7 +393,7 @@ it or by uploading a file, and it stays private until they share it.
       the A3 validator or is refused with a plain-language reason. Imported
       ingredients are stored only in the browser (IndexedDB, wrapped in
       try/catch) and appear in the parts panel under "My ingredients".
-- [ ] Traditional upload: an STL or MJCF file plus a guided card editor with
+- [x] Traditional upload: an STL or MJCF file plus a guided card editor with
       sensible defaults: pick a material (mass and inertia computed from
       shape and density), place attachment points by tapping the model, pick
       a joint type, and an automatic simplified collision shape. Phone first.
@@ -1212,3 +1212,34 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     explain or let people pick the spin axis.
   - MJCF parts store `collision: "box"` (the gate wants a primitive); the
     editor doesn't offer the choice since they collide as their own geoms.
+- 2026-11-19 (A9, part 4): done: putting your own ingredient on a robot,
+  which finishes box 2 (its e2e: upload an STL, fill the card with taps,
+  put it on the rover, drive it, reload, find it in My ingredients). Left in
+  A9: only sharing (box 4). While a home-made part is on the robot, "Share
+  recipe" already refuses with "Share the ingredient first…" instead of
+  making a link that would break. Notes:
+  - `RobotSpec.ingredients?: { id, spot, point }[]` (id = the package's
+    SHA-256, spot = `top` | `front` | `back`, point = index into the card's
+    attachments; one part per spot). Left out when empty, so robots without
+    parts keep their links and hashes. `decodeShare` accepts it through
+    `validateSpec`; box 4 must add the matching `IngredientRef`s.
+  - `src/robot/mount.ts` (pure): `mountParts(spec, lookup)` →
+    `MountedParts` for `compile()`'s new `mounted` option (compile throws
+    a plain SpecError when a spec's parts weren't fitted, rather than
+    leaving them off). `envScene(env, spec, mounted?)` passes it through.
+    The chosen point goes on the spot with its axis pointing into the
+    chassis; "hinge" spins there, "slide" moves up to 1 cm outwards only;
+    parts never collide with the robot's wheels; an STL part that would
+    touch the ground is refused (MJCF parts aren't ground-checked yet).
+    The robot model stays in degrees (the environments' tape uses degree
+    `euler`), so an MJCF part's angles are converted (`fragmentInDegrees`).
+  - Only the page passes `mounted` so far: policy rollouts, claims and the
+    `.mjz` export (`src/policy/rollout.ts`, `src/share/mjz.ts`) refuse a
+    robot with home-made parts with that SpecError. A6 / box 4 must thread
+    the checked parts through when links carry ingredients.
+  - UI: "Put on robot" in My ingredients; "On your robot" (`builder.mountsSection`,
+    placed after My ingredients) with Where / Touches at / Take off. Stored
+    parts pass the gate again before their first use in a session
+    (`checkedParts` in main.ts). Removing a part from My ingredients takes it
+    off the robot.
+

@@ -122,3 +122,16 @@ export function looksLikeIngredientFile(name: string, firstText: string): boolea
   if (/\.json$/i.test(name)) return true;
   return /^\s*\{/.test(firstText);
 }
+
+/**
+ * Why a recipe whose robot carries the user's own (private) ingredients
+ * can't be shared yet. `names` are the quoted ingredient names.
+ */
+export function privateIngredientsMessage(names: readonly string[]): string {
+  const list = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
+  const it = names.length === 1 ? "it" : "them";
+  return (
+    `Share the ingredient first. Your robot uses ${list} from My ingredients, which ${names.length === 1 ? "is" : "are"} only in this browser, ` +
+    `so a link would break for whoever opens it. Sharing your own ingredients isn't ready yet: to share this recipe now, take ${it} off your robot in Build (“On your robot”).`
+  );
+}

@@ -32,7 +32,29 @@ export interface RobotSpec {
   sensors: SensorId[];
   /** Chassis colour as "#rrggbb". Optional. */
   color?: string;
+  /**
+   * The user's own ingredients (A9) fitted to the chassis, at most one per
+   * spot. Optional: robots made only from library parts leave it out, so
+   * their links and hashes are unchanged.
+   */
+  ingredients?: IngredientMount[];
 }
+
+/** Where on the chassis an ingredient can be fitted (the sides hold the wheels). */
+export const MOUNT_SPOTS = ["top", "front", "back"] as const;
+export type MountSpot = (typeof MOUNT_SPOTS)[number];
+
+/** One of the user's own ingredients, fitted to the robot. */
+export interface IngredientMount {
+  /** The ingredient: SHA-256 (hex) of its package file. */
+  id: string;
+  spot: MountSpot;
+  /** Which of the ingredient's attachment points touches the chassis (index into its card's list). */
+  point: number;
+}
+
+/** Most attachment points a card can list (`MAX_ATTACHMENTS` in ingredient.ts). */
+const MAX_POINT_INDEX = 15;
 
 /**
  * A deep copy of a spec. Specs are plain JSON, so a JSON round trip is
@@ -88,7 +110,7 @@ export function validateSpec(input: unknown): ValidationResult {
   }
 }
 
-const FIELDS = ["version", "name", "chassis", "wheels", "motor", "caster", "sensors", "color"] as const;
+const FIELDS = ["version", "name", "chassis", "wheels", "motor", "caster", "sensors", "color", "ingredients"] as const;
 
 function check(input: unknown): ValidationResult {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -134,6 +156,8 @@ function check(input: unknown): ValidationResult {
     errors.push(`The colour ${JSON.stringify(s.color)} isn't valid; use a hex colour like "#3366cc".`);
   }
 
+  const mounts = checkMounts(s.ingredients, errors);
+
   // Physical fit: the chassis must clear the ground on these wheels. All
   // bundled parts fit; this guards future parts and hand-written specs.
   if (errors.length === 0) {
@@ -155,5 +179,46 @@ function check(input: unknown): ValidationResult {
     sensors: [...(s.sensors as SensorId[])],
   };
   if (s.color !== undefined) spec.color = s.color as string;
+  if (mounts.length) spec.ingredients = mounts;
   return { ok: true, spec };
+}
+
+const SPOT_WORDS: Record<MountSpot, string> = { top: "on top", front: "at the front", back: "at the back" };
+
+/** Plain words for a spot: "on top", "at the front", "at the back". */
+export const spotWords = (spot: MountSpot): string => SPOT_WORDS[spot];
+
+function checkMounts(input: unknown, errors: string[]): IngredientMount[] {
+  if (input === undefined) return [];
+  if (!Array.isArray(input)) {
+    errors.push("The robot's list of its own ingredients isn't described properly.");
+    return [];
+  }
+  if (input.length > MOUNT_SPOTS.length) {
+    errors.push(`A robot can carry at most ${MOUNT_SPOTS.length} of your own ingredients: one on top, one at the front and one at the back.`);
+    return [];
+  }
+  const out: IngredientMount[] = [];
+  const used = new Set<string>();
+  for (const x of input as unknown[]) {
+    const o = typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : null;
+    const get = (k: string): unknown => (o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+    const id = get("id");
+    const spot = get("spot");
+    const point = get("point");
+    const extra = o ? Object.keys(o).filter((k) => !["id", "spot", "point"].includes(k)) : [];
+    if (!o || typeof id !== "string" || !/^[0-9a-f]{64}$/.test(id) || extra.length) {
+      errors.push("One of the robot's own ingredients isn't described properly.");
+    } else if (typeof spot !== "string" || !(MOUNT_SPOTS as readonly string[]).includes(spot)) {
+      errors.push(`An ingredient can go ${MOUNT_SPOTS.map((p) => SPOT_WORDS[p]).join(", ")}.`);
+    } else if (!Number.isInteger(point) || (point as number) < 0 || (point as number) > MAX_POINT_INDEX) {
+      errors.push("One of the robot's own ingredients names an attachment point that doesn't exist.");
+    } else if (used.has(spot)) {
+      errors.push(`Only one ingredient fits ${SPOT_WORDS[spot as MountSpot]}. Move one of them to another spot.`);
+    } else {
+      used.add(spot);
+      out.push({ id, spot: spot as MountSpot, point: point as number });
+    }
+  }
+  return out;
 }
