@@ -16,6 +16,7 @@
 import type { Mujoco } from "../physics/engine";
 import { PartPreview, type SurfacePick } from "../render/partPreview";
 import { readModelFile } from "../robot/modelSource";
+import { MAX_NAME_CHARS } from "../robot/ingredient";
 import { button, cssToken, el, iconButton, select } from "./components";
 import {
   COLLISION_CHOICES,
@@ -101,17 +102,20 @@ export class CardEditor {
   private submit: SubmitIngredient | null = null;
   private returnFocus: HTMLElement | null = null;
   private busy = false;
+  private opening = false;
+  /** Counts openings, so a late answer can't act on a newer card. */
+  private session = 0;
 
   constructor(private readonly opts: CardEditorOptions) {
     const field = (id: string, label: string, control: HTMLElement, ...after: HTMLElement[]) =>
       el("div", { className: "ce-field" }, el("label", { htmlFor: id }, label), control, ...after);
 
-    this.heading = el("h2", { id: "ce-title", tabIndex: -1 }, "Make an ingredient");
+    this.heading = el("h2", { id: "ce-title", tabIndex: -1 }, "Make an ingredient (part)");
     this.fromLine = el("p", { className: "ce-lede" });
     this.previewBox = el("div", { className: "ce-preview" });
     this.previewHint = el("p", { className: "b-detail ce-hint", id: "ce-hint" });
 
-    this.nameInput = el("input", { id: "ce-name", type: "text", maxLength: 40, autocomplete: "off", className: "ce-input" });
+    this.nameInput = el("input", { id: "ce-name", type: "text", maxLength: MAX_NAME_CHARS, autocomplete: "off", className: "ce-input" });
     this.nameInput.addEventListener("input", () => this.change({ name: this.nameInput.value }));
 
     this.units = select("ce-units", choices(UNITS));
@@ -185,15 +189,23 @@ export class CardEditor {
     this.root.setAttribute("aria-labelledby", "ce-title");
     this.root.dataset.noDrive = "";
     this.root.hidden = true;
-    this.root.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        this.close();
-      } else if (e.key === "Tab") this.trapTab(e);
-    });
     document.body.append(this.root);
   }
+
+  /**
+   * Keys while open, caught on the window before the page's own handlers: focus
+   * can fall to <body> (a tap on plain text), and Escape must still close this
+   * editor, not the builder behind it.
+   */
+  private readonly onKey = (e: KeyboardEvent): void => {
+    if (e.key === "Escape") {
+      // Escape that closes a dropdown's own list doesn't throw the card away.
+      if (e.target instanceof HTMLSelectElement) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.close();
+    } else if (e.key === "Tab") this.trapTab(e);
+  };
 
   get isOpen(): boolean {
     return !this.root.hidden;
@@ -215,6 +227,16 @@ export class CardEditor {
    */
   async open(fileName: string, bytes: Uint8Array, submit: SubmitIngredient): Promise<string | null> {
     const shown = shortName(fileName);
+    if (this.isOpen || this.opening) return `Finish or close the part you're making first, then add "${shown}".`;
+    this.opening = true;
+    try {
+      return await this.openNow(fileName, shown, bytes, submit);
+    } finally {
+      this.opening = false;
+    }
+  }
+
+  private async openNow(fileName: string, shown: string, bytes: Uint8Array, submit: SubmitIngredient): Promise<string | null> {
     const model = await readModelFile(fileName, bytes);
     if (!model.ok) return `Couldn't use "${shown}". ${model.reasons[0] ?? ""}`.trim();
     const part = startDraft(this.opts.mj, fileName, model.value);
@@ -240,6 +262,8 @@ export class CardEditor {
 
     this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.root.hidden = false;
+    this.session++;
+    window.addEventListener("keydown", this.onKey, true);
     for (const b of this.opts.background) b.inert = true;
     this.makePreview();
     this.refresh(true);
@@ -248,8 +272,10 @@ export class CardEditor {
   }
 
   close(): void {
-    if (this.root.hidden) return;
+    // While the part is being checked it may already be on its way into My ingredients: wait for the answer.
+    if (this.root.hidden || this.busy) return;
     this.root.hidden = true;
+    window.removeEventListener("keydown", this.onKey, true);
     for (const b of this.opts.background) b.inert = false;
     this.preview?.dispose();
     this.preview = null;
@@ -284,11 +310,19 @@ export class CardEditor {
 
   private addSidePoint(side: SideId): void {
     if (!this.draft || !this.bounds) return;
+    if (sizeProblem(this.bounds)) {
+      this.say("Pick units that make the part a usable size first.");
+      return;
+    }
     this.addPoint(sidePoint(side, this.bounds, this.draft.attachments));
   }
 
   private onTap(hit: SurfacePick | null): void {
     if (!this.draft) return;
+    if (this.bounds && sizeProblem(this.bounds)) {
+      this.say("Pick units that make the part a usable size first.");
+      return;
+    }
     if (!hit) {
       this.say("That tap missed the part. Tap on the part itself.");
       return;
@@ -384,7 +418,8 @@ export class CardEditor {
       ),
     );
     if (points.length === 0) this.pointList.append(el("li", { className: "b-detail ce-point-none" }, "None yet."));
-    this.preview?.setPoints(points, selected);
+    // While the size is refused the preview still shows the last good size: don't draw points at the new one.
+    if (!(this.bounds && sizeProblem(this.bounds))) this.preview?.setPoints(points, selected);
   }
 
   // ---- finishing -----------------------------------------------------------------------
@@ -400,20 +435,20 @@ export class CardEditor {
       if (!draft.name.trim()) this.nameInput.focus();
       return;
     }
+    const session = this.session;
     this.setBusy(true);
+    let added = false;
     try {
       // Let "Checking…" show before the physics check holds the page for a moment.
       await new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       const text = JSON.stringify(draftPackage(part, draft));
       const refused = await submit(`${draft.name.trim()}.json`, text);
-      if (refused) {
-        this.showError(refused);
-        return;
-      }
-      this.close();
+      if (refused) this.showError(refused);
+      else added = true;
     } finally {
       this.setBusy(false);
     }
+    if (added && session === this.session) this.close();
   }
 
   private setBusy(busy: boolean): void {
@@ -439,7 +474,10 @@ export class CardEditor {
     if (focusable.length === 0) return;
     const firstEl = focusable[0]!;
     const lastEl = focusable[focusable.length - 1]!;
-    if (e.shiftKey && (document.activeElement === firstEl || document.activeElement === this.heading)) {
+    if (!this.root.contains(document.activeElement)) {
+      e.preventDefault();
+      (e.shiftKey ? lastEl : firstEl).focus();
+    } else if (e.shiftKey && (document.activeElement === firstEl || document.activeElement === this.heading)) {
       e.preventDefault();
       lastEl.focus();
     } else if (!e.shiftKey && document.activeElement === lastEl) {

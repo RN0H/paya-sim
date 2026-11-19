@@ -8,7 +8,7 @@ import { templateSpec } from "./robot/templates";
 import type { RobotSpec } from "./robot/spec";
 import { BuilderPanel } from "./ui/builder";
 import { MyIngredients } from "./ui/myIngredients";
-import { CardEditor } from "./ui/cardEditor";
+import type { CardEditor } from "./ui/cardEditor";
 import { openIngredientStore } from "./ui/ingredientDb";
 import { looksLikeIngredientFile } from "./ui/myIngredientsModel";
 import { validateIngredient } from "./robot/ingredient";
@@ -456,8 +456,12 @@ async function main(): Promise<void> {
     const myIngredients = new MyIngredients({
       store: openIngredientStore(),
       validate: (bytes) => validateIngredient(mj, bytes),
-      makeIngredient: (name, bytes, submit) => {
-        cardEditor ??= new CardEditor({ mj, background: [$(".bar"), $("#remix"), $(".workspace")] });
+      makeIngredient: async (name, bytes, submit) => {
+        // Loaded on first use: it's not on the page's load path.
+        if (!cardEditor) {
+          const { CardEditor } = await import("./ui/cardEditor");
+          cardEditor ??= new CardEditor({ mj, background: [$(".bar"), $("#remix"), $(".workspace")] });
+        }
         return cardEditor.open(name, bytes, submit);
       },
     });
@@ -740,7 +744,8 @@ async function main(): Promise<void> {
       dragDepth = 0;
       overlay.hidden = true;
       const file = e.dataTransfer?.files[0];
-      if (file) void openFile(file);
+      // Nothing opens behind the card editor while it's showing.
+      if (file && !cardEditor?.isOpen) void openFile(file);
     });
 
     // Adaptive quality: if the device can't hold ~24 fps, drop to the cheap

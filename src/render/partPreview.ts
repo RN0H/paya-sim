@@ -70,10 +70,19 @@ export class PartPreview {
     this.controls.enablePan = false;
     this.controls.addEventListener("change", () => this.render());
 
+    // A tap is one finger down and up again in about the same place; a second finger (a pinch) cancels it.
+    const pointers = new Set<number>();
     canvas.addEventListener("pointerdown", (e) => {
-      this.down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+      pointers.add(e.pointerId);
+      this.down = pointers.size === 1 && e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId } : null;
     });
+    const lift = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      if (e.type === "pointercancel") this.down = null;
+    };
+    canvas.addEventListener("pointercancel", lift);
     canvas.addEventListener("pointerup", (e) => {
+      lift(e);
       const d = this.down;
       this.down = null;
       if (!d || d.id !== e.pointerId) return;

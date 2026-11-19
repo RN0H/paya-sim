@@ -228,12 +228,19 @@ test("desktop: the whole editor with the keyboard only", async ({ page }) => {
   await expect(mine(page).getByRole("list")).toContainText("Big gear");
   await expect(add).toBeFocused();
 
-  // Escape closes without adding, and gives focus back.
+  // Escape closes without adding, and gives focus back, even after a click on plain text moved focus
+  // out of every control (it must close the editor, not the builder behind it).
   await add.focus();
   await mine(page).locator('input[type="file"]').setInputFiles(wheelStl("another.stl"));
   await expect(ed).toBeVisible();
+  // A second file while one is being made is turned away, and the first card is kept.
+  await mine(page).locator('input[type="file"]').setInputFiles(wheelStl("third.stl"));
+  await expect(mine(page).getByRole("alert")).toContainText(`Finish or close the part you're making first, then add "third.stl".`);
+  await expect(ed).toContainText('From "another.stl"');
+  await ed.getByRole("heading", { name: "Attachment points" }).click();
   await page.keyboard.press("Escape");
   await expect(ed).toBeHidden();
+  await expect(builder(page)).toBeVisible();
   await expect(add).toBeFocused();
   await expect(mine(page).getByRole("listitem")).toHaveCount(1);
 });
@@ -244,7 +251,7 @@ test("a file that isn't a part never opens the editor, and says why", async ({ p
   await mine(page).locator('input[type="file"]').setInputFiles({ name: "notes.stl", mimeType: "model/stl", buffer: Buffer.from("hello, not a mesh") });
   await expect(mine(page).getByRole("alert")).toContainText(`Couldn't use "notes.stl". The STL mesh isn't readable`);
   await expect(editor(page)).toBeHidden();
-  // An archive with two models and no model.xml.
+  // A model with two separate parts at the top of its world.
   await mine(page).locator('input[type="file"]').setInputFiles({ name: "two.xml", mimeType: "text/xml", buffer: Buffer.from("<mujoco><worldbody><body/><body/></worldbody></mujoco>") });
   await expect(mine(page).getByRole("alert")).toContainText("An ingredient is one part");
   await expect(editor(page)).toBeHidden();

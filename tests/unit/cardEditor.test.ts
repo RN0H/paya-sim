@@ -106,7 +106,7 @@ describe("defaults for an uploaded STL", () => {
     const m1 = partMass(mj, part, rubber);
     const m2 = partMass(mj, part, steel);
     if (!m1.ok || !m2.ok) throw new Error("mass failed");
-    // A 60 mm × 20 mm rubber wheel: about π · 0.03² · 0.02 · 1100 ≈ 62 g (MuJoCo fits the cylinder from the mesh's inertia: 58 g).
+    // A 60 mm × 20 mm rubber wheel: about π · 0.03² · 0.02 · 1100 ≈ 62 g (it collides as its outline, a 32-sided prism: 62 g).
     expect(m1.value).toBeGreaterThan(0.055);
     expect(m1.value).toBeLessThan(0.065);
     expect(m2.value / m1.value).toBeCloseTo(MATERIALS.steel / MATERIALS.rubber, 6);

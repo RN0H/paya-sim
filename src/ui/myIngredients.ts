@@ -121,7 +121,12 @@ export class MyIngredients {
         this.showError(`Couldn't read "${shortName(file.name)}". Try adding it again.`);
         return false;
       }
-      const refused = await makeIngredient(file.name, bytes, (name, text) => this.importText(name, text));
+      let refused: string | null;
+      try {
+        refused = await makeIngredient(file.name, bytes, (name, text) => this.importText(name, text));
+      } catch {
+        refused = `Couldn't open "${shortName(file.name)}" to make an ingredient. Try adding it again.`;
+      }
       this.showError(refused);
       return refused === null;
     }

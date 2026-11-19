@@ -255,7 +255,8 @@ export function startDraft(mj: Mujoco, fileName: string, model: ModelShape): Che
     if (fitProblem(mj, up)) draft.collision = "convex";
     return { ok: true, value: up };
   }
-  // MJCF parts are made of simple shapes already: they collide as themselves (the card's value is only a label).
+  // MJCF parts are made of simple shapes already and collide as themselves. The card still needs a
+  // primitive there (the A3 gate refuses "convex" for MJCF), so "box" is stored; the editor doesn't offer a choice.
   const draft: CardDraft = { ...base, collision: "box", attachments: [] };
   const up: UploadedPart = { fileName, model, kind, unitsFixed: true, draft };
   const b = partBounds(mj, up);
