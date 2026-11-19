@@ -1038,6 +1038,16 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     (one file, Node 20+) with `mujoco.wasm` and the guide beside it, as part
     of `npm run build`, so the site serves all three under `tools/`. In a
     checkout: `npm run ingredient -- check <file>`.
+- 2026-11-19 (Fix #32, core lane): programs from links can no longer reach
+    other servers. The site now carries a Content-Security-Policy in a
+    `<meta>` tag (`src/app/csp.ts`, added by `cspPlugin` in
+    `vite.config.ts`): scripts only from our own site. Program workers start
+    from `blob:` URLs inside a hidden `srcdoc` frame whose own policy adds
+    `connect-src 'self'` (`src/control/sandbox.ts`), because the page needs
+    `connect-src https:` for model and brain downloads and a JSON module
+    import is checked against `connect-src`. The name deny-list
+    (`workerSafety.ts`) stays as defence in depth. Checked in Chromium only;
+    Safari/iOS and Firefox are owner checks.
 - 2026-11-18 (A5): done (the Hugging Face upload is the **(owner)** step).
   Notes for A6–A7:
   - `scripts/train-line-policy.mjs` (+ `scripts/line-policy-lib.ts`):
