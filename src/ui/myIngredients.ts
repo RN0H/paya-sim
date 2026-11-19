@@ -15,7 +15,16 @@ export interface MyIngredientsOptions {
   store: Promise<IngredientStore>;
   /** The A3 gate, bound to the physics engine. */
   validate(bytes: Uint8Array): Checked<ValidIngredient>;
+  /**
+   * Open the card editor for a 3D file (.stl, .xml, .mjz). It hands the
+   * finished package to `submit`. Resolves to the plain reason when the file
+   * can't be used, else null. Without it, only ingredient files can be added.
+   */
+  makeIngredient?(fileName: string, bytes: Uint8Array, submit: (fileName: string, text: string) => Promise<string | null>): Promise<string | null>;
 }
+
+/** 3D files that go to the card editor rather than being read as an ingredient file. */
+export const isModelFile = (name: string): boolean => /\.(stl|xml|mjz)$/i.test(name);
 
 let uid = 0;
 
@@ -36,7 +45,7 @@ export class MyIngredients {
   constructor(private readonly opts: MyIngredientsOptions) {
     const headingId = `b-mine-${++uid}`;
     const inputId = `${headingId}-file`;
-    this.input = el("input", { id: inputId, type: "file", accept: ".json,application/json", className: "visually-hidden" });
+    this.input = el("input", { id: inputId, type: "file", accept: opts.makeIngredient ? ".json,.stl,.xml,.mjz,application/json,model/stl" : ".json,application/json", className: "visually-hidden" });
     // The visible button opens the picker; the input itself is out of the tab order.
     this.input.tabIndex = -1;
     this.input.setAttribute("aria-hidden", "true");
@@ -66,7 +75,9 @@ export class MyIngredients {
       el(
         "p",
         { className: "b-detail", id: `${headingId}-about` },
-        "Your own parts, added from an ingredient file (.json). They stay in this browser until you share them.",
+        opts.makeIngredient
+          ? "Your own parts, made from a 3D file (.stl, or a MuJoCo .xml or .mjz) or added from an ingredient file (.json). They stay in this browser until you share them."
+          : "Your own parts, added from an ingredient file (.json). They stay in this browser until you share them.",
         // Dropping needs a mouse: phones don't show this part.
         el("span", { className: "b-mine-drop" }, " You can also drop the file on the page."),
       ),
@@ -93,41 +104,64 @@ export class MyIngredients {
     this.render();
   }
 
-  /** Check a file and keep it if it passes. Returns true when it was added. */
+  /**
+   * Check a file and keep it if it passes. Returns true when it was added.
+   * A 3D file opens the card editor instead (true when the editor opened).
+   */
   async importFile(file: File): Promise<boolean> {
     if (this.busy) {
       this.showError(`Still checking the last file. Add "${shortName(file.name)}" again in a moment.`);
       return false;
+    }
+    const makeIngredient = this.opts.makeIngredient;
+    if (makeIngredient && isModelFile(file.name)) {
+      await this.ready;
+      const bytes = await readBytes(file);
+      if (!bytes) {
+        this.showError(`Couldn't read "${shortName(file.name)}". Try adding it again.`);
+        return false;
+      }
+      const refused = await makeIngredient(file.name, bytes, (name, text) => this.importText(name, text));
+      this.showError(refused);
+      return refused === null;
     }
     this.setBusy(true);
     try {
       await this.ready;
       // Let "Checking…" show before the physics check holds the page for a moment.
       await new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-      let bytes: Uint8Array;
-      try {
-        bytes = new Uint8Array(await file.arrayBuffer());
-      } catch {
+      const bytes = await readBytes(file);
+      if (!bytes) {
         this.showError(`Couldn't read "${shortName(file.name)}". Try adding it again.`);
         return false;
       }
-      const result = importIngredient(file.name, bytes, (b) => this.opts.validate(b), this.items, Date.now());
-      if (!result.ok) {
-        this.showError(result.message);
-        return false;
-      }
-      const saved = await this.store!.put(result.item);
-      this.items = [result.item, ...this.items];
-      this.showError(null);
-      this.render();
-      const said = saved
-        ? `Added "${result.item.name}" to My ingredients.`
-        : `Added "${result.item.name}" for now, but this browser couldn't save it for next time.`;
-      toast(said); // also read out by screen readers
-      return true;
+      const refused = await this.importBytes(file.name, bytes);
+      this.showError(refused);
+      return refused === null;
     } finally {
       this.setBusy(false);
     }
+  }
+
+  /** Check and keep a package the card editor made. Resolves to the plain reason it was refused, or null. */
+  private async importText(fileName: string, text: string): Promise<string | null> {
+    await this.ready;
+    const refused = await this.importBytes(fileName, new TextEncoder().encode(text));
+    if (refused === null) this.showError(null);
+    return refused;
+  }
+
+  private async importBytes(fileName: string, bytes: Uint8Array): Promise<string | null> {
+    const result = importIngredient(fileName, bytes, (b) => this.opts.validate(b), this.items, Date.now());
+    if (!result.ok) return result.message;
+    const saved = await this.store!.put(result.item);
+    this.items = [result.item, ...this.items];
+    this.render();
+    const said = saved
+      ? `Added "${result.item.name}" to My ingredients.`
+      : `Added "${result.item.name}" for now, but this browser couldn't save it for next time.`;
+    toast(said); // also read out by screen readers
+    return null;
   }
 
   private async removeItem(item: StoredIngredient, index: number): Promise<void> {
@@ -174,9 +208,18 @@ export class MyIngredients {
   }
 
   private showError(message: string | null): void {
+    if (message === null && this.errorBox.hidden) return;
     // Clear first, so the same refusal twice in a row is read out again.
     this.errorBox.textContent = "";
     this.errorBox.hidden = message === null;
     if (message !== null) requestAnimationFrame(() => (this.errorBox.textContent = message));
+  }
+}
+
+async function readBytes(file: File): Promise<Uint8Array | null> {
+  try {
+    return new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return null;
   }
 }
