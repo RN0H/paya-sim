@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
+import { cspMetaTag } from "./src/app/csp.ts";
 
 /** Oldest browsers we support: iOS/macOS Safari 15, and Chromium/Firefox of the same era. */
 export const BUILD_TARGET = ["es2021", "safari15", "chrome90", "edge90", "firefox90"];
@@ -95,11 +96,33 @@ export function toolsDevPlugin(): Plugin {
   };
 }
 
+/**
+ * Puts the Content-Security-Policy (src/app/csp.ts) into index.html, right
+ * after the charset and before any script, in dev and in the build.
+ */
+export function cspPlugin(): Plugin {
+  let dev = false;
+  return {
+    name: "paya-csp",
+    configResolved(config) {
+      dev = config.command === "serve";
+    },
+    transformIndexHtml: {
+      order: "pre",
+      handler(html) {
+        const charset = '<meta charset="utf-8" />';
+        if (!html.includes(charset)) throw new Error("index.html: expected <meta charset=\"utf-8\" /> to put the CSP after");
+        return html.replace(charset, `${charset}\n    ${cspMetaTag(dev)}`);
+      },
+    },
+  };
+}
+
 // Served from https://rn0h.github.io/pai-sim/, so assets live under /pai-sim/.
 export default defineConfig({
   base: "/pai-sim/",
   // Python programs: Pyodide is served from our own site, loaded on first use.
-  plugins: [pyodidePlugin(), toolsDevPlugin()],
+  plugins: [cspPlugin(), pyodidePlugin(), toolsDevPlugin()],
   // Older iPhones can't update Safari past iOS 15/16, and Safari < 16.4 rejects
   // newer syntax (e.g. class static blocks in Three.js) with a blank page, so
   // lower the bundle to what Safari 15 parses. See tests/unit/compat.test.ts.

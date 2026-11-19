@@ -6,7 +6,9 @@
  *
  * Programs may come from share links (M6), so before any user code runs
  * the worker removes what it doesn't need: messaging the page directly and
- * the network (no tracking beacons from someone else's code).
+ * the network APIs (./workerSafety.ts). Loading code from other servers
+ * (`import()`) is blocked by the page's Content-Security-Policy, which this
+ * worker inherits because ./host.ts starts it from a blob: URL (./sandbox.ts).
  */
 import type { TickMessage } from "./api";
 import { ProgramRunner } from "./program";

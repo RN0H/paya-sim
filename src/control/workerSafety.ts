@@ -4,6 +4,11 @@
  * more workers, storage, and the network (no tracking beacons from someone
  * else's code, since programs can come from share links). Shared by the
  * JavaScript worker (./worker.ts) and the Python worker (./pyWorker.ts).
+ *
+ * This is defence in depth, not the boundary: a deny-list can't remove
+ * syntax such as `import("https://…")`. That is stopped by the page's
+ * Content-Security-Policy (src/app/csp.ts), which the workers inherit
+ * because they start from blob: URLs (./sandbox.ts).
  */
 
 const BLOCKED = [

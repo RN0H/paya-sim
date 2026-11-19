@@ -10,11 +10,14 @@ import { Controller, type ControllerEvents } from "./controller";
 import type { Sim } from "../physics/engine";
 // Vite bundles this as a classic worker in the build (module workers need
 // Firefox 114+) and serves it as a module worker in `npm run dev`.
-import ProgramWorker from "./worker?worker";
+import programWorkerUrl from "./worker?worker&url";
 // The Python worker script is small; Pyodide itself (~12 MB) is fetched by it, from our own site, on first use.
 // It's a module worker because Pyodide's loader only works in those.
 import pythonWorkerUrl from "./pyWorker?worker&url";
 import type { LoadReply } from "./pyWorker";
+// Both workers start from a blob: URL in a hidden frame, under a
+// Content-Security-Policy that keeps them off the network (see ./sandbox.ts).
+import { startSandboxedWorker, type SandboxedWorker } from "./sandbox";
 
 /** How long loading Python may take (a ~12 MB download the first time, on a slow phone). */
 export const PYTHON_LOAD_TIMEOUT_MS = 120_000;
@@ -29,7 +32,7 @@ export const SETUP_TIMEOUT_MESSAGE = `Your program's top-level code didn't finis
 export const TICK_TIMEOUT_MESSAGE = `Your loop() didn't finish within ${TICK_TIMEOUT_MS / 1000} second, so the program was stopped. Is there a loop inside it that never ends? (loop() is already called 50 times a second, so it doesn't need a while loop.)`;
 
 class WorkerBrain {
-  private worker: Worker | null;
+  private worker: SandboxedWorker | null;
   private timer = 0;
   /** seq of the tick waiting for an answer, or 0. */
   private pending = 0;
@@ -40,7 +43,10 @@ class WorkerBrain {
 
   constructor(language: Language, onReady: () => void) {
     this.loading = language === "python";
-    this.worker = language === "python" ? new Worker(pythonWorkerUrl, { type: "module" }) : new ProgramWorker();
+    this.worker =
+      language === "python"
+        ? startSandboxedWorker(pythonWorkerUrl, "module")
+        : startSandboxedWorker(programWorkerUrl, import.meta.env.DEV ? "module" : "classic");
     this.worker.onmessage = (e: MessageEvent<unknown>) => {
       if (this.loading) {
         this.loaded(e.data as LoadReply, onReady);
@@ -54,12 +60,11 @@ class WorkerBrain {
       clearTimeout(this.timer);
       this.controller?.receive(e.data);
     };
-    this.worker.onerror = (e) => {
-      e.preventDefault();
+    this.worker.onerror = (message) => {
       this.pending = 0;
       this.loading = false;
       clearTimeout(this.timer);
-      this.controller?.timeout(`The program's worker crashed: ${e.message || "unknown error"}.`);
+      this.controller?.timeout(`The program's worker crashed: ${message}.`);
     };
   }
 
