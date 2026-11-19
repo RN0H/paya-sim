@@ -23,8 +23,10 @@ import { startInWorker } from "./control/host";
 import { shareDetails } from "./share/details";
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
-import type { WeightFormat } from "./share/link";
+import type { PolicyRef, WeightFormat } from "./share/link";
 import type { PolicyClaimReply, PolicyClaimRequest, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
+import type { LivePolicy } from "./policy/live";
+import type { Mlp } from "./policy/mlp";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import { Guide, Welcome } from "./ui/firstRun";
@@ -105,6 +107,12 @@ export interface TestHooks {
   policyRollout(req: PolicyRolloutRequest): Promise<PolicyRolloutReply>;
   /** A5: parse a brain file, then measure its claim (claim.ts) with this page's MuJoCo. */
   policyClaim(req: PolicyClaimRequest): Promise<PolicyClaimReply>;
+  /**
+   * A3/A4: the shared brain playing in the live sim ("Watch it drive itself"):
+   * its state, why it stopped, policy ticks so far, and the trace hash of
+   * its first `trace.steps` physics steps (null until that many have run).
+   */
+  policy(): { state: "none" | "loading" | "running" | "failed"; error: string | null; ticks: number; trace: { steps: number; hash: string | null } };
   /** First run: is the welcome showing, which tour step is showing (null: none), and the last demo drive's distance. */
   firstRun(): { welcome: boolean; step: GuideStep | null; distance: number | null };
 }
@@ -151,6 +159,7 @@ async function main(): Promise<void> {
     policyParse: () => Promise.resolve({ error: "not ready", layers: [] }),
     policyRollout: () => Promise.resolve({ error: "not ready", runs: [] }),
     policyClaim: () => Promise.resolve({ error: "not ready", score: null, traceHash: "", laps: [] }),
+    policy: () => ({ state: "none", error: null, ticks: 0, trace: { steps: 0, hash: null } }),
   });
 
   const status = $("#status");
@@ -275,6 +284,15 @@ async function main(): Promise<void> {
     /** The running controller program, if any. It drives the wheels instead of the pad. */
     let program: Controller | null = null;
     let programFailure: string | null = null;
+    /**
+     * A3/A4: the shared recipe's brain driving the robot ("Watch it drive
+     * itself"), on the same control tick as programs. Playing it checks nothing.
+     */
+    let live: LivePolicy | null = null;
+    let liveMlp: Mlp | null = null;
+    let liveLoading: AbortController | null = null;
+    let liveError: string | null = null;
+    let remixBar: RemixBar | null = null;
     /** See TestHooks.programTrace. */
     let trace: number[][] = [];
     let traceBody = 0;
@@ -284,6 +302,11 @@ async function main(): Promise<void> {
       cur.sim,
       (s) => {
         if (goal && goalView) goal.update(goalView);
+        if (live && live.target === s) {
+          const go = live.beforeStep();
+          if (live.driver.state === "failed") setTimeout(() => stopWatching(live?.driver.error ?? null), 0);
+          return go;
+        }
         if (program) {
           if (demo && program === demo.ctl) measureDemo(s);
           const go = program.beforeStep();
@@ -343,11 +366,13 @@ async function main(): Promise<void> {
       banner.show(cur.envId ? findEnv(cur.envId) : null, cur.envId ? builtSpec : null);
       if (goal) banner.update(goal.status);
       const hasDrive = cur.drive !== null;
-      pad.hidden = !hasDrive || program !== null;
+      pad.hidden = !hasDrive || program !== null || live !== null;
       // Touch screens (phones, tablets) get touch wording.
       const touch = window.matchMedia("(pointer: coarse)").matches;
       const view = touch ? "drag to look around · pinch to zoom" : "drag to look around · scroll to zoom";
-      hint.textContent = program
+      hint.textContent = live
+        ? `The shared brain is driving (not checked on this device yet) · ${view}`
+        : program
         ? `Your program is driving · ${view}`
         : hasDrive
         ? `${touch ? "Drive with the arrow pad" : "Drive with arrow keys or WASD"} · ${view}`
@@ -391,6 +416,7 @@ async function main(): Promise<void> {
     const swapIn = (sim: Sim, sceneId: string, keepCamera: boolean, env: string | null = null) => {
       clearError();
       if (program) stopProgram("Stopped: the scene changed. Press Run to start it on this robot.");
+      if (live || liveLoading) stopWatching(null);
       const old = cur.sim;
       cur = makeCurrent(sim, sceneId, env);
       trackGoal();
@@ -564,6 +590,55 @@ async function main(): Promise<void> {
     /** The running program's language has loaded (Python takes a while the first time). */
     let programLoaded = false;
 
+    /** Stop the shared brain (or its download). `error` says why, when it failed. */
+    const stopWatching = (error: string | null) => {
+      liveLoading?.abort();
+      liveLoading = null;
+      // Its motors stop with it (the sim it drove may already be gone after a scene change).
+      if (live && live.target === cur.sim) live.release();
+      live = null;
+      liveError = error;
+      remixBar?.setWatching("idle");
+      if (error) toast(error, 8000);
+      syncUi();
+    };
+
+    /** Start (or start over) the shared brain on the robot showing. */
+    const restartWatching = (policy: PolicyRef, mlp: Mlp, announce = true) => {
+      void import("./policy/live").then(({ startLivePolicy }) => {
+        if (cur.sceneId !== BUILD_SCENE) return stopWatching("Open the recipe's robot to watch its brain drive it.");
+        const started = startLivePolicy(cur.sim, builtSpec, policy, mlp);
+        if (!started.ok) return stopWatching(started.errors.join(" "));
+        live = started.run;
+        liveMlp = mlp;
+        liveError = null;
+        override = null;
+        // A fresh attempt at the challenge, from the start, like Reset.
+        if (goal) {
+          goal.restart();
+          banner.update(goal.status);
+        }
+        remixBar?.setWatching("running");
+        if (announce) toast("Its brain is driving. This is the shared run; it hasn't been checked on this device yet.");
+        syncUi();
+      });
+    };
+
+    /** "Watch it drive itself": download and check the recipe's brain, then let it drive. */
+    const startWatching = async (policy: PolicyRef) => {
+      if (program) stopProgram("Stopped: the shared brain is driving now.");
+      stopWatching(null);
+      const ctl = (liveLoading = new AbortController());
+      remixBar?.setWatching("loading");
+      toast("Getting the robot's brain file and checking its fingerprint…");
+      const { loadSharedBrain } = await import("./policy/watch");
+      const got = await loadSharedBrain(policy, ctl.signal);
+      if (liveLoading !== ctl) return; // stopped or replaced meanwhile
+      liveLoading = null;
+      if (!got.ok) return stopWatching(got.error);
+      restartWatching(policy, got.mlp);
+    };
+
     const stopProgram = (message: string) => {
       program?.stop();
       program = null;
@@ -573,6 +648,7 @@ async function main(): Promise<void> {
     };
 
     const startProgram = (text: string, language: Language) => {
+      if (live || liveLoading) stopWatching(null);
       program?.stop();
       program = null;
       programFailure = null;
@@ -674,7 +750,8 @@ async function main(): Promise<void> {
     });
     if (opened) {
       const shared = opened;
-      new RemixBar($("#remix")).show({
+      const policy = shared.robot ? shared.policy : undefined;
+      (remixBar = new RemixBar($("#remix"))).show({
         name: coreName(shared),
         url: openedUrl,
         details: shareDetails(shared),
@@ -686,6 +763,7 @@ async function main(): Promise<void> {
               code.run();
             }
           : undefined,
+        watch: policy ? { start: () => void startWatching(policy), stop: () => stopWatching(null) } : undefined,
         afterDismiss: $<HTMLButtonElement>("#share-toggle"),
       });
     }
@@ -817,7 +895,8 @@ async function main(): Promise<void> {
         demoRetry(); // the tour's drive starts over (and stays the tour's)
         return;
       }
-      if (program && programCode !== null) startProgram(programCode, programLanguage);
+      if (live && liveMlp && opened?.policy) restartWatching(opened.policy, liveMlp, false);
+      else if (program && programCode !== null) startProgram(programCode, programLanguage);
       else cur.sim.reset();
       // A fresh attempt now, even while paused (the loop only checks the goal when it steps).
       if (goal) {
@@ -837,6 +916,12 @@ async function main(): Promise<void> {
       policyParse: async (bytes: number[], format: WeightFormat, name: string, padTo?: number) => (await import("./policy/testHooks")).policyParse(bytes, format, name, padTo),
       policyRollout: async (req: PolicyRolloutRequest) => (await import("./policy/testHooks")).policyRollout(mj, req),
       policyClaim: async (req: PolicyClaimRequest) => (await import("./policy/testHooks")).policyClaim(mj, req),
+      policy: () => ({
+        state: live ? (live.driver.state === "failed" ? "failed" : "running") : liveLoading ? "loading" : liveError ? "failed" : "none",
+        error: live?.driver.error ?? liveError,
+        ticks: live?.driver.ticks ?? 0,
+        trace: live?.traceHash() ?? { steps: 0, hash: null },
+      }),
       time: () => cur.sim.time,
       stats: () => ({ ...loop.stats, lowQuality: view.isLowQuality }),
       bodyPos: (name: string) => {

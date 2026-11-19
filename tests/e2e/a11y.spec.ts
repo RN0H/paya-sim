@@ -214,6 +214,23 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.getByRole("region", { name: "Remix" })).toContainText("Claimed score");
   await audit(page, "the remix bar's Details");
   await shot("remix-details");
+
+  // A3/A4: the shared line follower's brain driving the robot ("Watch it drive itself"),
+  // its file served from the checked-in fixture at a Hugging Face-style address.
+  const weights = readFileSync(new URL("../fixtures/policies/line-follower/model.safetensors", import.meta.url));
+  const lineIo = JSON.parse(readFileSync(new URL("../fixtures/policies/line-follower/io.json", import.meta.url), "utf8"));
+  const brainUrl = "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567/model.safetensors";
+  await page.route(brainUrl, (route) => route.fulfill({ status: 200, body: weights, headers: { "access-control-allow-origin": "*" } }));
+  const watchable = v2Recipe();
+  watchable.policy = { ...watchable.policy!, io: lineIo, weights: { sha256: sha256Hex(new Uint8Array(weights)), url: brainUrl, format: "safetensors" } };
+  delete watchable.ingredients;
+  await open(page, `./#s=${await encodeShare(watchable)}`);
+  await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Watch it drive itself" }).click();
+  await expect(page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Stop watching" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".ui-toast")).toContainText("Its brain is driving");
+  await audit(page, "a shared brain driving");
+  await shot("watch-policy");
+  await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Stop watching" }).click();
 }
 
 for (const scheme of ["light", "dark"] as const) {

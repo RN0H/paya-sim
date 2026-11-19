@@ -1,0 +1,116 @@
+/**
+ * Downloading a recipe's brain (policy weights) file: only from a public
+ * https address, never more than the size limit, and its SHA-256 checked
+ * against the recipe's before a single byte is parsed. A mismatch refuses
+ * to run. Never throws; every refusal is a plain sentence.
+ *
+ * Pure: takes the `fetch` to use (the page passes the browser's, tests pass
+ * a fake), no DOM, no Three.js.
+ */
+import { sha256Hex } from "../share/hash";
+import { looksLikePickle, type PolicyRef } from "../share/link";
+import { POLICY_LIMITS, TOO_BIG } from "./limits";
+import { isPickleName, PICKLE_REFUSED } from "./load";
+
+export type FetchLike = (url: string, init: { signal?: AbortSignal; credentials: "omit"; redirect: "follow"; cache: "no-store" | "default" }) => Promise<{
+  ok: boolean;
+  status: number;
+  headers: { get(name: string): string | null };
+  body?: ReadableStream<Uint8Array> | null;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}>;
+
+export type FetchResult = { ok: true; bytes: Uint8Array } | { ok: false; error: string };
+
+export const NOT_HTTPS = "This robot's brain file isn't on a secure (https) address, so we won't download it.";
+export const PRIVATE_ADDRESS = "This robot's brain file points at a computer on a private network, so we won't download it from a shared link.";
+export const HASH_MISMATCH = "This robot's brain file has changed since it was shared, so we won't run it.";
+export const DOWNLOAD_FAILED = "We couldn't download this robot's brain file. Check your connection and try again.";
+export const DOWNLOAD_CANCELLED = "Stopped downloading the robot's brain file.";
+export const notFound = (status: number) => `We couldn't download this robot's brain file (the server answered ${status}).`;
+
+/**
+ * True for addresses that name this device or a private network
+ * (localhost, 127.x, 10.x, 172.16–31.x, 192.168.x, 169.254.x, IPv6 loopback,
+ * unique-local and link-local). A shared link must not make a phone poke at
+ * the network it's on. Names that only *resolve* to such addresses can't be
+ * spotted from here; https plus the hash check still apply to them.
+ */
+export function isPrivateHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  }
+  if (h.includes(":")) return h === "::" || h === "::1" || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || h.startsWith("::ffff:");
+  return false;
+}
+
+/** Why this address can't be downloaded from, or null if it can. */
+export function weightsUrlProblem(url: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return NOT_HTTPS;
+  }
+  if (u.protocol !== "https:" || u.username || u.password) return NOT_HTTPS;
+  if (looksLikePickle(url) || isPickleName(u.pathname)) return PICKLE_REFUSED;
+  if (isPrivateHost(u.hostname)) return PRIVATE_ADDRESS;
+  return null;
+}
+
+/** Read a response body, giving up as soon as it passes `max` bytes. */
+async function readCapped(res: Awaited<ReturnType<FetchLike>>, max: number): Promise<Uint8Array | null> {
+  const declared = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) return null;
+  if (!res.body || typeof res.body.getReader !== "function") {
+    const all = new Uint8Array(await res.arrayBuffer());
+    return all.length > max ? null : all;
+  }
+  const reader = res.body.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+/**
+ * Download a recipe's brain file and check its fingerprint. The bytes come
+ * back only when their SHA-256 is exactly the recipe's.
+ */
+export async function fetchPolicyWeights(policy: PolicyRef, fetcher: FetchLike, signal?: AbortSignal): Promise<FetchResult> {
+  const { url, sha256 } = policy.weights;
+  const problem = weightsUrlProblem(url);
+  if (problem) return { ok: false, error: problem };
+  let bytes: Uint8Array | null;
+  try {
+    // No cookies or credentials: a shared link must not act as the person who opened it.
+    const res = await fetcher(url, { signal, credentials: "omit", redirect: "follow", cache: "default" });
+    if (!res.ok) return { ok: false, error: notFound(res.status) };
+    bytes = await readCapped(res, POLICY_LIMITS.maxFileBytes);
+  } catch {
+    return { ok: false, error: signal?.aborted ? DOWNLOAD_CANCELLED : DOWNLOAD_FAILED };
+  }
+  if (bytes === null) return { ok: false, error: TOO_BIG };
+  // The fingerprint is checked before anything reads the file.
+  if (sha256Hex(bytes) !== sha256) return { ok: false, error: HASH_MISMATCH };
+  return { ok: true, bytes };
+}

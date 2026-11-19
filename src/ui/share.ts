@@ -219,6 +219,8 @@ export interface RemixInfo {
   parent: { name: string; url: string } | null;
   /** Runs the link's program (absent when it has none). */
   run?: () => void;
+  /** Plays the link's robot driven by its brain (policy), or stops it (absent when it has none). */
+  watch?: { start(): void; stop(): void };
   /** Where focus goes when the bar is dismissed. */
   afterDismiss?: HTMLElement;
   /** Fingerprints, policy and claimed result: shown only behind "Details". */
@@ -226,8 +228,30 @@ export interface RemixInfo {
 }
 
 /** The "Remixed from …" bar on a page opened from a share link. */
+/** The "Watch it drive itself" button's states. */
+export type WatchState = "idle" | "loading" | "running";
+
+export const WATCH_LABELS: Record<WatchState, string> = {
+  idle: "Watch it drive itself",
+  loading: "Getting its brain…",
+  running: "Stop watching",
+};
+
 export class RemixBar {
+  private watchBtn: HTMLButtonElement | null = null;
+  private watchState: WatchState = "idle";
+
   constructor(private readonly root: HTMLElement) {}
+
+  /** Show whether the shared brain is loading or driving. */
+  setWatching(state: WatchState): void {
+    this.watchState = state;
+    const b = this.watchBtn;
+    if (!b) return;
+    b.textContent = WATCH_LABELS[state];
+    if (state === "loading") b.setAttribute("aria-busy", "true");
+    else b.removeAttribute("aria-busy");
+  }
 
   show(info: RemixInfo): void {
     const link = (name: string, url: string) => el("a", { href: url, target: "_blank", rel: "noopener" }, `“${name}”`);
@@ -244,6 +268,13 @@ export class RemixBar {
       const runBtn = button("Run its program", { variant: "primary", className: "c-run" });
       runBtn.addEventListener("click", () => run());
       buttons.append(runBtn);
+    }
+    if (info.watch) {
+      const watch = info.watch;
+      const watchBtn = (this.watchBtn = button(WATCH_LABELS.idle, { variant: info.run ? "secondary" : "primary", className: "c-watch" }));
+      // Tapping while it's getting the brain cancels, like Stop.
+      watchBtn.addEventListener("click", () => (this.watchState === "idle" ? watch.start() : watch.stop()));
+      buttons.append(watchBtn);
     }
     const close = button("Dismiss");
     close.setAttribute("aria-label", "Dismiss the remix note");
