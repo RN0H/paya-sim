@@ -1629,7 +1629,8 @@ a {
 }
 
 .b-mine-text {
-  flex: 1;
+  /* Room for the name and details; the buttons wrap underneath when the panel is narrow. */
+  flex: 1 1 11em;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1651,6 +1652,66 @@ a {
   flex-wrap: wrap;
   gap: 6px;
   margin-left: auto;
+}
+
+.b-mine-where {
+  color: var(--color-muted);
+}
+
+/* ---- Share this ingredient (A9): a small modal built on the card editor's styles ------- */
+
+.si-card > .b-detail {
+  margin: 0 0 var(--space-2);
+}
+
+.si-status {
+  font-weight: var(--weight-strong);
+}
+
+.si-steps {
+  margin: var(--space-3) 0 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.si-steps > li > p {
+  margin: 0 0 var(--space-1);
+}
+
+.si-steps label {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.si-steps .ce-details {
+  margin-top: 0;
+}
+
+.si-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.si-error {
+  margin-top: var(--space-3);
+}
+
+.si-error[hidden] {
+  display: none;
+}
+
+/* Phones: the dialog is short, so it stays a card rather than a full-screen sheet. */
+@media (max-width: 560px) {
+  .ce-backdrop.si-backdrop {
+    display: grid;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .ce-backdrop.si-backdrop .ce-card {
+    min-height: 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-line);
+  }
 }
 
 /* ---- On your robot (A9): the user's own ingredients fitted to the robot ---------------- */

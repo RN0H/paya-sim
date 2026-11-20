@@ -151,6 +151,18 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await shot("on-your-robot");
   await onRobot.getByRole("button", { name: /^Take off: / }).click();
   await expect(onRobot).toBeHidden();
+  // A9: "Share" a part: the dialog, then a refused link.
+  await mine.getByRole("button", { name: /^Share / }).first().click();
+  const shareIngredient = page.getByRole("dialog", { name: /^Share “/ });
+  await expect(shareIngredient).toBeVisible();
+  await audit(page, "share an ingredient");
+  await shot("share-ingredient");
+  await shareIngredient.getByRole("textbox", { name: "Paste the file's link" }).fill("not a link");
+  await shareIngredient.getByRole("button", { name: "Check and share" }).click();
+  await expect(shareIngredient.getByRole("alert")).toContainText("https://");
+  await audit(page, "share an ingredient, refused");
+  await shareIngredient.getByRole("button", { name: "Cancel" }).click();
+  await expect(shareIngredient).toBeHidden();
   await builder.getByRole("button", { name: "Close the builder" }).click();
 
   // Code panel: the code view, then the blocks view.

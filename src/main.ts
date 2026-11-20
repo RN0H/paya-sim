@@ -11,6 +11,7 @@ import { MyIngredients } from "./ui/myIngredients";
 import type { CardEditor } from "./ui/cardEditor";
 import { openIngredientStore } from "./ui/ingredientDb";
 import { looksLikeIngredientFile, privateIngredientsMessage } from "./ui/myIngredientsModel";
+import { fetchIngredient, ingredientRef, linkProblem, notTheSameFile, DOWNLOAD_TIMEOUT_MS, PART_CHANGED, PART_MISSING, partUnusable, receiverMessage, recipeIngredients, refsForMounts } from "./ui/shareIngredientModel";
 import { validateIngredient, type PreparedIngredient } from "./robot/ingredient";
 import { mountParts } from "./robot/mount";
 import { DEFAULT_ENV_ID, ENVIRONMENTS, envScene, findEnv, GoalTracker, simView, type EnvView, type TrackedStatus } from "./envs";
@@ -23,7 +24,7 @@ import { startInWorker } from "./control/host";
 import { shareDetails } from "./share/details";
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
-import type { WeightFormat } from "./share/link";
+import type { IngredientRef, WeightFormat } from "./share/link";
 import type { PolicyClaimReply, PolicyClaimRequest, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
@@ -154,6 +155,23 @@ async function main(): Promise<void> {
   });
 
   const status = $("#status");
+  /** The browser's fetch, as the ingredient download wants it (no cookies, no referrer). */
+  const browserFetch = (url: string, init: RequestInit) => fetch(url, init);
+  /** Aborts after `ms` (AbortSignal.timeout isn't in older Safari). */
+  const timeoutSignal = (ms: number): AbortSignal => {
+    const c = new AbortController();
+    setTimeout(() => c.abort(), ms);
+    return c.signal;
+  };
+  /** Aborts when either signal does (AbortSignal.any isn't in older Safari). */
+  const anySignal = (a: AbortSignal, b: AbortSignal): AbortSignal => {
+    const both = new AbortController();
+    for (const s of [a, b]) {
+      if (s.aborted) both.abort();
+      else s.addEventListener("abort", () => both.abort(), { once: true });
+    }
+    return both.signal;
+  };
   try {
     status.textContent = "Loading physics engine…";
     const mj: Mujoco = await loadEngine({ locateFile: () => wasmUrl });
@@ -187,10 +205,48 @@ async function main(): Promise<void> {
     let envId = wantsEnv ? findEnv(params.get("env")).id : DEFAULT_ENV_ID;
     let initialSpec = templateSpec(wantsEnv ? findEnv(envId).suggestedTemplate : "hauler");
     let first: Current | null = null;
+    /** A9: ingredients that passed the gate this session, by id (the user's own are checked again before first use). */
+    const checkedParts = new Map<string, PreparedIngredient>();
+    /** A9: shared ingredients the opened link brought, by id (they travel on when the recipe is re-shared). */
+    const linkRefs = new Map<string, IngredientRef>();
+    /** Download, fingerprint-check and gate a link's parts. Resolves to the plain reason the recipe can't open, or null. */
+    const loadLinkParts = async (mounts: readonly { id: string }[], refs: readonly IngredientRef[] | undefined): Promise<string | null> => {
+      const needed = refsForMounts(mounts, refs);
+      if (!needed) return PART_MISSING;
+      // Downloaded side by side, each with a time limit: a slow site must never stop the page loading.
+      const downloads = await Promise.all(needed.map((ref) => fetchIngredient(ref.url, ref.sha256, browserFetch, PART_CHANGED, timeoutSignal(DOWNLOAD_TIMEOUT_MS))));
+      for (const [i, ref] of needed.entries()) {
+        const got = downloads[i]!;
+        if (!got.ok) return receiverMessage(got);
+        // Whoever made it, every ingredient passes the gate before use.
+        const checked = validateIngredient(mj, got.bytes);
+        if (!checked.ok) return partUnusable(checked.reasons[0] ?? "it isn't a valid ingredient.");
+        checkedParts.set(ref.sha256, checked.value.prepared);
+        linkRefs.set(ref.sha256, ref);
+      }
+      return null;
+    };
+    if (opened?.robot?.ingredients?.length) {
+      // The sharer's own parts: downloaded, fingerprint-checked and gated before the robot is built.
+      status.textContent = "Downloading the recipe's parts…";
+      const problem = await loadLinkParts(opened.robot.ingredients, opened.ingredients);
+      if (problem) {
+        linkError = problem;
+        opened = null;
+      }
+    }
     if (opened?.robot) {
       // Validated already, but a link must never stop the page from loading.
-      const built = envScene(findEnv(opened.env), opened.robot);
+      let mounted;
+      let fitProblem: string | null = null;
+      if (opened.robot.ingredients?.length) {
+        const fitted = mountParts(opened.robot, (id) => checkedParts.get(id));
+        if (fitted.ok) mounted = fitted.value;
+        else fitProblem = fitted.reasons.join(" ");
+      }
+      const built = envScene(findEnv(opened.env), opened.robot, mounted);
       try {
+        if (fitProblem) throw new Error(fitProblem);
         if (!built.ok) throw new Error(built.errors.join(" "));
         first = makeCurrent(new Sim(mj, built.xml), BUILD_SCENE, opened.env!);
         envId = opened.env!;
@@ -422,8 +478,6 @@ async function main(): Promise<void> {
      */
     /** The robot in the "My robot" scene (the builder only takes a spec once it has loaded). */
     let builtSpec: RobotSpec = initialSpec;
-    /** A9: the user's own ingredients that passed the gate this session, by id (checked again before first use). */
-    const checkedParts = new Map<string, PreparedIngredient>();
     const loadBuild = (spec: RobotSpec, env: string = envId, reframe = false): string | null => {
       let mounted;
       if (spec.ingredients?.length) {
@@ -455,14 +509,18 @@ async function main(): Promise<void> {
 
     const builderPanel = $("#builder");
     const builderToggle = $<HTMLButtonElement>("#builder-toggle");
+    /** My ingredients, once made (the builder asks for names while it's being made, from an opened recipe's parts). */
+    let mine: MyIngredients | undefined;
     const builder = new BuilderPanel($<HTMLFormElement>("#builder-form"), {
       initial: initialSpec, // the Hello scene's robot, or the template suiting ?env=
       onChange: (spec) => loadBuild(spec),
       ingredient: (id) => {
-        const item = myIngredients.find(id);
-        if (!item) return undefined;
+        const item = mine?.find(id);
         const card = checkedParts.get(id)?.pkg.card;
-        return { name: item.name, points: card?.attachments.map((a) => a.name) ?? [], joint: card?.joint ?? "none" };
+        // A part from an opened link isn't in My ingredients: its card names it.
+        const name = item?.name ?? card?.name;
+        if (name === undefined) return undefined;
+        return { name, points: card?.attachments.map((a) => a.name) ?? [], joint: card?.joint ?? "none" };
       },
     });
     // A9: the user's own ingredients, in the builder's "Ingredients (parts)" section.
@@ -491,9 +549,18 @@ async function main(): Promise<void> {
       },
       removed: (item) => {
         builder.detachIngredient(item.id, item.name);
-        checkedParts.delete(item.id);
+        if (!linkRefs.has(item.id)) checkedParts.delete(item.id);
+      },
+      // Box 4: the maker publishes the file; we check the link serves exactly it.
+      share: {
+        background: [$(".bar"), $("#remix"), $(".workspace")],
+        check: async (item, url, signal) => {
+          const got = await fetchIngredient(url, item.id, browserFetch, notTheSameFile(item.name), anySignal(signal, timeoutSignal(DOWNLOAD_TIMEOUT_MS)));
+          return got.ok ? null : got.error;
+        },
       },
     });
+    mine = myIngredients;
     builder.ingredientsSection.append(myIngredients.root, builder.mountsSection);
     const banner = new GoalBanner($("#goal"), (id) => builder.useTemplate(id));
     banner.focusAfterTip = envPicker;
@@ -642,11 +709,16 @@ async function main(): Promise<void> {
       // scene (nothing here edits them yet), but not to a different scene.
       const sameKind = cur.sceneId === BUILD_SCENE ? !!opened?.robot : cur.sceneId === opened?.scene;
       if (sameKind && opened?.policy) extra.policy = opened.policy;
-      if (sameKind && opened?.ingredients) extra.ingredients = opened.ingredients;
       if (cur.sceneId === BUILD_SCENE && builtSpec.ingredients?.length) {
-        // A9: a link must not point at parts only this browser has (it would break for whoever opens it).
-        const names = builtSpec.ingredients.map((m) => `“${myIngredients.find(m.id)?.name ?? "your own part"}”`);
-        return privateIngredientsMessage(names);
+        // A9: the recipe carries a reference (hash + link) for every part on the robot. A link
+        // must not point at parts only this browser has (it would break for whoever opens it).
+        const needs = recipeIngredients(builtSpec.ingredients, (id) => {
+          const url = myIngredients.find(id)?.url;
+          if (url && !linkProblem(url)) return ingredientRef(myIngredients.find(id)!, url);
+          return linkRefs.get(id);
+        });
+        if (!needs.ok) return privateIngredientsMessage(needs.privateIds.map((id) => `“${myIngredients.find(id)?.name ?? "your own part"}”`));
+        extra.ingredients = needs.refs;
       }
       if (cur.sceneId === BUILD_SCENE) return { v: SHARE_VERSION, robot: builtSpec, env: cur.envId ?? DEFAULT_ENV_ID, ...extra };
       if (cur.sceneId === "custom") {

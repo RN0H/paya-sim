@@ -9,6 +9,7 @@
 import type { Checked, ValidIngredient } from "../robot/ingredient";
 import { button, el, toast } from "./components";
 import { describeIngredient, importIngredient, shortName, type IngredientStore, type StoredIngredient } from "./myIngredientsModel";
+import { ShareIngredientDialog } from "./shareIngredient";
 
 export interface MyIngredientsOptions {
   /** Where ingredients are kept (IndexedDB, or the page-lifetime fallback). */
@@ -29,6 +30,12 @@ export interface MyIngredientsOptions {
   attach?(item: StoredIngredient): Promise<string | null>;
   /** Called after an ingredient was removed (the robot should drop it too). */
   removed?(item: StoredIngredient): void;
+  /**
+   * "Share": publish a part (box 4). `check` downloads the link the maker
+   * pasted and resolves to the plain reason it isn't this exact file, or null.
+   * Without it, there's no "Share" button.
+   */
+  share?: { background: HTMLElement[]; check(item: StoredIngredient, url: string, signal: AbortSignal): Promise<string | null> };
 }
 
 /** 3D files that go to the card editor rather than being read as an ingredient file. */
@@ -47,6 +54,7 @@ export class MyIngredients {
   private readonly addBtn: HTMLButtonElement;
   private readonly input: HTMLInputElement;
   private busy = false;
+  private shareDialog: ShareIngredientDialog | null = null;
   /** Resolves once the stored list has been read (tests and the app can wait on it). */
   readonly ready: Promise<void>;
 
@@ -197,6 +205,37 @@ export class MyIngredients {
     return this.items.find((i) => i.id === id);
   }
 
+  /** The "Share this ingredient" dialog (made on first use). */
+  get sharing(): ShareIngredientDialog | null {
+    return this.shareDialog;
+  }
+
+  private openShare(item: StoredIngredient): void {
+    const share = this.opts.share;
+    if (!share) return;
+    this.shareDialog ??= new ShareIngredientDialog({
+      background: share.background,
+      check: (i, url, signal) => share.check(i, url, signal),
+      shared: (i, url) => this.markShared(i, url),
+    });
+    this.shareDialog.open(item);
+  }
+
+  private async markShared(item: StoredIngredient, url: string): Promise<HTMLElement | null> {
+    const updated: StoredIngredient = { ...item, url };
+    const saved = await this.store!.put(updated);
+    this.items = this.items.map((i) => (i.id === item.id ? updated : i));
+    this.render();
+    toast(
+      saved
+        ? `“${item.name}” is shared. Recipes that use it can be shared now.`
+        : `“${item.name}” is shared for now, but this browser couldn't save its link for next time.`,
+    );
+    // The list was redrawn: focus goes back to this part's (new) Shared button.
+    const index = this.items.findIndex((i) => i.id === item.id);
+    return this.list.querySelectorAll<HTMLButtonElement>(".b-mine-share")[index] ?? null;
+  }
+
   private async attachItem(item: StoredIngredient): Promise<void> {
     this.showError(await this.opts.attach!(item));
   }
@@ -219,11 +258,26 @@ export class MyIngredients {
               onClick: () => void this.attachItem(item),
             })
           : null;
+        const share = this.opts.share
+          ? button(item.url ? "Shared" : "Share", {
+              small: true,
+              variant: "quiet",
+              className: "b-mine-share",
+              ariaLabel: item.url ? `Shared: ${item.name}. Change its link` : `Share ${item.name}`,
+              onClick: () => this.openShare(item),
+            })
+          : null;
         return el(
           "li",
           { className: "b-mine-item" },
-          el("div", { className: "b-mine-text" }, el("span", { className: "b-choice-name" }, item.name), el("span", { className: "b-detail" }, describeIngredient(item))),
-          el("div", { className: "b-mine-buttons" }, ...(attach ? [attach] : []), remove),
+          el(
+            "div",
+            { className: "b-mine-text" },
+            el("span", { className: "b-choice-name" }, item.name),
+            el("span", { className: "b-detail" }, describeIngredient(item)),
+            ...(this.opts.share ? [el("span", { className: "b-detail b-mine-where" }, item.url ? "Shared: recipes that use it can be shared." : "Only in this browser.")] : []),
+          ),
+          el("div", { className: "b-mine-buttons" }, ...(attach ? [attach] : []), ...(share ? [share] : []), remove),
         );
       }),
     );

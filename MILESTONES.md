@@ -402,7 +402,7 @@ it or by uploading a file, and it stays private until they share it.
       validator headlessly (`npx`/Node, using the same module) before handing
       the package to the user. The agent works for the user only; nothing is
       sent to Paya Sim.
-- [ ] Sharing: "Share this ingredient" explains in plain words that it will be
+- [x] Sharing: "Share this ingredient" explains in plain words that it will be
       published (to Hugging Face, by the user) and shows the license; the
       recipe then carries the ingredient's hash and URL, and the receiver's
       browser checks the hash. A recipe that uses a private ingredient can't
@@ -1242,4 +1242,25 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     parts pass the gate again before their first use in a session
     (`checkedParts` in main.ts). Removing a part from My ingredients takes it
     off the robot.
-
+- 2026-11-20 (A9, part 5): done: sharing your own ingredient (box 4), which
+  finishes A9. "Share" next to a part in My ingredients opens a dialog that
+  says sharing publishes it (by you, on Hugging Face), shows the license,
+  downloads the exact file and takes the published link back; the page
+  downloads that link once and keeps it only if its SHA-256 is the part's
+  id. Recipes then carry an `IngredientRef` per part on the robot; a part
+  that isn't shared still blocks the link ("Share the ingredient first",
+  now saying how). Opening a recipe downloads every part (in parallel, 20 s
+  limit each), checks the hash, runs the A3 gate, then builds; any failure
+  opens the default scene with a plain reason. Notes:
+  - `src/ui/shareIngredientModel.ts` (pure): only Hugging Face hosts
+    (`huggingface.co`, `hf.co` and subdomains) are accepted for part links,
+    so opening a recipe never contacts a site the sharer picked or the
+    opener's own network. The page CSP still allows any `https:` in
+    `connect-src` (`src/app/csp.ts`, share lane): it could narrow to those
+    hosts. It duplicates `isPrivateHost`/`readCapped` from #52's
+    `src/policy/fetch.ts`; once that merges the two could share one module.
+  - Received parts aren't added to the receiver's My ingredients; they live
+    for the page (`checkedParts` + `linkRefs` in main.ts) and travel on
+    when the recipe is re-shared. Policy rollouts and `.mjz` export still
+    refuse robots with home-made parts (A6 / A3 follow-up).
+  - The receiver sees a part's license only under the remix bar's Details.
