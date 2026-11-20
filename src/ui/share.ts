@@ -255,7 +255,6 @@ export class RemixBar {
   private checkBtn: HTMLButtonElement | null = null;
   private checkState: CheckState = "idle";
   private checkStatus: HTMLElement | null = null;
-  private details: DetailRow[] = [];
   private detailsEl: HTMLDetailsElement | null = null;
 
   constructor(private readonly root: HTMLElement) {}
@@ -279,15 +278,21 @@ export class RemixBar {
     else delete st.dataset.outcome;
   }
 
-  /** Replace the "Checked on this device" rows in Details (the sharer's rows stay). */
+  /**
+   * Replace the "Checked on this device" rows in Details (the sharer's rows
+   * stay). Only that group is redrawn, so someone reading Details keeps
+   * their place.
+   */
   setDeviceDetails(rows: DetailRow[]): void {
-    const open = this.detailsEl?.open ?? false;
-    this.details = [...this.details.filter((r) => r.group !== "device"), ...rows.map((r) => ({ ...r, group: "device" as const }))];
-    const next = detailsList(this.details);
-    next.open = open;
-    if (this.detailsEl) this.detailsEl.replaceWith(next);
-    else this.root.append(next);
-    this.detailsEl = next;
+    const device = rows.map((r) => ({ ...r, group: "device" as const }));
+    if (!this.detailsEl) {
+      if (!device.length) return;
+      this.detailsEl = detailsList(device);
+      this.root.append(this.detailsEl);
+      return;
+    }
+    const section = this.detailsEl.querySelector<HTMLElement>(".remix-device");
+    section?.replaceChildren(...detailsGroup("Checked on this device", device));
   }
 
   /** Show whether the shared brain is loading or driving. */
@@ -348,11 +353,22 @@ export class RemixBar {
       this.root.append(st);
     }
     this.root.append(buttons);
-    this.details = info.details ?? [];
-    this.detailsEl = this.details.length ? detailsList(this.details) : null;
+    const rows = info.details ?? [];
+    this.detailsEl = rows.length ? detailsList(rows) : null;
     if (this.detailsEl) this.root.append(this.detailsEl);
     this.root.hidden = false;
   }
+}
+
+/** One headed group of Details rows (nothing when there are none). */
+function detailsGroup(heading: string, items: DetailRow[]): HTMLElement[] {
+  if (!items.length) return [];
+  const list = el("dl", { className: "remix-details-list" });
+  for (const r of items) {
+    const value = r.href ? el("a", { href: r.href, target: "_blank", rel: "noopener noreferrer" }, r.value) : document.createTextNode(r.value);
+    list.append(el("dt", {}, r.term), el("dd", { className: r.code ? "remix-code" : "" }, value));
+  }
+  return [el("h3", { className: "remix-details-heading" }, heading), list];
 }
 
 /**
@@ -361,17 +377,9 @@ export class RemixBar {
  * what the sharer says. Link-supplied rows never sit under the first.
  */
 function detailsList(rows: DetailRow[]): HTMLDetailsElement {
-  const group = (heading: string, items: DetailRow[]) => {
-    const list = el("dl", { className: "remix-details-list" });
-    for (const r of items) {
-      const value = r.href ? el("a", { href: r.href, target: "_blank", rel: "noopener noreferrer" }, r.value) : document.createTextNode(r.value);
-      list.append(el("dt", {}, r.term), el("dd", { className: r.code ? "remix-code" : "" }, value));
-    }
-    return [el("h3", { className: "remix-details-heading" }, heading), list];
-  };
-  const device = rows.filter((r) => r.group === "device");
-  const sharer = rows.filter((r) => r.group !== "device");
-  const parts = [...(device.length ? group("Checked on this device", device) : []), ...(sharer.length ? group("The sharer says", sharer) : [])];
+  const device = el("div", { className: "remix-device" }, ...detailsGroup("Checked on this device", rows.filter((r) => r.group === "device")));
+  const sharer = detailsGroup("The sharer says", rows.filter((r) => r.group !== "device"));
+  const parts = [device, ...sharer];
   // A focusable, labelled scroll box, so keyboard users can scroll it when it's taller than the bar allows.
   const scroller = el("div", { className: "remix-details-scroll", tabIndex: 0 }, ...parts);
   scroller.setAttribute("role", "region");

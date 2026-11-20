@@ -50,6 +50,7 @@ export function checkOnDevice(req: CheckRequest, opts: CheckOptions): Promise<Ch
       }
     };
     worker.onerror = () => done({ ok: false, error: "The check stopped unexpectedly." });
+    worker.onmessageerror = () => done({ ok: false, error: "The check stopped unexpectedly." });
     worker.postMessage({ wasmUrl: opts.wasmUrl, req });
   });
 }

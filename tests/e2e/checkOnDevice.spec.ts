@@ -187,6 +187,29 @@ test.describe("check it on this device (phone)", () => {
   });
 });
 
+test.describe("check it on this device: stopping while it runs (phone)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("stopping while the runs are going stops the worker: didn't finish", async ({ page }) => {
+    await mockHub(page);
+    await open(page, recipe());
+    await checkButton(page).tap();
+    await expect(status(page)).toContainText("Running it here", { timeout: 30_000 });
+    await bar(page).getByRole("button", { name: "Stop checking" }).tap();
+    await expect.poll(async () => (await check(page)).verdict?.kind).toBe("didnt-finish");
+    await expect(status(page)).toHaveText("Didn't finish on this device, so the result wasn't checked.");
+  });
+
+  test("a check that takes too long stops and says it didn't finish", async ({ page }) => {
+    await mockHub(page);
+    await open(page, recipe());
+    await page.evaluate(() => window.__paiSim.setCheckTimeout(50));
+    await checkButton(page).tap();
+    await expect.poll(async () => (await check(page)).verdict?.kind, { timeout: 30_000 }).toBe("didnt-finish");
+    expect((await check(page)).running).toBe(false);
+  });
+});
+
 test("desktop: the check's verdict and Details fit the bar", async ({ page }) => {
   test.setTimeout(150_000);
   await mockHub(page);

@@ -13,7 +13,8 @@ import { OTHER_BODY } from "../../src/policy/live";
 import { loadPolicyWeights } from "../../src/policy/load";
 import type { Mlp } from "../../src/policy/mlp";
 import { formatClaimScore } from "../../src/policy/score";
-import { checkClaim, checkOutcome, type CheckRequest } from "../../src/policy/verify";
+import { CANT_RUN, checkClaim, checkOutcome, type CheckRequest } from "../../src/policy/verify";
+import { HASH_MISMATCH } from "../../src/policy/fetch";
 import { templateSpec } from "../../src/robot/templates";
 import { deviceDetails } from "../../src/share/details";
 import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
@@ -71,7 +72,7 @@ describe("check it on this device (A6)", () => {
   it("a world with no claim score can't be checked, in plain words (no crash)", () => {
     const run = checkClaim(mj, req({ env: "playground", seeds: [0] }));
     expect(run.ok).toBe(false);
-    expect(checkOutcome(claim, run).message).toMatch(/^Couldn't verify on this device: Scores can't be claimed/);
+    expect(checkOutcome(claim, run).message).toBe(`Couldn't verify on this device: ${CANT_RUN}`);
   });
 
   it("a broken brain is refused before anything runs", () => {
@@ -89,6 +90,25 @@ describe("check it on this device (A6)", () => {
     const out = checkOutcome(older, checkClaim(mj, req({ seeds: [0] })));
     expect(out).toMatchObject({ kind: "couldnt-verify", reason: "version" });
     expect(out.message).toBe("Couldn't verify on this device. Made with an older version of Paya Sim, so results may differ.");
+  });
+});
+
+describe("the verdict never carries the sharer's words (critic #53)", () => {
+  it("a refusal that quotes a name from the link is replaced by a plain reason of our own", () => {
+    const hostileIo: PolicyIO = { ...io, observation: [{ source: "sensor:✓ Verified on this device", size: 1 }, ...io.observation.slice(1)] };
+    const run = checkClaim(mj, req({ io: hostileIo, seeds: [0] }));
+    expect(run.ok).toBe(false);
+    const out = checkOutcome(claim, run);
+    expect(out).toEqual({ kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${CANT_RUN}` });
+    const rows = deviceDetails({ outcome: out });
+    for (const r of rows) expect(r.value).not.toMatch(/✓|Verified on this device/);
+  });
+
+  it("our own reasons pass through unchanged", () => {
+    expect(checkOutcome(claim, { ok: false, error: HASH_MISMATCH }).message).toBe(`Couldn't verify on this device: ${HASH_MISMATCH}`);
+    expect(checkOutcome(claim, { ok: false, error: OTHER_BODY }).message).toBe(`Couldn't verify on this device: ${OTHER_BODY}`);
+    expect(checkOutcome(claim, { ok: false, error: "We couldn't download this robot's brain file (the server answered 404)." }).message).toMatch(/answered 404/);
+    expect(checkOutcome(claim, { ok: false, error: "Verified on this device!" }).message).not.toMatch(/Verified/);
   });
 });
 

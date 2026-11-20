@@ -15,6 +15,9 @@ import { hashRobotSpec } from "../share/hash";
 import type { ClaimedResult, PolicyIO } from "../share/link";
 import { verifyOutcome, type VerifyOutcome } from "../share/version";
 import { measureClaim, type SeedRun } from "./claim";
+import { DOWNLOAD_CANCELLED, DOWNLOAD_FAILED, HASH_MISMATCH, NOT_HTTPS, PRIVATE_ADDRESS } from "./fetch";
+import { TOO_BIG } from "./limits";
+import { PICKLE_REFUSED } from "./load";
 import { OTHER_BODY } from "./live";
 import { checkMlp, type Mlp } from "./mlp";
 
@@ -51,6 +54,24 @@ export function checkClaim(mj: Mujoco, req: CheckRequest, onSeed?: (run: SeedRun
   }
 }
 
+/** Reasons we wrote ourselves, safe to show as this device's finding. */
+const OWN_REASONS = new Set([OTHER_BODY, HASH_MISMATCH, DOWNLOAD_FAILED, DOWNLOAD_CANCELLED, NOT_HTTPS, PRIVATE_ADDRESS, TOO_BIG, PICKLE_REFUSED]);
+const OWN_PATTERNS = [/^We couldn't download this robot's brain file \(the server answered \d{3}\)\.$/];
+
+/** Shown instead of any reason that could quote text from the link or the brain file. */
+export const CANT_RUN = "this robot's brain couldn't run here.";
+
+/**
+ * A reason for the "couldn't verify" verdict that can't carry the sharer's
+ * words: refusals can quote names from the link or the brain file (sensor
+ * names, layer types), and the verdict sits under "Checked on this device"
+ * (critic #53). Our own fixed messages pass; anything else is replaced.
+ */
+export function ownReason(error: string): string {
+  if (OWN_REASONS.has(error) || OWN_PATTERNS.some((p) => p.test(error))) return error;
+  return CANT_RUN;
+}
+
 /**
  * The verdict for a check: `null` means it didn't finish (cancelled or too
  * slow). Our runner (A4) is the deterministic one, whatever the link says,
@@ -59,7 +80,7 @@ export function checkClaim(mj: Mujoco, req: CheckRequest, onSeed?: (run: SeedRun
 export function checkOutcome(claim: ClaimedResult, run: CheckRun | null): VerifyOutcome {
   if (run === null) return verifyOutcome(claim, { traceHash: null, deterministic: true, usesPolicy: true });
   if (!run.ok) {
-    return { kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${run.error}` };
+    return { kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${ownReason(run.error)}` };
   }
   return verifyOutcome(claim, { traceHash: run.traceHash, deterministic: true, usesPolicy: true, score: run.score });
 }

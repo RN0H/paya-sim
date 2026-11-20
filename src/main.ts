@@ -115,6 +115,8 @@ export interface TestHooks {
   policy(): { state: "none" | "loading" | "running" | "failed"; error: string | null; ticks: number; trace: { steps: number; hash: string | null } };
   /** A6: "Check it on this device": running, and the last verdict (null until one finishes). */
   check(): { running: boolean; verdict: { kind: string; reason?: string; message: string } | null };
+  /** A6: shorten the check's time limit, to test "didn't finish" when it's too slow. */
+  setCheckTimeout(ms: number): void;
   /** First run: is the welcome showing, which tour step is showing (null: none), and the last demo drive's distance. */
   firstRun(): { welcome: boolean; step: GuideStep | null; distance: number | null };
 }
@@ -163,6 +165,7 @@ async function main(): Promise<void> {
     policyClaim: () => Promise.resolve({ error: "not ready", score: null, traceHash: "", laps: [] }),
     policy: () => ({ state: "none", error: null, ticks: 0, trace: { steps: 0, hash: null } }),
     check: () => ({ running: false, verdict: null }),
+    setCheckTimeout: () => {},
   });
 
   const status = $("#status");
@@ -300,6 +303,8 @@ async function main(): Promise<void> {
     let checking: AbortController | null = null;
     /** The last check's verdict, for tests (`__paiSim.check()`). */
     let checkVerdict: { kind: string; reason?: string; message: string } | null = null;
+    /** The check's time limit (tests shorten it with `__paiSim.setCheckTimeout`). */
+    let checkTimeoutMs: number | undefined;
     const WATCH_FAILED = "We couldn't start the robot's brain. Check your connection and try again.";
     /** See TestHooks.programTrace. */
     let trace: number[][] = [];
@@ -697,18 +702,21 @@ async function main(): Promise<void> {
             {
               wasmUrl,
               signal: ctl.signal,
+              timeoutMs: checkTimeoutMs,
               onProgress: (done, n) => checking === ctl && remixBar?.setChecking("running", `Running it here: ${done} of ${n} runs done…`),
             },
           );
         }
       } catch {
-        run = { ok: false, error: WATCH_FAILED };
+        run = ctl.signal.aborted ? null : { ok: false, error: WATCH_FAILED };
       }
       if (checking !== ctl) return; // replaced by a newer check
       checking = null;
       const outcome = mod
         ? mod.checkOutcome(claim, run)
-        : ({ kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${WATCH_FAILED}` } as const);
+        : run === null
+          ? ({ kind: "didnt-finish", message: "Didn't finish on this device, so the result wasn't checked." } as const)
+          : ({ kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${WATCH_FAILED}` } as const);
       checkVerdict = { ...outcome };
       remixBar?.setChecking("idle", outcome.message, outcome.kind);
       remixBar?.setDeviceDetails(
@@ -1009,6 +1017,9 @@ async function main(): Promise<void> {
         trace: live?.traceHash() ?? { steps: 0, hash: null },
       }),
       check: () => ({ running: checking !== null, verdict: checkVerdict }),
+      setCheckTimeout: (ms: number) => {
+        checkTimeoutMs = ms;
+      },
       time: () => cur.sim.time,
       stats: () => ({ ...loop.stats, lowQuality: view.isLowQuality }),
       bodyPos: (name: string) => {
