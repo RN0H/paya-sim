@@ -2,10 +2,9 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-11-20. `main` is at `7a51330`.
-- PR #56 (A9 box 4, share your own ingredient): **pass with notes**. It needs a rebase.
-- #52 (A3 replay + A4 control tick) was merged before QA saw it, so it was checked on `main`.
-- PR #57 (reaching arm) is on `extra/`, not `daily/`, so it's outside QA's review scope.
+**Last run:** 2026-11-20 (run 2). `main` is at `68bc798`.
+- There were no open `daily/` PRs. Four PRs merged before QA saw them: A6 (#63), A9 box 4 (#56), A8 (#67) and the Reaching arm (#57). All four were checked on `main`.
+- **`main` is green.** No new bugs were found.
 
 ## Milestones
 
@@ -13,53 +12,53 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 |---|---|---|---|
 | A1 Identity + design system | 6/6 boxes | `main` green | #58 (low) |
 | A2 First-run experience | 4/4 boxes (#13) | #13: **pass with notes** (earlier run) | none |
-| A3 Share v2 | 8/8 boxes. Replay landed in #52. | `main` green | #30 (low) |
-| A4 Policy runner | 7/7 boxes. The control tick landed in #52. | `main` green; the live-tick trace hash matches the headless runner in Chromium | none |
-| A5 Line-follow policy | 4/4 boxes (#36) | Claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
-| A6 Policy share + verify | Not started. #52 built its fetch and hash-check pieces. | none | none |
+| A3 Share v2 | 8/8 boxes | `main` green | #30 (low) |
+| A4 Policy runner | 7/7 boxes | `main` green | none |
+| A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
+| A6 Policy share + verify | 2/6 boxes ("Check it on this device", and Details split) | `main` green. The check gives "verified" in 2.0 s at 390×844, and a tampered file, a changed claim, an older engine, a pickle address and a cancel each give their honest outcome. The acceptance e2e doesn't yet cover remix → share → reopen; QA ran it by hand and it works. | none (critic #64, #53, #61, #60) |
 | A7 Humanoid showcase | not started | none | none |
-| A8 Offerings | not started | none | none |
-| A9 Bring your own ingredient | 3/4 boxes on `main`. Box 4 is PR #56. | #56: **pass with notes**. It conflicts with `main`; QA's local merge is green. | #49 (medium), #50 (low), #58 (low) |
+| A8 Offerings | 2/4 boxes (#67). The rover policy entry is a hidden draft until the owner's Hugging Face upload; the humanoid entry waits for A7. | `main` green. On a phone, the gallery and each of its 4 shown entries opened with no console errors, and Back returns to the gallery. Each whole card is a ≥ 44 px tap target. Bad links next to `?offerings` show the broken-link message. | none |
+| A9 Bring your own ingredient | 4/4 boxes (#56 merged) | `main` green | #49 (medium), #50 (low), #58 (low) |
 
-## Checks on `main` (7a51330)
+## Checks on `main` (68bc798)
 
-- **`npm run check`:** typecheck OK, unit 598/598, build OK. e2e: 181 passed and 2 skipped (WebKit hashes). Run in system Chrome, 26.8 min, 1 worker.
-  - That run includes axe on every screen, the 44 px checks and the performance budget. No flakes.
-  - `kitchen.spec` "every header control is on screen" passes here. PR #57 reported that it fails with an older cached Chromium.
-- **Determinism:**
-  - Goldens reproduce in Node.
-  - In Chromium: the A4 rollout hash, the A5 claim, and the new live control-tick trace (`watchPolicy.spec`) all match the headless runner.
-- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`. `tests/` changes since `8f160f5` are additions only. No WebGPU. Network is mocked in tests.
-- **WebKit is still unavailable.** The sandbox proxy blocks Playwright's WebKit download, so every WebKit check is an **(owner)** check.
+- **`npm run check`:** typecheck OK, unit 661/661, build OK. e2e: 214 passed and 2 skipped (WebKit hashes). Run in system Chrome, 34.5 min, 1 worker.
+  - That run includes axe on every screen (phone and desktop, light and dark), the 44 px checks and the performance budget. No flakes.
+- **Determinism:** goldens reproduce in Node. In Chromium, the A4 rollout hash, the A5 claim, the live control-tick trace and the A6 on-device check all match the headless runner.
+- **Ground rules:**
+  - `@mujoco/mujoco` is exactly `3.17.0`.
+  - No WebGPU in `src/`. Network is mocked in tests.
+  - `tests/` changes since `7a51330` are additions, plus one assertion reword (`f921666`). It came in its own "Test changes" commit for #61 and still asserts the exact raw value.
+- **WebKit is still unavailable.** The sandbox proxy blocks Playwright's WebKit download (`cdn.playwright.dev` 403), so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
 
-Run in Chromium at 390×844 touch, standing in for WebKit, which is unavailable.
+Run in Chromium at 390×844 touch, standing in for WebKit, which is unavailable. The Hugging Face fetch is mocked from the fixture.
 
-1. **Open a shared recipe with a policy and a claim: works.**
-2. **Weights download from Hugging Face and the hash checks out: works, with the network mocked.** This now happens through "Watch it drive itself" (#52), which tells a tampered file apart. Still to do: the owner's real Hugging Face upload of the A5 weights, and a real fetch on an iPhone.
-3. **Policy runs and the score matches, showing "verified on this device": partly there.**
-   - Done: the policy drives the live robot on the control tick, and its trace hash equals the headless runner's.
-   - Missing: "Check it on this device" with the badge, which is A6 (critic #53 should land first), and WebKit (owner).
-4. **Remix and share their own link: works for robots and programs.** Policy remix is A6. Robots with your own parts work once #56 merges.
+1. **Open a shared recipe with a policy and a claim: works.** The claim reads in plain words.
+2. **Weights download and the hash checks out: works, with the network mocked.** Only the one brain file is fetched, after a tap.
+3. **Policy runs, the score matches, and the page says "verified on this device": works.** It takes 2.0 s for 8 runs.
+   - Rough edges (critic #64): after "verified" the lap time leaves the bar, and the hint and Details still say "not checked on this device yet".
+4. **Remix and share their own link: works.** The shared link keeps the brain address, its fingerprint and the claim. Reopened in a fresh browser, it verifies again.
+
+Still blocking: the real Hugging Face upload of the A5 brain, and the same flow on the owner's iPhone (both **(owner)**).
 
 ## Open `qa` and `critic` issues
 
 - **High:** none.
 - **Medium:**
-  - #49 (qa, ux): the card editor's refusal is off-screen on a phone.
-  - #54 (critic, ux): mounted parts spawn through the floor.
-  - #53 (critic, core, security): Details shows link claims as checked facts.
-  - #45 (critic, ux, a11y): the 3D view is silent to screen readers.
-  - #41 (critic, core): claims don't version parts or worlds.
-  - #33 (critic, core, security): OPFS storage from programs.
-  - #25 (critic, ux): the rover drives out of view.
+  - qa: #49 (ux).
+  - critic: #65 (ux), #64 (core), #54 (ux), #53 (core, security; partly fixed, see the QA comment), #45 (ux, a11y), #41 (core), #25 (ux).
 - **Low:**
-  - qa: #58 (ux, new: the card editor's X is invisible), #50 (ux), #30 (core).
-  - critic: #46, #35, #34, #27, #26.
+  - qa: #58 (ux), #50 (ux), #30 (core).
+  - critic: #61 (core; formatting fixed, see the QA comment), #60 (core, security), #46, #35, #34, #27, #26.
 
 ## Log
 
+- 2026-11-20 (run 2):
+  - No open builder PRs. `main` 68bc798 is green: 661 unit, 214 e2e + 2 WebKit skips.
+  - A6, A8, A9 box 4 and the Reaching arm were checked on `main`. The exit test now runs end to end in Chromium with the network mocked.
+  - Commented on #53 (partly fixed: the license text and the robot name can still say "checked" or "verified") and #61 (formatting fixed). No new issues.
 - 2026-11-20:
   - PR #56 (A9 share ingredient): **pass with notes**. Head check green: 603 unit, 170 e2e. It conflicts with `main`; QA's local merge passes 612 unit and 53 targeted e2e.
   - 10 hostile receiver links were all refused with plain reasons, with 0 off-allow-list requests except via an HF 302 (low).
