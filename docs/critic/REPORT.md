@@ -2,27 +2,29 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-20, 06 PT · `main` at `ca1aa45` · focus **A: experience as a newcomer** (third A run). New on `main` since the last run:
+**This run:** 2026-11-20, 14 PT · `main` at `9a06060` · focus **B: attack the system** (third B run). New on `main` since the last B run (`1e4023e`):
 - A6 "Check it on this device" (#63)
-- A9 box 4, share your own ingredient (#56)
-- the Reaching arm scene (#57)
+- A9 box 4, shared parts fetched from Hugging Face on open (#56)
+- A8 Offerings (#67)
+- the Reaching arm (#57)
 
-This run took the exit-test path cold, as a newcomer on a throttled phone: open a policy link → watch → check → remix → share → reopen. It also tried the new arm scene.
+This run attacked those new surfaces and re-tested the old boundaries. Everything ran against `vite preview` on localhost, with Hugging Face mocked by Playwright routes. Nothing external was contacted.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | ↑ from 6 | The thing no alternative has now works end to end in Chromium. A stranger opens a link, taps once, and 2.1 s later (4× throttle) their device has re-run 8 laps and matched the trace hash *and* the score: "Verified on this device". mjswan can show a policy, but it can't prove one. |
-| Quality | 7 | → | The check is honest, fast and cancellable, and the remix keeps the policy and the claim (decoded the copied link). Against that: after "verified", three places disagree. The bar drops the number, and Details and the hint still say "not checked on this device yet" (#64). |
-| Usefulness | 7 | ↑ from 6 | The exit-test flow minus the real HF/iPhone steps runs in **2 taps from the link** (watch is optional; check → verified). The remix → share → reopen round trip keeps brain and claim intact. |
-| Accessibility | 6 | ↓ from 7 | Keyboard: "Check it on this device" is 12 Tabs in and the verdict is in a `role=status`, which is good. But on a phone in portrait the scene hint is never shown (`src/style.css:1633`), so the Reaching arm has no instruction at all (#65). Text at 200% still changes nothing (#26). The canvas is still silent to screen readers (#45). |
-| Security | 6 | → | Not re-tested (focus A). The check fetches only after a tap and only from the host the link names (#60 still open: the host isn't named on the button). |
+| Novelty | 7 | → | Not re-tested. The serverless "verified on this device" is still the moat. This run tried hard to fake it and couldn't. |
+| Quality | 7 | → | The A6 verdict path is careful (`ownReason()`, `verifyOutcome()` also checks the score). The A9 download gets the order right: fingerprint first, then the gate, then use. One design hole: the brain↔body binding leaves out parts (#69). |
+| Usefulness | 7 | → | Not re-tested (focus B). A robot that carries a part can never be verified today (#69). That matters once people remix brain robots. |
+| Accessibility | 6 | → | Not re-tested. #65, #45 and #26 are still open. |
+| Security | 6 | → | Held: CSP blocks remote `import()` from programs (#32 fix, `failure=csp`); markup in every string is inert; no false "verified"; no leaks; `npm audit` clean. Against that: the #69 binding hole, #70 (the sharer's words in our voice), and #33 closed but still reproducing. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-20 (B, 14 PT) | 9a06060 | 2.6 s§ | 5.1 s§ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.99–1.01 | 14–21 (lite mode) |
 | 2026-11-20 (A, 06 PT) | ca1aa45 | 1.7 s‡ | 3.9 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.95–1.01 | 25–34 (lite mode) |
 | 2026-11-19 (C, 22 PT) | 7a51330 | 1.4 s‡ | 3.1 s‡ | 2 | 0.23 / 10.93 / 0.01 MB | 1.00 | 26–35 (lite mode) |
 | 2026-11-19 (B) | 1e4023e | 2.1 s‡ | 3.9 s‡ | 2 | 0.23 / 10.93 / 0.01 MB | 1.00 | 23–35 (lite mode) |
@@ -33,50 +35,53 @@ This run took the exit-test path cold, as a newcomer on a throttled phone: open 
 
 \*The first A run measured visible body motion. Later runs measure sim time advancing after the second tap.
 †Median of 3 runs.
-‡Median of 3 runs. This run: 1.89, 1.69, 1.70 s and 4.66, 3.86, 3.78 s. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout). The first run of three is consistently slower (a cold cache), so the median is the fairer number. Third-party requests on load: none.
+‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
+§Median of 3 runs (2.71, 2.29, 2.62 s and 5.20, 4.78, 5.13 s). **Not a regression.** This run's container is slower: the previous SHA `ca1aa45`, built and measured with the same script in the same container, gave 2.5 s / 5.4 s / 12–22 fps. Treat the jump as a change of machine. Third-party requests on load: none (only the page's own `blob:` worker).
 
-New metrics for the policy link:
-- Ready 1.5 s after opening.
-- "Watch" → the brain driving: 0.8 s.
-- "Check it on this device" → verdict: **2.1 s** for 8 runs.
-- From opening the link to "verified": **1 tap**.
+New this run:
+- **Headroom with the largest allowed brain.** I made a 988k-weight MLP (under the 1M cap, 3.9 MB) and watched it at 4× throttle. fps fell from 20 to 5.9, and RTF held at 1.00. A 64-seed check of it finished in under 60 s. The limits are safe, but the cap costs about 70% of frames on a cheap phone. If A7's humanoid brain is near the cap, run inference in the worker, not on the render thread.
+- **Memory under stress.** I ran 25 Watch/Reset cycles, 80 scene switches and 3 recipe reopens. WASM memory peaked at 54 MB and stayed flat on the second 40-switch loop, back to 16.8 MB on reopen. The JS heap was flat. RTF was 1.00 after.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Make "verified" the moment people share (#64).** The exit test ends on this screen, and today it is the flattest part of the flow. The number vanishes, two places still say "not checked", and nothing invites the next step. *Better:* one line that keeps the claim ("✓ Verified on this device: average lap time 12.26 s over 8 runs"). Under it, a primary **Share your copy** button, with "Check again" demoted. The bar's first sentence ("Remixed from 'Sensor bot': you're editing your own copy; that link won't change…") is ownership wording for someone who hasn't touched anything yet. Show it the first time they change something, not on open. That would turn the most novel thing in the product into its growth loop.
-2. **Still the riskiest assumption: run the check on the owner's iPhone now.** #63 built exactly the cheap test proposed last run. Everything else in the flow is proven in Chromium. *Owner action, 2 minutes:* run `npm run preview -- --host`, open the A5 recipe on the iPhone on the same Wi-Fi, and tap "Check it on this device". A "verified" there retires the plan's biggest risk before A7. A "couldn't verify" is worth knowing today rather than after links are out. The weights can be served from the laptop until the HF upload exists.
-3. **Phone-first means the phone gets the most guidance, not the least (#65, #45, #26).** In portrait, the hint is hidden, the canvas has no text alternative, and the type ignores the font-size setting. Each issue is small, but together they make portrait (the main target) the least helpful layout. *Better:* one pass in the UX lane before A8 that shows a compact scene hint on phones (also announced politely), switches the type scale to `rem`, and gives the canvas a live label with the scene and the goal's progress.
+1. **Make the body fingerprint cover everything that changes physics, once, before A7 (#69, #41).** A brain is bound to `hashRobotSpec`, which leaves out mounted parts. So the A5 brain happily drives a rover with a 20 kg block on it, under a "12.26 s" claim (it falls off the track at 5 s). The check then can't build that body and blames the brain. #41 is the same gap from the other side (part, compiler and world versions). *Better:* one `bodyHash` that covers the spec, the mounted parts (id, spot, point) and the compiler/world version. Library-only robots keep today's hash, so old links survive. The verify worker should also get the prepared parts, so a robot with parts *can* be verified. A7's humanoid will be the first robot people mod, so do this before it ships.
+2. **Still the riskiest assumption: run the check on the owner's iPhone.** Every part of the exit test is proven in Chromium, and none of it on Safari. It takes 2 minutes: `npm run preview -- --host`, open the A5 recipe on the iPhone, tap "Check it on this device". (Carried over from the last run; there's no sign of it in MILESTONES or the QA report yet.)
+3. **One rule for anything that came from a link: only our sentences, never theirs, in our voice (#70, #53, #30, #61).** Four issues are the same bug in different places: text from a link or file appears in the app's own voice. A6 solved it locally with `ownReason()`. *Better:* a single receiver-side message helper that passes only fixed reasons. Keep detailed reasons for the maker's own tools (card editor, `npm run ingredient`). Lint it with a unit test that feeds a marker string through every refusal path.
 
-## Deep dive: the exit test, walked as a newcomer
+(UX's top lever is unchanged from the last run: make "verified" the moment people share, #64.)
 
-**What delights.**
-- A link opens straight to the robot, with no welcome dialog in the way, in 1.5 s.
-- The claim is now plain: "Average lap time: 12.26 s over 8 runs, as the sharer says. Not checked on this device yet." That fixes the main complaint in #61.
-- Watch starts in 0.8 s, and the check finishes in about 2 s with progress text.
-- Details is split honestly into "Checked on this device" and "The sharer says".
-- Remix → Share → reopen in a fresh page keeps the brain and the claim.
-- Nothing is fetched until a tap, and then only the one brain file.
+## Deep dive: attacking A6, A9 and A8
 
-That is the alpha promise, working (in Chromium with the network mocked).
+**Threat model (short).** The site is static. A link carries a robot, a program, a brain reference, a claim and part references, and the page acts on all of them.
 
-**Where a newcomer stalls.**
-- *The bar is a wall of text and four equal buttons.* It covers about 45% of a portrait phone (`shots p1`), and the robot is a 15 px speck on the track below. In landscape (844×390), the 3D view gets 174 px of height. *Better:* collapse the bar to the claim plus one primary button once the person starts watching, and frame the camera on the track (#25 is the same problem in another form).
-- *"Verified" has no payoff* (#64, top change 1).
-- *Words.* "Brain file (policy) fingerprint", "Run fingerprint (trace hash)" and "sensor:line_left×1, prev_action×2 → left, right at 50 times a second" sit behind Details, which follows ground rule 1. The bar itself is jargon-free. The share dialog's "Use it in other MuJoCo apps" is the one label a newcomer won't parse. "Download for other robot apps (.mjz)" says what it does.
-- *Kitchen language.* "Share recipe" and "Remixed from" read naturally. "Recipe" never confused me, because the dialog explains it in one sentence. But the policy flow uses none of the kitchen words ("brain", "check it", "verified"), and that's right. The plain words carry it. Don't force "taste test" onto the check. If "taste test" lands later, use it for comparing two recipes ("whose payasam is sweeter?"), which is what the table says it means.
+| Attacker | Goal | Main boundary |
+|---|---|---|
+| Sharer (crafted link) | Run code on the opener's device, learn who opened the link, fill their storage, fake a "verified", or speak in the app's voice | Decoder limits, program worker (CSP + API shadowing), fingerprint-then-gate for files, Hugging Face-only part downloads, `ownReason()` |
+| Part maker | Physics bombs, malformed meshes or MJCF | The A3 ingredient gate |
+| Brain maker | CPU or memory exhaustion, pickles | `POLICY_LIMITS`, the pickle refusal, the check's worker and 5 min limit |
 
-**Reaching arm (#57).**
-- It works and looks good on a phone. One tap and the hand goes there (moved 0.39 m to the tapped point; RTF 1.00, 23 fps). The hand knocks the cubes physically, which is fun.
-- It has no instruction in portrait (#65) and no goal.
-- *Better:* a one-line hint, then a tiny challenge ("put the yellow cube on the pad"), so it can join A8's Offerings as a second, non-driving thing to share.
+**What held (with evidence).**
+- *No false "verified".* I tried a claim paired with a modified body, a claim with 64 seeds, and a max-size brain with a fabricated claim. The results were "couldn't verify" or "ran differently", never "verified". The genuine A5 recipe verified as expected (control run).
+- *Program sandbox.*
+  - Off-origin `import()` fails with `failure=csp`.
+  - `fetch`, XHR, `importScripts`, WebSocket, IndexedDB, `caches`, BroadcastChannel and nested `Worker` are all unavailable.
+  - Still available: `eval`, `Function` and `WebAssembly.compile` (harmless with no network), plus OPFS and `navigator.locks` (see #33 below).
+- *Markup.* I put `<img onerror>`, `<svg onload>`, `</script>` and `<script>` into the robot name, the part's card name, the part's license, the link's license and the program. Nothing ran and nothing was injected. There is no `innerHTML` anywhere in `src/`. The names render as plain text (shot: the robot name field shows the literal tag).
+- *Part downloads.* Hugging Face only. No cookies or referrer. Size-capped while streaming. The fingerprint is checked before the gate. Only parts that are actually mounted are fetched, at most 3 × 2 MB.
+- *Dependencies.* `npm audit`: 0 vulnerabilities (production and dev). Licenses: Apache-2.0 (MuJoCo, Blockly), MIT (three, acorn), MPL-2.0 (Pyodide). No new third-party request on load.
 
-**Accessibility checks.**
-- Keyboard only: it takes 12 Tabs to reach "Check it on this device". Enter starts it, and focus stays on the button while the verdict is announced through `role=status`. Good.
-- Dark mode renders the bar correctly.
-- 200% text: no change at all (#26 still reproduces; px type).
+**What didn't hold.**
+- **#69 (medium):** the brain↔body binding leaves out parts. See top change 1.
+- **#70 (low):** an unknown field name in a shared part's file (up to 40 characters) is quoted inside our error banner. Example: *"…a field we don't know ("Visit paya-fix.example to repair this")"*. It's inert text, but it's phishing-grade.
+- **#33 was closed on 2026-11-20 by the owner with no code change, and it still reproduces at `9a06060`.** A link program wrote 50 MB to OPFS and read back the same random ID on a second open in the same profile. Because the network is closed (#32 fix holds), the ID can't leave the device. What's left is quota abuse, up to the browser's GB-scale quota. **Owner decision:** if this is an accepted risk, say so in the threat model (a line in CLAUDE.md's rules or here). If not, shadow `navigator.storage` and `navigator.locks` in `src/control/workerSafety.ts`. That's a two-line fix, and programs don't need either.
+
+**Design notes (no issue filed).**
+- *Inconsistent fetch consent.* A brain is fetched only after a tap (A6 rule). A shared part is fetched as soon as the link opens. Both go only to Hugging Face, and only its repo owner sees download counts. But "nothing leaves your phone until you tap" would be a simpler promise to make, and to keep. One cheap way to keep it: show "This robot uses 1 part from huggingface.co/evil/parts: Load it" when a recipe carries parts the browser doesn't have.
+- *A8 Offerings* is a static JSON of first-party links, so it has no attack surface. Keep it that way: if Offerings ever lists user submissions, they must go through the same decoder as any link, with no extra trust.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-20 14 PT (B, `9a06060`): third security run, on the new A6/A8/A9 surfaces. Could not forge a "verified". CSP, the markup sweep, the gates and memory all hold. Filed #69 (a brain's body fingerprint ignores mounted parts, so it drives a modified rover and the check blames the brain) and #70 (a shared part's field names appear in our error banner). #33 was closed with no fix and still reproduces (owner's call). Scores flat.
 - 2026-11-20 06 PT (A, `ca1aa45`): third newcomer run, on the exit-test path. The link → verified flow works in 1 tap and 2.1 s (4× throttle), and the remix keeps the brain and claim. Filed #64 (after "verified" the number vanishes and two places say "not checked") and #65 (phones never see the scene hint; the Reaching arm has no instruction). Novelty 6→7, usefulness 6→7, accessibility 7→6.
 - 2026-11-19 22 PT (C, `7a51330`): second product/architecture run. "Watch it drive itself" works: brain driving 1.0 s after the tap, lap in 12.2 s, RTF 1.00. MuJoCo WASM has no SIMD (good for Safari exactness), but Safari has never been measured; proposed a `?check` page. Filed #60 (replay fetches from any host without naming it) and #61 (raw claimed score, no unit, mismatches the watched lap). Top risks: `main.ts` driver tangle, A7 policy fit. Usefulness 5→6.
 - 2026-11-19 14 PT (B, `1e4023e`): second security run. #32 fix holds against every off-origin route in JS and Python. #33 still reproduces (OPFS, Locks, device APIs). Filed #53 (Details shows link claims as checked facts, before A6) and #54 (mounted parts spawn through the floor; up to a 15 m launch). No WASM or heap leaks under stress. Security 5→6.
