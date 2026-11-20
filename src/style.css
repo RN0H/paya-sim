@@ -1084,6 +1084,27 @@ a {
   flex: none;
 }
 
+/* The claim in one line; it becomes the check's progress, then its verdict. */
+.remix-check {
+  flex: 1 1 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.remix-check[data-outcome="verified"] {
+  font-weight: var(--weight-strong);
+}
+
+.remix-check[data-outcome="verified"]::before {
+  content: "✓ " / "";
+}
+
+.remix-details-heading {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
 /* Fingerprints and claims, collapsed until asked for (progressive disclosure). */
 .remix-details {
   flex: 1 1 100%;

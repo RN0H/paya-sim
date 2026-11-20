@@ -81,3 +81,15 @@ export interface ScoreKind {
 export const CLAIM_SCORES: Readonly<Record<string, ScoreKind>> = {
   line: { watcher: lineLapWatcher, label: "Average lap time", unit: "s", better: "lower" },
 };
+
+/**
+ * A claim's score in plain words, rounded for reading ("Average lap time:
+ * 12.26 s over 8 runs"). The exact value stays in Details. Unknown
+ * environments get a neutral "Score" with 2 decimals.
+ */
+export function formatClaimScore(env: string | undefined, score: number, runs: number): string {
+  const kind = env && Object.prototype.hasOwnProperty.call(CLAIM_SCORES, env) ? CLAIM_SCORES[env] : undefined;
+  const value = Number.isFinite(score) ? score.toFixed(2) : String(score);
+  const over = `over ${runs} ${runs === 1 ? "run" : "runs"}`;
+  return kind ? `${kind.label}: ${value} ${kind.unit} ${over}` : `Score: ${value} ${over}`;
+}
