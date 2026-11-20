@@ -318,18 +318,20 @@ Goal: the exit test, end to end, on the rover policy.
 - [ ] On open: fetch the weights, check the SHA-256 before parsing. A
       mismatch refuses to run, with a plain-language message ("This robot's
       brain file has changed since it was shared, so we won't run it").
-- [ ] "Check it on this device" runs the claimed seeds locally (in a worker,
+- [x] "Check it on this device" runs the claimed seeds locally (in a worker,
       with progress, cancellable) and compares trace hashes. Three honest
       outcomes, in plain words: **verified on this device**, **couldn't
       verify on this device** (different result, or the policy isn't on the
       deterministic runner), or **didn't finish** (cancelled or too slow).
-      Never a false "verified".
+      Never a false "verified". (Done: `src/policy/verify.ts` + worker; the
+      score must match exactly as well as the trace hash.)
 - [ ] Remix keeps the policy reference; changing the robot body marks the
       policy as "made for a different body" instead of silently running it.
 - [ ] Custom user policies follow the same rules: same hash check, same
       limits, same three outcomes.
-- [ ] Policy details (hash, I/O contract, license, source link) behind
-      "Details"; the license is always one tap away.
+- [x] Policy details (hash, I/O contract, license, source link) behind
+      "Details"; the license is always one tap away. (Done: Details is
+      split into "Checked on this device" and "The sharer says", #53.)
 - **Acceptance:** e2e at 390×844 touch, network fully mocked (ground
   rule 4): open a shared link with the A5 policy served from a local fixture
   at a Hugging Face-style path → replay plays → "Check it on this device" →
@@ -1272,3 +1274,28 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - A6 box 2 is built (fetch + hash check before parsing) but stays
     unticked: A6 says "on open"; this fetches on tap. Decide in A6 whether
     a tap is enough (it avoids fetching from a link without asking).
+- 2026-11-20 (A6 boxes 3 and 6, core lane): "Check it on this device" in
+  the remix bar for recipes with a policy and a claim. Notes:
+  - Tapping it downloads the brain (same fetch + fingerprint check as
+    "Watch it drive itself", reused if it's already playing), then
+    `src/policy/check.ts` runs `checkClaim()` (`src/policy/verify.ts`,
+    pure) in `verifyWorker.ts`, which loads its own MuJoCo. Progress per
+    run; "Stop checking" or 5 minutes gives "didn't finish". It always runs
+    the recipe's own robot and world, whatever is on screen.
+  - `verifyOutcome()` now also takes the measured score: the trace hash
+    doesn't cover the score, so a link could pair a real run with a made-up
+    score. Both must match for "verified". New reason `cant-run` (brain
+    refused, other body, world without a score).
+  - Details has two groups. Only `deviceDetails()` (values measured here)
+    goes under "Checked on this device"; every link row is "The sharer
+    says". Engine labels that aren't version-shaped, or that say
+    verified/checked, show as "a version label we don't recognise". The
+    claimed score reads "Average lap time: 12.26 s over 8 runs" (#61), the
+    exact value in its own row. The bar shows the claim in one line, which
+    becomes the progress and then the verdict.
+  - Left for A6: box 1 (attach a policy by URL / local file), box 2 (the
+    owner decides "on open" vs "on tap"; the critic recommends on tap,
+    which is what both buttons do now), box 4 (remix keeps the policy;
+    other body), box 5 (custom policies). The full acceptance flow
+    (remix → share → reopen) needs box 4. Not done for #53: narrowing the
+    decoder's license text and the robot name in the bar's headline.

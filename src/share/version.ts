@@ -109,7 +109,7 @@ export function engineNote(match: EngineMatch): string | null {
  */
 export type VerifyOutcome =
   | { kind: "verified"; message: string }
-  | { kind: "couldnt-verify"; reason: "version" | "different-result" | "not-deterministic"; message: string }
+  | { kind: "couldnt-verify"; reason: "version" | "different-result" | "not-deterministic" | "cant-run"; message: string }
   | { kind: "didnt-finish"; message: string };
 
 export interface VerifyRun {
@@ -119,6 +119,12 @@ export interface VerifyRun {
   deterministic: boolean;
   /** Whether a policy drove the robot (so the runner version matters). */
   usesPolicy: boolean;
+  /**
+   * The score measured on this device, when the claim has one. When given,
+   * it must equal the claimed score exactly too: the trace hash doesn't
+   * cover the score, so a link could pair a real run with a made-up score.
+   */
+  score?: number | null;
 }
 
 /** Turn a local re-run into one of the three honest outcomes, in plain words. */
@@ -126,7 +132,8 @@ export function verifyOutcome(claim: ClaimedResult, run: VerifyRun, here: Engine
   if (run.traceHash === null) {
     return { kind: "didnt-finish", message: "Didn't finish on this device, so the result wasn't checked." };
   }
-  if (run.deterministic && run.traceHash === claim.traceHash) {
+  const sameScore = run.score === undefined || run.score === claim.score;
+  if (run.deterministic && run.traceHash === claim.traceHash && sameScore) {
     return { kind: "verified", message: "Verified on this device: it did exactly what was claimed." };
   }
   // A version difference explains a mismatch better than anything else, so say it first.
