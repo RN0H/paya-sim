@@ -4,7 +4,7 @@
  * axe-core checks every screen (the sim, the start screen and the tour (A2;
  * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
- * error, a toast, and a shared recipe's Details) on desktop and on a 390×844 touch phone, in light and
+ * error, a toast, a shared recipe's Details, and A6's check verdict) on desktop and on a 390×844 touch phone, in light and
  * dark mode: zero serious or critical violations. Each state is
  * screenshotted for a by-eye check. Separate checks: light/dark follow the
  * device setting (page and 3D sky), and reduced motion stops animations and
@@ -226,6 +226,40 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.getByRole("region", { name: "Remix" })).toContainText("Claimed score");
   await audit(page, "the remix bar's Details");
   await shot("remix-details");
+
+  // A3/A4: the shared line follower's brain driving the robot ("Watch it drive itself"),
+  // its file served from the checked-in fixture at a Hugging Face-style address.
+  const weights = readFileSync(new URL("../fixtures/policies/line-follower/model.safetensors", import.meta.url));
+  const lineIo = JSON.parse(readFileSync(new URL("../fixtures/policies/line-follower/io.json", import.meta.url), "utf8"));
+  const brainUrl = "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567/model.safetensors";
+  await page.route(brainUrl, (route) => route.fulfill({ status: 200, body: weights, headers: { "access-control-allow-origin": "*" } }));
+  const watchable = v2Recipe();
+  watchable.policy = { ...watchable.policy!, io: lineIo, weights: { sha256: sha256Hex(new Uint8Array(weights)), url: brainUrl, format: "safetensors" } };
+  delete watchable.ingredients;
+  await open(page, `./#s=${await encodeShare(watchable)}`);
+  await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Watch it drive itself" }).click();
+  await expect(page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Stop watching" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".ui-toast")).toContainText("Its brain is driving");
+  await audit(page, "a shared brain driving");
+  await shot("watch-policy");
+  await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Stop watching" }).click();
+  // The reaching arm: its own hint, the Lift slider, and the tag beside the target.
+  await open(page, "./?scene=reach");
+  await expect(page.locator("#hint")).toContainText("arm's hand");
+  const lift = page.getByRole("slider", { name: "Lift" });
+  await expect(lift).toBeVisible();
+  await lift.fill("20");
+  await expect(page.locator("#reach-tag")).toHaveText("20 cm up");
+  await audit(page, "the reaching arm");
+  await shot("reach");
+  // A6: "Check it on this device": its verdict, and Details with the "Checked on this device" group.
+  await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Check it on this device" }).click();
+  await expect.poll(async () => (await page.evaluate(() => window.__paiSim.check())).verdict, { timeout: 90_000 }).not.toBeNull();
+  await audit(page, "the check's verdict");
+  await page.getByRole("region", { name: "Remix" }).getByText("Details", { exact: true }).click();
+  await expect(page.getByRole("region", { name: "Remix" }).getByRole("heading", { name: "Checked on this device" })).toBeVisible();
+  await audit(page, "Details after a check");
+  await shot("check-details");
 }
 
 for (const scheme of ["light", "dark"] as const) {

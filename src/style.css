@@ -641,6 +641,76 @@ a {
   border-radius: var(--radius-md);
 }
 
+/* ---- Reaching arm: the Lift slider and the tag beside the target ---- */
+
+.lift {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lift[hidden],
+.reach-tag[hidden] {
+  display: none;
+}
+
+.lift-label {
+  font-weight: var(--weight-strong);
+}
+
+/* Upright: up is higher. Browsers without vertical form controls show it sideways, which still works. */
+.lift-input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: var(--touch);
+  height: min(200px, 30vh);
+  min-height: 120px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  /* A drag on the slider moves the slider, never the page or the camera. */
+  touch-action: none;
+}
+
+.lift-value {
+  min-width: 4ch;
+  text-align: center;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.reach-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 2px 8px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Out of reach: a dashed outline, so it doesn't rely on colour alone (it matches the dashed ring). */
+.reach-tag[data-out="true"] {
+  border: 2px dashed var(--color-accent);
+}
+
 /* ======================================================================
    Builder panel
    ====================================================================== */
@@ -1076,11 +1146,33 @@ a {
 
 .remix-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .remix-buttons .c-run {
   flex: none;
+}
+
+/* The claim in one line; it becomes the check's progress, then its verdict. */
+.remix-check {
+  flex: 1 1 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.remix-check[data-outcome="verified"] {
+  font-weight: var(--weight-strong);
+}
+
+.remix-check[data-outcome="verified"]::before {
+  content: "✓ " / "";
+}
+
+.remix-details-heading {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
 }
 
 /* Fingerprints and claims, collapsed until asked for (progressive disclosure). */

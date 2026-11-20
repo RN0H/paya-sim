@@ -59,6 +59,13 @@
           <button type="button" class="ui-btn" data-key="arrowdown" aria-label="Reverse">▼</button>
           <button type="button" class="ui-btn" data-key="arrowright" aria-label="Turn right">▶</button>
         </div>
+        <div id="lift" class="lift" role="group" aria-label="Lift the arm's hand" hidden>
+          <label for="lift-input" class="lift-label">Lift</label>
+          <input id="lift-input" class="lift-input" type="range" value="0" />
+          <output id="lift-value" class="lift-value" for="lift-input" aria-hidden="true">0 cm</output>
+        </div>
+        <p id="reach-tag" class="reach-tag" aria-hidden="true" hidden></p>
+        <p id="reach-live" class="visually-hidden" aria-live="polite"></p>
         <p id="hint" class="hint">Drive the rover with arrow keys or WASD · drag to look around · scroll to zoom</p>
       </main>
       <aside id="builder" class="builder ui-panel" aria-labelledby="builder-title" data-no-drive hidden>

@@ -219,15 +219,91 @@ export interface RemixInfo {
   parent: { name: string; url: string } | null;
   /** Runs the link's program (absent when it has none). */
   run?: () => void;
+  /** Plays the link's robot driven by its brain (policy), or stops it (absent when it has none). */
+  watch?: { start(): void; stop(): void };
+  /** "Check it on this device": re-runs the claim here, or cancels (absent when there's no claim to check). */
+  check?: { start(): void; stop(): void };
+  /** The claim in one plain line ("The sharer says: …"), shown when there's one. */
+  claim?: string | null;
   /** Where focus goes when the bar is dismissed. */
   afterDismiss?: HTMLElement;
   /** Fingerprints, policy and claimed result: shown only behind "Details". */
   details?: DetailRow[];
 }
 
+/** The "Watch it drive itself" button's states. */
+export type WatchState = "idle" | "loading" | "running";
+
+export const WATCH_LABELS: Record<WatchState, string> = {
+  idle: "Watch it drive itself",
+  loading: "Cancel getting its brain",
+  running: "Stop watching",
+};
+
+/** The "Check it on this device" button's states. */
+export type CheckState = "idle" | "running";
+
+export const CHECK_LABELS: Record<CheckState, string> = {
+  idle: "Check it on this device",
+  running: "Stop checking",
+};
+
 /** The "Remixed from …" bar on a page opened from a share link. */
 export class RemixBar {
+  private watchBtn: HTMLButtonElement | null = null;
+  private watchState: WatchState = "idle";
+  private checkBtn: HTMLButtonElement | null = null;
+  private checkState: CheckState = "idle";
+  private checkStatus: HTMLElement | null = null;
+  private detailsEl: HTMLDetailsElement | null = null;
+
   constructor(private readonly root: HTMLElement) {}
+
+  /**
+   * Show the check's progress or verdict. `text` goes in the status line
+   * (announced to screen readers); `outcome` marks a finished check.
+   */
+  setChecking(state: CheckState, text: string, outcome?: "verified" | "couldnt-verify" | "didnt-finish"): void {
+    this.checkState = state;
+    const b = this.checkBtn;
+    if (b) {
+      b.textContent = CHECK_LABELS[state];
+      if (state === "running") b.setAttribute("aria-busy", "true");
+      else b.removeAttribute("aria-busy");
+    }
+    const st = this.checkStatus;
+    if (!st) return;
+    st.textContent = text;
+    if (outcome) st.dataset.outcome = outcome;
+    else delete st.dataset.outcome;
+  }
+
+  /**
+   * Replace the "Checked on this device" rows in Details (the sharer's rows
+   * stay). Only that group is redrawn, so someone reading Details keeps
+   * their place.
+   */
+  setDeviceDetails(rows: DetailRow[]): void {
+    const device = rows.map((r) => ({ ...r, group: "device" as const }));
+    if (!this.detailsEl) {
+      if (!device.length) return;
+      this.detailsEl = detailsList(device);
+      this.root.append(this.detailsEl);
+      return;
+    }
+    const section = this.detailsEl.querySelector<HTMLElement>(".remix-device");
+    section?.replaceChildren(...detailsGroup("Checked on this device", device));
+  }
+
+  /** Show whether the shared brain is loading or driving. */
+  setWatching(state: WatchState): void {
+    this.watchState = state;
+    const b = this.watchBtn;
+    if (!b) return;
+    b.textContent = WATCH_LABELS[state];
+    if (state === "loading") b.setAttribute("aria-busy", "true");
+    else b.removeAttribute("aria-busy");
+  }
 
   show(info: RemixInfo): void {
     const link = (name: string, url: string) => el("a", { href: url, target: "_blank", rel: "noopener" }, `“${name}”`);
@@ -245,28 +321,67 @@ export class RemixBar {
       runBtn.addEventListener("click", () => run());
       buttons.append(runBtn);
     }
+    if (info.watch) {
+      const watch = info.watch;
+      const watchBtn = (this.watchBtn = button(WATCH_LABELS.idle, { variant: info.run ? "secondary" : "primary", className: "c-watch" }));
+      // Tapping while it's getting the brain cancels, like Stop.
+      watchBtn.addEventListener("click", () => (this.watchState === "idle" ? watch.start() : watch.stop()));
+      buttons.append(watchBtn);
+    }
+    if (info.check) {
+      const check = info.check;
+      const checkBtn = (this.checkBtn = button(CHECK_LABELS.idle, { variant: "secondary", className: "c-check" }));
+      checkBtn.addEventListener("click", () => (this.checkState === "idle" ? check.start() : check.stop()));
+      buttons.append(checkBtn);
+    }
     const close = button("Dismiss");
     close.setAttribute("aria-label", "Dismiss the remix note");
     close.addEventListener("click", () => {
+      // Without the bar there'd be no way to stop the shared brain: it stops with it.
+      if (this.watchState !== "idle") info.watch?.stop();
+      if (this.checkState !== "idle") info.check?.stop();
       this.root.hidden = true;
       info.afterDismiss?.focus();
     });
     buttons.append(close);
-    this.root.replaceChildren(text, buttons);
-    if (info.details?.length) this.root.append(detailsList(info.details));
+    this.root.replaceChildren(text);
+    this.checkStatus = null;
+    if (info.claim) {
+      // One plain line with the claim; it becomes the check's progress and verdict.
+      const st = (this.checkStatus = el("p", { className: "remix-check" }, info.claim));
+      st.setAttribute("role", "status");
+      this.root.append(st);
+    }
+    this.root.append(buttons);
+    const rows = info.details ?? [];
+    this.detailsEl = rows.length ? detailsList(rows) : null;
+    if (this.detailsEl) this.root.append(this.detailsEl);
     this.root.hidden = false;
   }
 }
 
-/** A collapsed "Details" list (native <details>: keyboard, touch and screen readers for free). */
-function detailsList(rows: DetailRow[]): HTMLElement {
+/** One headed group of Details rows (nothing when there are none). */
+function detailsGroup(heading: string, items: DetailRow[]): HTMLElement[] {
+  if (!items.length) return [];
   const list = el("dl", { className: "remix-details-list" });
-  for (const r of rows) {
+  for (const r of items) {
     const value = r.href ? el("a", { href: r.href, target: "_blank", rel: "noopener noreferrer" }, r.value) : document.createTextNode(r.value);
     list.append(el("dt", {}, r.term), el("dd", { className: r.code ? "remix-code" : "" }, value));
   }
+  return [el("h3", { className: "remix-details-heading" }, heading), list];
+}
+
+/**
+ * A collapsed "Details" list (native <details>: keyboard, touch and screen
+ * readers for free), in two headed groups: what this device checked, and
+ * what the sharer says. Link-supplied rows never sit under the first.
+ */
+function detailsList(rows: DetailRow[]): HTMLDetailsElement {
+  const device = el("div", { className: "remix-device" }, ...detailsGroup("Checked on this device", rows.filter((r) => r.group === "device")));
+  const sharer = detailsGroup("The sharer says", rows.filter((r) => r.group !== "device"));
+  const parts = [device, ...sharer];
   // A focusable, labelled scroll box, so keyboard users can scroll it when it's taller than the bar allows.
-  const scroller = el("div", { className: "remix-details-scroll", tabIndex: 0 }, list);
+  const scroller = el("div", { className: "remix-details-scroll", tabIndex: 0 }, ...parts);
   scroller.setAttribute("role", "region");
   scroller.setAttribute("aria-label", "Details of this recipe");
   return el("details", { className: "remix-details" }, el("summary", {}, "Details"), scroller);

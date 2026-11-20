@@ -3,6 +3,11 @@ import { friendlyLoadError, loadEngine, Sim, type Mujoco } from "./physics/engin
 import { SceneRenderer } from "./render/renderer";
 import { SimLoop } from "./app/loop";
 import { DriveInput, driveTopSpeed, wheelSpeeds } from "./app/drive";
+import { maxReach, ReachArm } from "./app/reach";
+import { ReachInput } from "./app/reachInput";
+import { ReachCues } from "./render/reachCues";
+import { LiftControl } from "./ui/liftControl";
+import { REACH_ARM } from "./scenes/reach";
 import { DEFAULT_SCENE_ID, findScene, SCENES } from "./scenes";
 import { templateSpec } from "./robot/templates";
 import type { RobotSpec } from "./robot/spec";
@@ -21,11 +26,13 @@ import { isSoftwareRenderer } from "./render/software";
 import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
-import { shareDetails } from "./share/details";
+import { claimSummary, deviceDetails, shareDetails } from "./share/details";
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
-import type { IngredientRef, WeightFormat } from "./share/link";
+import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
 import type { PolicyClaimReply, PolicyClaimRequest, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
+import type { LivePolicy } from "./policy/live";
+import type { Mlp } from "./policy/mlp";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import { Guide, Welcome } from "./ui/firstRun";
@@ -60,6 +67,12 @@ export interface TestHooks {
   time(): number;
   stats(): { fps: number; realtimeFactor: number; lowQuality: boolean };
   bodyPos(name: string): [number, number, number];
+  /** The reaching arm's target (where its hand is heading), or null outside that scene. */
+  reachTarget(): [number, number, number] | null;
+  /** The reaching arm's lift (m) and whether the aim is out of reach, or null outside that scene. */
+  reach(): { lift: number; outOfReach: boolean } | null;
+  /** Where a world point (MuJoCo coordinates) is on the page, in client pixels (null: behind the camera). */
+  screenPoint(x: number, y: number, z: number): { x: number; y: number } | null;
   setDrive(forward: number, turn: number): void;
   reset(): void;
   /** Id of the bundled scene shown, or "custom" for a user's file. */
@@ -106,6 +119,16 @@ export interface TestHooks {
   policyRollout(req: PolicyRolloutRequest): Promise<PolicyRolloutReply>;
   /** A5: parse a brain file, then measure its claim (claim.ts) with this page's MuJoCo. */
   policyClaim(req: PolicyClaimRequest): Promise<PolicyClaimReply>;
+  /**
+   * A3/A4: the shared brain playing in the live sim ("Watch it drive itself"):
+   * its state, why it stopped, policy ticks so far, and the trace hash of
+   * its first `trace.steps` physics steps (null until that many have run).
+   */
+  policy(): { state: "none" | "loading" | "running" | "failed"; error: string | null; ticks: number; trace: { steps: number; hash: string | null } };
+  /** A6: "Check it on this device": running, and the last verdict (null until one finishes). */
+  check(): { running: boolean; verdict: { kind: string; reason?: string; message: string } | null };
+  /** A6: shorten the check's time limit, to test "didn't finish" when it's too slow. */
+  setCheckTimeout(ms: number): void;
   /** First run: is the welcome showing, which tour step is showing (null: none), and the last demo drive's distance. */
   firstRun(): { welcome: boolean; step: GuideStep | null; distance: number | null };
 }
@@ -124,6 +147,8 @@ interface Current {
   envId: string | null;
   /** Actuator ids and the top speed (rad/s) the drive pad commands. */
   drive: { left: number; right: number; maxSpeed: number } | null;
+  /** The "reach" scene's arm, whose hand follows the pointer. */
+  reach: ReachArm | null;
 }
 
 async function main(): Promise<void> {
@@ -133,6 +158,9 @@ async function main(): Promise<void> {
     time: () => 0,
     stats: () => ({ fps: 0, realtimeFactor: 0, lowQuality: false }),
     bodyPos: () => [0, 0, 0],
+    reachTarget: () => null,
+    reach: () => null,
+    screenPoint: () => null,
     setDrive: () => {},
     reset: () => {},
     scene: () => "",
@@ -152,6 +180,9 @@ async function main(): Promise<void> {
     policyParse: () => Promise.resolve({ error: "not ready", layers: [] }),
     policyRollout: () => Promise.resolve({ error: "not ready", runs: [] }),
     policyClaim: () => Promise.resolve({ error: "not ready", score: null, traceHash: "", laps: [] }),
+    policy: () => ({ state: "none", error: null, ticks: 0, trace: { steps: 0, hash: null } }),
+    check: () => ({ running: false, verdict: null }),
+    setCheckTimeout: () => {},
   });
 
   const status = $("#status");
@@ -308,7 +339,11 @@ async function main(): Promise<void> {
     // Follow the device's light/dark and reduced-motion settings, live.
     const darkQuery = matchMedia("(prefers-color-scheme: dark)");
     const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+    // The reaching arm's depth cues (ring, drop line, height grid, reach outline).
+    const reachCues = new ReachCues({ center: REACH_ARM.shoulder, radius: maxReach() });
+    view.addOverlay(reachCues.group);
     const applyTheme = () => {
+      reachCues.setColor(cssToken("--color-accent"));
       view.setBackground(cssToken("--color-scene"));
       view.setFloorColor(cssToken("--color-floor"));
       view.setReducedMotion(motionQuery.matches);
@@ -324,6 +359,40 @@ async function main(): Promise<void> {
     view.frame(cur.sim);
 
     const drive = new DriveInput();
+    // The reaching arm: its hand goes to the surface you point at, raised by Lift.
+    /** When the lift last changed (ms): the height grid shows for a moment after. */
+    let liftChangedAt = -Infinity;
+    const LIFT_GRID_MS = 1200;
+    const setLift = (m: number) => {
+      const arm = cur.reach;
+      if (!arm) return;
+      arm.setLift(m);
+      liftChangedAt = performance.now();
+    };
+    const reachInput = new ReachInput({
+      surface: view.renderer.domElement,
+      controls: view.controls,
+      onPoint: (x, y) => {
+        const arm = cur.reach;
+        if (!arm) return;
+        const bodyOf = cur.sim.model.geom_bodyid;
+        // Anything but the arm itself (and its marker): the floor, the blocks, the pedestal.
+        const hit = view.pick(x, y, (g) => !arm.ownsBody(bodyOf[g] as number));
+        if (hit) arm.pointAt(hit.point, hit.normal);
+      },
+      onLift: (d) => cur.reach && setLift(cur.reach.lift + d),
+    });
+    const liftControl = new LiftControl({
+      root: $("#lift"),
+      tag: $("#reach-tag"),
+      live: $("#reach-live"),
+      max: REACH_ARM.maxLift,
+      onInput: setLift,
+    });
+    /** Arrow keys / WASD move the reaching arm's hand at this speed (m/s), relative to the camera. */
+    const REACH_KEY_SPEED = 0.35;
+    /** Q / E (Page Down / Page Up) lift it at this speed (m/s). */
+    const LIFT_KEY_SPEED = 0.25;
     for (const btn of document.querySelectorAll<HTMLElement>("[data-key]")) {
       drive.bindButton(btn, btn.dataset.key!);
     }
@@ -331,6 +400,22 @@ async function main(): Promise<void> {
     /** The running controller program, if any. It drives the wheels instead of the pad. */
     let program: Controller | null = null;
     let programFailure: string | null = null;
+    /**
+     * A3/A4: the shared recipe's brain driving the robot ("Watch it drive
+     * itself"), on the same control tick as programs. Playing it checks nothing.
+     */
+    let live: LivePolicy | null = null;
+    let liveMlp: Mlp | null = null;
+    let liveLoading: AbortController | null = null;
+    let liveError: string | null = null;
+    let remixBar: RemixBar | null = null;
+    /** A6: "Check it on this device" in progress (abort to cancel). */
+    let checking: AbortController | null = null;
+    /** The last check's verdict, for tests (`__paiSim.check()`). */
+    let checkVerdict: { kind: string; reason?: string; message: string } | null = null;
+    /** The check's time limit (tests shorten it with `__paiSim.setCheckTimeout`). */
+    let checkTimeoutMs: number | undefined;
+    const WATCH_FAILED = "We couldn't start the robot's brain. Check your connection and try again.";
     /** See TestHooks.programTrace. */
     let trace: number[][] = [];
     let traceBody = 0;
@@ -339,7 +424,31 @@ async function main(): Promise<void> {
     const loop = new SimLoop(
       cur.sim,
       (s) => {
+        if (cur.reach) {
+          const cmd = override ?? drive.cmd;
+          if (cmd.forward !== 0 || cmd.turn !== 0) {
+            const { ahead, right } = view.floorAxes();
+            const d = REACH_KEY_SPEED * s.timestep;
+            // turn is +1 for left.
+            cur.reach.nudge((ahead[0] * cmd.forward - right[0] * cmd.turn) * d, (ahead[1] * cmd.forward - right[1] * cmd.turn) * d);
+          }
+          const up = reachInput.liftKeys;
+          if (up !== 0) setLift(cur.reach.lift + up * LIFT_KEY_SPEED * s.timestep);
+          cur.reach.apply(s);
+        }
         if (goal && goalView) goal.update(goalView);
+        if (live && live.target === s) {
+          const go = live.beforeStep();
+          if (live.driver.state === "failed") {
+            // Stop once, after this step (not from inside it), and only if it's still this run.
+            const failed = live;
+            live = null;
+            setTimeout(() => {
+              if (!live && !liveLoading) stopWatching(failed.driver.error);
+            }, 0);
+          }
+          return go;
+        }
         if (program) {
           if (demo && program === demo.ctl) measureDemo(s);
           const go = program.beforeStep();
@@ -360,6 +469,15 @@ async function main(): Promise<void> {
       },
       (s) => {
         view.sync(s);
+        const arm = cur.reach;
+        if (arm) {
+          const target = arm.point;
+          const lifting = performance.now() - liftChangedAt < LIFT_GRID_MS;
+          reachCues.update({ target, outOfReach: arm.outOfReach, lifting });
+          liftControl.update(arm.lift, arm.outOfReach, view.toScreen(target));
+        } else {
+          reachCues.update(null);
+        }
         view.render();
       },
     );
@@ -399,12 +517,20 @@ async function main(): Promise<void> {
       banner.show(cur.envId ? findEnv(cur.envId) : null, cur.envId ? builtSpec : null);
       if (goal) banner.update(goal.status);
       const hasDrive = cur.drive !== null;
-      pad.hidden = !hasDrive || program !== null;
+      pad.hidden = !hasDrive || program !== null || live !== null;
       // Touch screens (phones, tablets) get touch wording.
       const touch = window.matchMedia("(pointer: coarse)").matches;
       const view = touch ? "drag to look around · pinch to zoom" : "drag to look around · scroll to zoom";
-      hint.textContent = program
+      reachInput.enabled = cur.reach !== null;
+      liftControl.show(cur.reach !== null);
+      hint.textContent = live
+        ? `The shared brain is driving (not checked on this device yet) · ${view}`
+        : program
         ? `Your program is driving · ${view}`
+        : cur.reach
+        ? touch
+          ? "Drag a finger to move the arm's hand · Lift raises it · two fingers to look around"
+          : "Point (or use arrow keys) to move the arm's hand · Shift+scroll or Q/E to lift · drag to look around"
         : hasDrive
         ? `${touch ? "Drive with the arrow pad" : "Drive with arrow keys or WASD"} · ${view}`
         : view[0]!.toUpperCase() + view.slice(1);
@@ -447,6 +573,7 @@ async function main(): Promise<void> {
     const swapIn = (sim: Sim, sceneId: string, keepCamera: boolean, env: string | null = null) => {
       clearError();
       if (program) stopProgram("Stopped: the scene changed. Press Run to start it on this robot.");
+      if (live || liveLoading) stopWatching(null);
       const old = cur.sim;
       cur = makeCurrent(sim, sceneId, env);
       trackGoal();
@@ -631,6 +758,124 @@ async function main(): Promise<void> {
     /** The running program's language has loaded (Python takes a while the first time). */
     let programLoaded = false;
 
+    /** Stop the shared brain (or its download). `error` says why, when it failed. */
+    const stopWatching = (error: string | null) => {
+      liveLoading?.abort();
+      liveLoading = null;
+      // Its motors stop with it (the sim it drove may already be gone after a scene change).
+      if (live && live.target === cur.sim) live.release();
+      live = null;
+      liveError = error;
+      remixBar?.setWatching("idle");
+      if (error) toast(error, 8000);
+      syncUi();
+    };
+
+    /** The shared run is the recipe's robot in its world: anywhere else it wouldn't be a replay. */
+    const notItsWorld = (): string | null =>
+      cur.sceneId !== BUILD_SCENE || cur.envId !== (opened?.env ?? DEFAULT_ENV_ID)
+        ? `Open the recipe's own robot in its world (${findEnv(opened?.env).name}) to watch its brain drive it.`
+        : null;
+
+    /** The brain runner, loaded on first "Watch it drive itself" (the page doesn't carry it until then). */
+    let watchMod: typeof import("./policy/watch") | null = null;
+
+    /** Start (or start over) the shared brain on the robot showing. Needs `watchMod`. */
+    const restartWatching = (policy: PolicyRef, mlp: Mlp, announce = true) => {
+      if (!watchMod) return stopWatching(WATCH_FAILED);
+      const away = notItsWorld();
+      if (away) return stopWatching(away);
+      const started = watchMod.startLivePolicy(cur.sim, builtSpec, policy, mlp);
+      if (!started.ok) return stopWatching(started.errors.join(" "));
+      live = started.run;
+      liveMlp = mlp;
+      liveError = null;
+      override = null;
+      // A fresh attempt at the challenge, from the start, like Reset.
+      if (goal) {
+        goal.restart();
+        banner.update(goal.status);
+      }
+      remixBar?.setWatching("running");
+      if (announce) toast("Its brain is driving. This is the shared run; it hasn't been checked on this device yet.");
+      syncUi();
+    };
+
+    /** "Watch it drive itself": download and check the recipe's brain, then let it drive. */
+    const startWatching = async (policy: PolicyRef) => {
+      if (program) stopProgram("Stopped your program to watch the shared brain.");
+      stopWatching(null);
+      const away = notItsWorld();
+      if (away) return stopWatching(away);
+      const ctl = (liveLoading = new AbortController());
+      remixBar?.setWatching("loading");
+      toast("Getting the robot's brain file and checking its fingerprint…");
+      let got: Awaited<ReturnType<typeof import("./policy/watch").loadSharedBrain>>;
+      try {
+        watchMod ??= await import("./policy/watch");
+        got = await watchMod.loadSharedBrain(policy, ctl.signal);
+      } catch {
+        got = { ok: false, error: WATCH_FAILED };
+      }
+      if (liveLoading !== ctl) return; // stopped or replaced meanwhile
+      liveLoading = null;
+      if (!got.ok) return stopWatching(got.error);
+      restartWatching(policy, got.mlp);
+    };
+
+    /**
+     * A6 "Check it on this device": re-run the recipe's claim here, in a
+     * worker, on the recipe's own robot and world (whatever is on screen),
+     * and show one of the three honest outcomes. Nothing is fetched until
+     * it's tapped; the brain file's fingerprint is checked before it's read.
+     */
+    const startChecking = async (shared: ShareState, policy: PolicyRef, claim: ClaimedResult) => {
+      checking?.abort();
+      const ctl = (checking = new AbortController());
+      checkVerdict = null;
+      remixBar?.setChecking("running", "Getting the robot's brain file and checking its fingerprint…");
+      remixBar?.setDeviceDetails([]);
+      let mod: typeof import("./policy/watch") | null = null;
+      let run: import("./policy/verify").CheckRun | null;
+      try {
+        mod = watchMod ??= await import("./policy/watch");
+        const brain = live && liveMlp ? ({ ok: true, mlp: liveMlp } as const) : await mod.loadSharedBrain(policy, ctl.signal);
+        if (ctl.signal.aborted) run = null;
+        else if (!brain.ok) run = { ok: false, error: brain.error };
+        else {
+          const total = claim.seeds.length;
+          remixBar?.setChecking("running", `Running it here: 0 of ${total} runs done…`);
+          run = await mod.checkOnDevice(
+            { spec: shared.robot!, env: shared.env ?? DEFAULT_ENV_ID, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
+            {
+              wasmUrl,
+              signal: ctl.signal,
+              timeoutMs: checkTimeoutMs,
+              onProgress: (done, n) => checking === ctl && remixBar?.setChecking("running", `Running it here: ${done} of ${n} runs done…`),
+            },
+          );
+        }
+      } catch {
+        run = ctl.signal.aborted ? null : { ok: false, error: WATCH_FAILED };
+      }
+      if (checking !== ctl) return; // replaced by a newer check
+      checking = null;
+      const outcome = mod
+        ? mod.checkOutcome(claim, run)
+        : run === null
+          ? ({ kind: "didnt-finish", message: "Didn't finish on this device, so the result wasn't checked." } as const)
+          : ({ kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${WATCH_FAILED}` } as const);
+      checkVerdict = { ...outcome };
+      remixBar?.setChecking("idle", outcome.message, outcome.kind);
+      remixBar?.setDeviceDetails(
+        deviceDetails({
+          outcome,
+          traceHash: run?.ok ? run.traceHash : undefined,
+          score: run?.ok ? { env: shared.env, value: run.score, runs: run.runs } : undefined,
+        }),
+      );
+    };
+
     const stopProgram = (message: string) => {
       program?.stop();
       program = null;
@@ -640,6 +885,7 @@ async function main(): Promise<void> {
     };
 
     const startProgram = (text: string, language: Language) => {
+      if (live || liveLoading) stopWatching(null);
       program?.stop();
       program = null;
       programFailure = null;
@@ -746,7 +992,8 @@ async function main(): Promise<void> {
     });
     if (opened) {
       const shared = opened;
-      new RemixBar($("#remix")).show({
+      const policy = shared.robot ? shared.policy : undefined;
+      (remixBar = new RemixBar($("#remix"))).show({
         name: coreName(shared),
         url: openedUrl,
         details: shareDetails(shared),
@@ -758,6 +1005,12 @@ async function main(): Promise<void> {
               code.run();
             }
           : undefined,
+        watch: policy ? { start: () => void startWatching(policy), stop: () => stopWatching(null) } : undefined,
+        claim: claimSummary(shared),
+        check:
+          policy && shared.result
+            ? { start: () => void startChecking(shared, policy, shared.result!), stop: () => checking?.abort() }
+            : undefined,
         afterDismiss: $<HTMLButtonElement>("#share-toggle"),
       });
     }
@@ -889,7 +1142,9 @@ async function main(): Promise<void> {
         demoRetry(); // the tour's drive starts over (and stays the tour's)
         return;
       }
-      if (program && programCode !== null) startProgram(programCode, programLanguage);
+      cur.reach?.reset();
+      if (live && liveMlp && opened?.policy) restartWatching(opened.policy, liveMlp, false);
+      else if (program && programCode !== null) startProgram(programCode, programLanguage);
       else cur.sim.reset();
       // A fresh attempt now, even while paused (the loop only checks the goal when it steps).
       if (goal) {
@@ -909,6 +1164,16 @@ async function main(): Promise<void> {
       policyParse: async (bytes: number[], format: WeightFormat, name: string, padTo?: number) => (await import("./policy/testHooks")).policyParse(bytes, format, name, padTo),
       policyRollout: async (req: PolicyRolloutRequest) => (await import("./policy/testHooks")).policyRollout(mj, req),
       policyClaim: async (req: PolicyClaimRequest) => (await import("./policy/testHooks")).policyClaim(mj, req),
+      policy: () => ({
+        state: live ? (live.driver.state === "failed" ? "failed" : "running") : liveLoading ? "loading" : liveError ? "failed" : "none",
+        error: live?.driver.error ?? liveError,
+        ticks: live?.driver.ticks ?? 0,
+        trace: live?.traceHash() ?? { steps: 0, hash: null },
+      }),
+      check: () => ({ running: checking !== null, verdict: checkVerdict }),
+      setCheckTimeout: (ms: number) => {
+        checkTimeoutMs = ms;
+      },
       time: () => cur.sim.time,
       stats: () => ({ ...loop.stats, lowQuality: view.isLowQuality }),
       bodyPos: (name: string) => {
@@ -916,6 +1181,14 @@ async function main(): Promise<void> {
         if (id < 0) throw new Error(`no body named "${name}"`);
         const p = cur.sim.data.xpos;
         return [p[3 * id]!, p[3 * id + 1]!, p[3 * id + 2]!];
+      },
+      reachTarget: () => cur.reach?.point ?? null,
+      reach: () => (cur.reach ? { lift: cur.reach.lift, outOfReach: cur.reach.outOfReach } : null),
+      screenPoint: (x: number, y: number, z: number) => {
+        const p = view.toScreen([x, y, z]);
+        if (!p) return null;
+        const r = view.renderer.domElement.getBoundingClientRect();
+        return { x: r.left + p.x, y: r.top + p.y };
       },
       setDrive: (forward: number, turn: number) => {
         override = { forward, turn };
@@ -1118,9 +1391,11 @@ def loop():
 `;
 
 function makeCurrent(sim: Sim, sceneId: string, envId: string | null): Current {
+  // Only the bundled scene: a user's own file with similar names isn't steered.
+  const reach = sceneId === "reach" ? ReachArm.find(sim) : null;
   const left = sim.actuatorId("left");
   const right = sim.actuatorId("right");
-  if (left < 0 || right < 0) return { sim, sceneId, envId, drive: null };
+  if (left < 0 || right < 0) return { sim, sceneId, envId, drive: null, reach };
   // Full stick = the motors' top speed (compiled robots set it per motor part).
   const range = sim.model.actuator_ctrlrange;
   const limits = sim.model.actuator_ctrllimited;
@@ -1129,7 +1404,7 @@ function makeCurrent(sim: Sim, sceneId: string, envId: string | null): Current {
     { limited: !!limits[right], max: range[2 * right + 1]! },
   );
   const drive = { left, right, maxSpeed };
-  return { sim, sceneId, envId, drive };
+  return { sim, sceneId, envId, drive, reach };
 }
 
 void main();

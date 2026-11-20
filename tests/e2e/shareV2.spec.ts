@@ -119,7 +119,8 @@ for (const device of ["phone", "desktop"] as const) {
       else await summary.click();
       await expect(bar.getByText(s.policy!.weights.sha256)).toBeVisible();
       await expect(bar).toContainText("Claimed score");
-      await expect(bar).toContainText("0.875 (not checked on this device yet)");
+      await expect(bar).toContainText("Average lap time: 0.88 s over 3 runs (not checked on this device yet)");
+      await expect(bar).toContainText("0.875");
       await expect(bar).toContainText("MuJoCo 3.3.7, runner paya-mlp/1");
       await expect(bar).toContainText("Brain file license");
       await expect(bar.getByRole("link", { name: `${HF}/policy.safetensors` })).toHaveAttribute("rel", /noopener/);
