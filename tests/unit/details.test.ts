@@ -38,7 +38,8 @@ describe("share details", () => {
     expect(row(s, "Brain file license")?.value).toBe("MIT");
     expect(row(s, "Made for")?.value).toBe("this robot's body");
     expect(row(s, "Can be checked exactly")?.value).toMatch(/^yes/);
-    expect(row(s, "Claimed score")?.value).toBe("0.9 (not checked on this device yet)");
+    expect(row(s, "Claimed score")?.value).toBe("Average lap time: 0.90 s over 2 runs (not checked on this device yet)");
+    expect(row(s, "Exact claimed value")?.value).toBe("0.9");
     expect(row(s, "Measured over")?.value).toBe("2 runs (seeds 1, 2)");
     expect(row(s, "Run fingerprint (trace hash)")?.value).toBe(sha256Hex("t"));
     expect(row(s, "Engine")?.value).toBe("MuJoCo 3.3.7, runner paya-mlp/1");
