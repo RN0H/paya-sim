@@ -1,0 +1,71 @@
+{
+ "about": "A8 Offerings: the curated gallery. Written by scripts/offerings.mjs; edit scripts/offerings-lib.ts, not this file.",
+ "policyUrl": "https://huggingface.co/OWNER/paya-line-rover/resolve/0000000000000000000000000000000000000000/model.safetensors",
+ "entries": [
+  {
+   "id": "line-brain",
+   "title": "Sensor bot follows the line by itself",
+   "text": "A small trained brain steers it round the track. Your phone can re-run its laps and check the score.",
+   "alt": "The Sensor bot on an oval line track.",
+   "badges": [
+    "drives-itself",
+    "check",
+    "remix"
+   ],
+   "policy": "line-follower",
+   "draft": true,
+   "link": "#s=1eJyNU02v0zAQ_Ctoufq1thPHse9IcAAkQOLwVFX-WLdBSVzZTp94Vf47cloQFyRycEabyXp2Z_cGV9CcQIo2FtA3uGLKQ5xBMwKzmRA0fMU5x_SmEgi4s8l5yKB_o-OEflgmIPByRhzrlw0c82TGEQhMscQE-v4-BpO3NCYXrNE7ONo7N29XZdDP4IdczOwQCIzDjHAg4OK4ZXrLnETfwUoA5yvoO4HAJY6D-1mreMHhdC65wnw2XHSggUqDHh0VTRAqMAzCB9orj620XLVdK7omYMe85L3ruQotUklbr6RsO-EVEFjSCBrOpVyy3u_Py-k0zKdgHO5c3H_-_undl_3F_DRPVc9TildM-4Q5jlfc0_989lP0OO6yCVgezSAQYppMAQ1_h9c_rkEbOi-4aNtOKKEU7xvBMARue9sF1TeqZZIr10q0jjveKGZ71_W-9cLQBh0QGGJtVrQZ09WUbQKeb5DjklydgbsxuhZ2HDFUC_PwiqDZSv5BS9WCf_AuCa9H47Z7fjP4eiAw10rH4fUh4QYTmiqF7ihV5HESeiCQi3_EObmfjLDDSuCRVt8qWkx5zNND9V1V_d-ZEUE_M0GYOBCIIWQsoJ8FETWNi3NJcXz_ClrQtQ6hwzlX8R8_fAMCHgumaZiHXAYHuqQFqyOYl3FbpOxiqnXzHRdKioe9suMESjIO35t8Bg09NYo13DsnW2dFYMFSgz1H2RnvubBtZ3vJrDC8s60TrFGcSmv63htqbdiWBn0tkRJGOGlISwTpiDzU7TjVzahtXH5EF0FDs2NyR2sjlnneNnCb2Gm87Bms6_oLoSBBjA"
+  },
+  {
+   "id": "line-program",
+   "title": "Follow the line with a short program",
+   "text": "The Sensor bot goes round the track, steered by a few lines of code you can read and change.",
+   "alt": "The Sensor bot on an oval line track.",
+   "badges": [
+    "program",
+    "remix"
+   ],
+   "link": "#s=1eJyFUk2L2zAQ_SvD9OKAanuXbgvO7mFht-dCDj3UJSj2JFaRNUEjJ5SQ_14kOZtAv04ez3vz3nzohAds7hV63nDA5oQH8mLYYXOn0OmRsMEVOWEPkaCwG7SIEWwu0Xqk3kwjKjwORDYiKVjLqK1FhSMH9tjk73qrJcloCRSzOVhvMleSlWDzDXsjQbuOUKE1jvC7wo5tUnp3132i_iOeFZI7YJMJCveed16PcQyr3W7Su9j-D33Q0nmzT77cx1xVwWe2lo-gIRYDOwgDwdYyeziaMKTfcOQM7z1vSGByPfmEOBYqW1dV8JxB4MMMpQJPuhfQkJZAHi7TQPFGMRHfmJBUvDZC_UKBcBIR0xOEQYdZyZIIDFquDrkXE3IXq6B9uDaeGBsKR6I82DxAoQVMzsxX3Vv9c-d5cv2ibF3HTgKsvry-vsAT1OWHZetat51cFww7sMz7YgGn1gFkqqVtgCdIz6eMrRZtusY6Ai0ulleqN7vhz9yEXMhmC0VSfZwr3kNd1vX9bAtzvVD4mt5bUZf1g8o9L5aRAFV1u6K0jyiYdtBAmLxLiSh3BrJCyTS7PWbu_0yTnYqkh7-aZsFb1zzo1fbf4jcjXcR_P2kDErx-023duXV4Pv8CGzhF5A"
+  },
+  {
+   "id": "maze",
+   "title": "Find the way out of a maze",
+   "text": "Drive the Sensor bot through the walls yourself, or run its program that steers around them.",
+   "alt": "The Sensor bot inside a maze of low walls.",
+   "badges": [
+    "drive",
+    "program"
+   ],
+   "link": "#s=1eJx1U9tqGzEQ_ZWDCqlNN76EkMI6LoSSt5JA4tBCtxhlNfaq0WqMRrZJg_-9SOtL-tCnFZpzmxntm9qo8qJQgZ85qvJNbSiIZa_KcaG8bkmV6pG8cEACFKputIgVVR5O85aMXbeqUNuGyKVKPsyl1c6pQrUcOaiy-84XWrKMlkjptjvMnzusZCtR5U9lrETta1KFctaT-lWoml1W-jCuP5O5UrtCkd8kaf0n4VaBl0G3qQ2n_XKtlyn-b73RUge7yr5s0t1wiJsNWwN-lqhrR1LCBLsh6Ia0KaC9QVwHD73Vr9g25CHcUmysX8IKasdCg8oPh7gjMgKNQ2B0TaAXG8Jpdmi0gD31O9asOQId84tAYtB22cQuAdi71wLCeCFa5SjJWcPZGB3BsV9SyEqcPJNXStpp1Y50KNOlz5W83Y-CmoOnsK_vOc4hMg8qX7OXiNn9_fzrt_vHW0wxGlxOAAyHaCkGkgPm9sfs4WY-e3q4y6CLScYI1eyNVN5RzIGffLQOU5yPJ5Wv_GLt62jZp4yrXh9vlQc6QYNpl3EQSJtedVx-pfqTkz8iY9vo1Ml-TRxwPoZdwHNeTZK0C_QMvkwxwtkZDK5PPe1N8U-8zjjalvDpXWuThNwdBN-Brk_so15XForf8z_QOx8NLos0v34aILoh5vfkaBGzMsgJ_Y8_Glwl-tWRnvhpVfvNLjhsdTD7iLvKq93uLwSmPmw"
+  },
+  {
+   "id": "sumo",
+   "title": "Sumo: push the box out of the ring",
+   "text": "The Hauler is big and strong. Push the box out, but stay inside yourself.",
+   "alt": "The Hauler robot facing a box inside a round ring.",
+   "badges": [
+    "drive"
+   ],
+   "link": "#s=1eJw1jE0KgzAQhe_yup1NxU3nBL1DKSHKVIUkAzPRLsS7lyhdvY_3t2MDdwTTQSt4xybmixbwnVBiFjCecU1iIIxzdF8c_KeQok0CwncWSS04IXiOKYGQtaqBLw1eTcvUfqJXaf4FYbjaLsXVHPx6E0ZN5_TWfR7S9zgIUjYwfM2K4wctfz0z"
+  },
+  {
+   "id": "scout",
+   "title": "Scout in the playground",
+   "text": "A small, fast robot and some open space. Change its wheels and motors, then share your version.",
+   "alt": "The small Scout robot on an open floor, with a flag further on.",
+   "badges": [
+    "drive",
+    "remix"
+   ],
+   "link": "#s=1eJw1jMEKwkAMRP9lvOaggqD5DY8iS7rGVthuZLOtSOm_S1s8zWOGeRNG8JFQrLEKnjBq8Zdl8IGQpVcwrtGGCkLsxP3l4D8F7yUlED6dalqGFUKS0ioIvVUr4C3DU3y1iFdd2g1Csylcs1tx8O1OiJbW407Pp8s-YiZoHsF4J_m2xYb8wPwD1j8-cg"
+  },
+  {
+   "id": "reach",
+   "title": "A robot arm that reaches where you point",
+   "text": "Point, or drag a finger, and the arm's hand follows.",
+   "alt": "A robot arm reaching towards a marker on the floor.",
+   "badges": [],
+   "link": "#s=1eJyrVipTsjLSUSpOTs1LVbJSKkpNTM5QqgUAUV8HHg"
+  }
+ ]
+}

@@ -36,6 +36,7 @@ import type { Mlp } from "./policy/mlp";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import { Guide, Welcome } from "./ui/firstRun";
+import { Offerings } from "./ui/offerings";
 import {
   applyChoice,
   choiceOf,
@@ -1323,6 +1324,13 @@ async function main(): Promise<void> {
       if (codeOpen) setCodeOpen(false, false);
       guide.showPick();
     };
+    /** Open a recipe's `#s=…` part on this site (links work from whatever site serves the page). */
+    const openRecipe = (hash: string) => {
+      markFirstRun(storage, "skipped");
+      // The same link as the one open doesn't change the address: reload it instead.
+      if (location.hash === hash) location.reload();
+      else location.assign(siteUrl() + hash);
+    };
     const welcome = new Welcome({
       background: [$(".bar"), $("#remix"), $(".workspace")],
       onChoose: (choice) => {
@@ -1338,12 +1346,44 @@ async function main(): Promise<void> {
           builder.useTemplate(line.suggestedTemplate);
         }
       },
-      onOpenLink: (hash) => {
-        markFirstRun(storage, "skipped");
-        // The link's sim, on this site (links work from whatever site serves the page).
-        // The same link as the one open doesn't change the address: reload it instead.
-        if (location.hash === hash) location.reload();
-        else location.assign(siteUrl() + hash);
+      onOpenLink: (hash) => openRecipe(hash),
+      onOfferings: () => {
+        offeringsFromWelcome = true;
+        offerings.show();
+      },
+    });
+    // A8: Offerings, the curated gallery: from the start screen (closing it goes back
+    // there), or at its own address (?offerings).
+    let offeringsFromWelcome = false;
+    /** This page's address with or without ?offerings (other settings, like ?quality, are kept). */
+    const offeringsAddress = (on: boolean) => {
+      const u = new URL(location.href);
+      if (on) u.searchParams.set("offerings", "");
+      else u.searchParams.delete("offerings");
+      return u.href.replace(/offerings=(?=&|#|$)/, "offerings");
+    };
+    const offerings = new Offerings({
+      background: [$(".bar"), $("#remix"), $(".workspace")],
+      onOpen: (hash) => {
+        // Back from the recipe comes back to the gallery.
+        try {
+          history.replaceState(history.state, "", offeringsAddress(true));
+        } catch {
+          // Not allowed here (rare): Back goes to the plain site instead.
+        }
+        openRecipe(hash);
+      },
+      onClose: () => {
+        if (params.has("offerings")) {
+          try {
+            history.replaceState(history.state, "", offeringsAddress(false));
+          } catch {
+            // Harmless: a reload shows the gallery again.
+          }
+        }
+        // Back to the start screen if it came from there, or if this visitor hasn't seen it yet.
+        if (offeringsFromWelcome || readFirstRun(storage) === null) welcome.show();
+        offeringsFromWelcome = false;
       },
     });
     // The name in the header goes back to the start screen.
@@ -1360,7 +1400,12 @@ async function main(): Promise<void> {
     if (linkError) showError(linkError, "link");
     hooks.ready = true;
     status.hidden = true;
-    if (shouldWelcome({ stored: readFirstRun(storage), hasLink: payload !== null, search: location.search })) welcome.show();
+    // Back from a recipe opened in the gallery: a page restored from the browser's cache shows the gallery again.
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted && payloadFromHash(location.hash) === null && new URLSearchParams(location.search).has("offerings") && !offerings.isOpen) offerings.show();
+    });
+    if (payload === null && params.has("offerings")) offerings.show();
+    else if (shouldWelcome({ stored: readFirstRun(storage), hasLink: payload !== null, search: location.search })) welcome.show();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     hooks.error = msg;
