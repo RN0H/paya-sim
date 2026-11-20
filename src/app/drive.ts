@@ -31,24 +31,29 @@ export function driveTopSpeed(left: { limited: boolean; max: number }, right: { 
   return Math.min(top, MAX_DRIVE_SPEED);
 }
 
+/**
+ * Keys pressed here belong to the control, not to driving: form controls (e.g.
+ * the scene picker), editors, and anything inside a `data-no-drive` element
+ * (panels that move focus around with arrow keys, like the builder).
+ */
+export function keysBelongTo(t: EventTarget | null): boolean {
+  return (
+    t instanceof HTMLInputElement ||
+    t instanceof HTMLTextAreaElement ||
+    t instanceof HTMLSelectElement ||
+    (t instanceof HTMLElement && t.isContentEditable) ||
+    (t instanceof Element && t.closest("[data-no-drive]") !== null)
+  );
+}
+
 export class DriveInput {
   readonly cmd: DriveCommand = { forward: 0, turn: 0 };
   private readonly held = new Set<string>();
 
   constructor(target: Window = window) {
     target.addEventListener("keydown", (e) => {
-      // Leave arrow keys to form controls (e.g. the scene picker), editors and
-      // anything inside a `data-no-drive` element.
-      const t = e.target;
-      if (
-        t instanceof HTMLInputElement ||
-        t instanceof HTMLTextAreaElement ||
-        t instanceof HTMLSelectElement ||
-        (t instanceof HTMLElement && t.isContentEditable) ||
-        // Panels that move focus around with arrow keys (the builder).
-        (t instanceof Element && t.closest("[data-no-drive]"))
-      )
-        return;
+      // Leave arrow keys to form controls, editors and `data-no-drive` panels.
+      if (keysBelongTo(e.target)) return;
       if (this.isDriveKey(e.key)) {
         this.held.add(e.key.toLowerCase());
         e.preventDefault();

@@ -231,7 +231,15 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await audit(page, "a shared brain driving");
   await shot("watch-policy");
   await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Stop watching" }).click();
-
+  // The reaching arm: its own hint, the Lift slider, and the tag beside the target.
+  await open(page, "./?scene=reach");
+  await expect(page.locator("#hint")).toContainText("arm's hand");
+  const lift = page.getByRole("slider", { name: "Lift" });
+  await expect(lift).toBeVisible();
+  await lift.fill("20");
+  await expect(page.locator("#reach-tag")).toHaveText("20 cm up");
+  await audit(page, "the reaching arm");
+  await shot("reach");
   // A6: "Check it on this device": its verdict, and Details with the "Checked on this device" group.
   await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Check it on this device" }).click();
   await expect.poll(async () => (await page.evaluate(() => window.__paiSim.check())).verdict, { timeout: 90_000 }).not.toBeNull();

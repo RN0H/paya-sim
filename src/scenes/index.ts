@@ -3,6 +3,7 @@ import { HELLO_XML } from "./hello";
 import { ARM_XML } from "./arm";
 import { CARTPOLE_XML } from "./cartpole";
 import { SENSORS_XML } from "./sensors";
+import { REACH_XML } from "./reach";
 
 export interface SceneInfo {
   /** Stable id used in `?scene=<id>` URLs. */
@@ -17,6 +18,7 @@ export const SCENES: readonly SceneInfo[] = [
   { id: "arm", name: "Robot arm", xml: ARM_XML },
   { id: "cartpole", name: "Pole on a cart", xml: CARTPOLE_XML },
   { id: "sensors", name: "Sensor playground", xml: SENSORS_XML },
+  { id: "reach", name: "Reaching arm", xml: REACH_XML },
 ];
 
 export const DEFAULT_SCENE_ID = SCENES[0]!.id;
