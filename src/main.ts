@@ -3,6 +3,11 @@ import { friendlyLoadError, loadEngine, Sim, type Mujoco } from "./physics/engin
 import { SceneRenderer } from "./render/renderer";
 import { SimLoop } from "./app/loop";
 import { DriveInput, driveTopSpeed, wheelSpeeds } from "./app/drive";
+import { maxReach, ReachArm } from "./app/reach";
+import { ReachInput } from "./app/reachInput";
+import { ReachCues } from "./render/reachCues";
+import { LiftControl } from "./ui/liftControl";
+import { REACH_ARM } from "./scenes/reach";
 import { DEFAULT_SCENE_ID, findScene, SCENES } from "./scenes";
 import { templateSpec } from "./robot/templates";
 import type { RobotSpec } from "./robot/spec";
@@ -61,6 +66,12 @@ export interface TestHooks {
   time(): number;
   stats(): { fps: number; realtimeFactor: number; lowQuality: boolean };
   bodyPos(name: string): [number, number, number];
+  /** The reaching arm's target (where its hand is heading), or null outside that scene. */
+  reachTarget(): [number, number, number] | null;
+  /** The reaching arm's lift (m) and whether the aim is out of reach, or null outside that scene. */
+  reach(): { lift: number; outOfReach: boolean } | null;
+  /** Where a world point (MuJoCo coordinates) is on the page, in client pixels (null: behind the camera). */
+  screenPoint(x: number, y: number, z: number): { x: number; y: number } | null;
   setDrive(forward: number, turn: number): void;
   reset(): void;
   /** Id of the bundled scene shown, or "custom" for a user's file. */
@@ -131,6 +142,8 @@ interface Current {
   envId: string | null;
   /** Actuator ids and the top speed (rad/s) the drive pad commands. */
   drive: { left: number; right: number; maxSpeed: number } | null;
+  /** The "reach" scene's arm, whose hand follows the pointer. */
+  reach: ReachArm | null;
 }
 
 async function main(): Promise<void> {
@@ -140,6 +153,9 @@ async function main(): Promise<void> {
     time: () => 0,
     stats: () => ({ fps: 0, realtimeFactor: 0, lowQuality: false }),
     bodyPos: () => [0, 0, 0],
+    reachTarget: () => null,
+    reach: () => null,
+    screenPoint: () => null,
     setDrive: () => {},
     reset: () => {},
     scene: () => "",
@@ -261,7 +277,11 @@ async function main(): Promise<void> {
     // Follow the device's light/dark and reduced-motion settings, live.
     const darkQuery = matchMedia("(prefers-color-scheme: dark)");
     const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+    // The reaching arm's depth cues (ring, drop line, height grid, reach outline).
+    const reachCues = new ReachCues({ center: REACH_ARM.shoulder, radius: maxReach() });
+    view.addOverlay(reachCues.group);
     const applyTheme = () => {
+      reachCues.setColor(cssToken("--color-accent"));
       view.setBackground(cssToken("--color-scene"));
       view.setFloorColor(cssToken("--color-floor"));
       view.setReducedMotion(motionQuery.matches);
@@ -277,6 +297,40 @@ async function main(): Promise<void> {
     view.frame(cur.sim);
 
     const drive = new DriveInput();
+    // The reaching arm: its hand goes to the surface you point at, raised by Lift.
+    /** When the lift last changed (ms): the height grid shows for a moment after. */
+    let liftChangedAt = -Infinity;
+    const LIFT_GRID_MS = 1200;
+    const setLift = (m: number) => {
+      const arm = cur.reach;
+      if (!arm) return;
+      arm.setLift(m);
+      liftChangedAt = performance.now();
+    };
+    const reachInput = new ReachInput({
+      surface: view.renderer.domElement,
+      controls: view.controls,
+      onPoint: (x, y) => {
+        const arm = cur.reach;
+        if (!arm) return;
+        const bodyOf = cur.sim.model.geom_bodyid;
+        // Anything but the arm itself (and its marker): the floor, the blocks, the pedestal.
+        const hit = view.pick(x, y, (g) => !arm.ownsBody(bodyOf[g] as number));
+        if (hit) arm.pointAt(hit.point, hit.normal);
+      },
+      onLift: (d) => cur.reach && setLift(cur.reach.lift + d),
+    });
+    const liftControl = new LiftControl({
+      root: $("#lift"),
+      tag: $("#reach-tag"),
+      live: $("#reach-live"),
+      max: REACH_ARM.maxLift,
+      onInput: setLift,
+    });
+    /** Arrow keys / WASD move the reaching arm's hand at this speed (m/s), relative to the camera. */
+    const REACH_KEY_SPEED = 0.35;
+    /** Q / E (Page Down / Page Up) lift it at this speed (m/s). */
+    const LIFT_KEY_SPEED = 0.25;
     for (const btn of document.querySelectorAll<HTMLElement>("[data-key]")) {
       drive.bindButton(btn, btn.dataset.key!);
     }
@@ -302,6 +356,18 @@ async function main(): Promise<void> {
     const loop = new SimLoop(
       cur.sim,
       (s) => {
+        if (cur.reach) {
+          const cmd = override ?? drive.cmd;
+          if (cmd.forward !== 0 || cmd.turn !== 0) {
+            const { ahead, right } = view.floorAxes();
+            const d = REACH_KEY_SPEED * s.timestep;
+            // turn is +1 for left.
+            cur.reach.nudge((ahead[0] * cmd.forward - right[0] * cmd.turn) * d, (ahead[1] * cmd.forward - right[1] * cmd.turn) * d);
+          }
+          const up = reachInput.liftKeys;
+          if (up !== 0) setLift(cur.reach.lift + up * LIFT_KEY_SPEED * s.timestep);
+          cur.reach.apply(s);
+        }
         if (goal && goalView) goal.update(goalView);
         if (live && live.target === s) {
           const go = live.beforeStep();
@@ -335,6 +401,15 @@ async function main(): Promise<void> {
       },
       (s) => {
         view.sync(s);
+        const arm = cur.reach;
+        if (arm) {
+          const target = arm.point;
+          const lifting = performance.now() - liftChangedAt < LIFT_GRID_MS;
+          reachCues.update({ target, outOfReach: arm.outOfReach, lifting });
+          liftControl.update(arm.lift, arm.outOfReach, view.toScreen(target));
+        } else {
+          reachCues.update(null);
+        }
         view.render();
       },
     );
@@ -378,10 +453,16 @@ async function main(): Promise<void> {
       // Touch screens (phones, tablets) get touch wording.
       const touch = window.matchMedia("(pointer: coarse)").matches;
       const view = touch ? "drag to look around · pinch to zoom" : "drag to look around · scroll to zoom";
+      reachInput.enabled = cur.reach !== null;
+      liftControl.show(cur.reach !== null);
       hint.textContent = live
         ? `The shared brain is driving (not checked on this device yet) · ${view}`
         : program
         ? `Your program is driving · ${view}`
+        : cur.reach
+        ? touch
+          ? "Drag a finger to move the arm's hand · Lift raises it · two fingers to look around"
+          : "Point (or use arrow keys) to move the arm's hand · Shift+scroll or Q/E to lift · drag to look around"
         : hasDrive
         ? `${touch ? "Drive with the arrow pad" : "Drive with arrow keys or WASD"} · ${view}`
         : view[0]!.toUpperCase() + view.slice(1);
@@ -919,6 +1000,7 @@ async function main(): Promise<void> {
         demoRetry(); // the tour's drive starts over (and stays the tour's)
         return;
       }
+      cur.reach?.reset();
       if (live && liveMlp && opened?.policy) restartWatching(opened.policy, liveMlp, false);
       else if (program && programCode !== null) startProgram(programCode, programLanguage);
       else cur.sim.reset();
@@ -953,6 +1035,14 @@ async function main(): Promise<void> {
         if (id < 0) throw new Error(`no body named "${name}"`);
         const p = cur.sim.data.xpos;
         return [p[3 * id]!, p[3 * id + 1]!, p[3 * id + 2]!];
+      },
+      reachTarget: () => cur.reach?.point ?? null,
+      reach: () => (cur.reach ? { lift: cur.reach.lift, outOfReach: cur.reach.outOfReach } : null),
+      screenPoint: (x: number, y: number, z: number) => {
+        const p = view.toScreen([x, y, z]);
+        if (!p) return null;
+        const r = view.renderer.domElement.getBoundingClientRect();
+        return { x: r.left + p.x, y: r.top + p.y };
       },
       setDrive: (forward: number, turn: number) => {
         override = { forward, turn };
@@ -1155,9 +1245,11 @@ def loop():
 `;
 
 function makeCurrent(sim: Sim, sceneId: string, envId: string | null): Current {
+  // Only the bundled scene: a user's own file with similar names isn't steered.
+  const reach = sceneId === "reach" ? ReachArm.find(sim) : null;
   const left = sim.actuatorId("left");
   const right = sim.actuatorId("right");
-  if (left < 0 || right < 0) return { sim, sceneId, envId, drive: null };
+  if (left < 0 || right < 0) return { sim, sceneId, envId, drive: null, reach };
   // Full stick = the motors' top speed (compiled robots set it per motor part).
   const range = sim.model.actuator_ctrlrange;
   const limits = sim.model.actuator_ctrllimited;
@@ -1166,7 +1258,7 @@ function makeCurrent(sim: Sim, sceneId: string, envId: string | null): Current {
     { limited: !!limits[right], max: range[2 * right + 1]! },
   );
   const drive = { left, right, maxSpeed };
-  return { sim, sceneId, envId, drive };
+  return { sim, sceneId, envId, drive, reach };
 }
 
 void main();

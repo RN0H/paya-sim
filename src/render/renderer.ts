@@ -76,6 +76,7 @@ export class SceneRenderer {
   private readonly world = new THREE.Group();
   private meshes: Array<{ index: number; mesh: THREE.Mesh }> = [];
   private readonly tmpMat = new THREE.Matrix4();
+  private readonly raycaster = new THREE.Raycaster();
   private lowQuality = false;
   /** Theme colour for stock floors (null: the model's own colour). */
   private floorTint: THREE.Color | null = null;
@@ -219,6 +220,75 @@ export class SceneRenderer {
       );
       mesh.matrix.copy(m);
     }
+  }
+
+  /**
+   * The surface under a point on screen (client pixels): the nearest drawn
+   * geom the line of sight hits, among those `include` accepts (by geom
+   * index). Point and outward unit normal are in MuJoCo coordinates. Null if
+   * it hits nothing (the sky).
+   */
+  pick(
+    clientX: number,
+    clientY: number,
+    include: (geom: number) => boolean,
+  ): { point: [number, number, number]; normal: [number, number, number]; geom: number } | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const candidates = this.meshes.filter(({ index }) => include(index));
+    this.world.updateMatrixWorld();
+    const hit = this.raycaster.intersectObjects(
+      candidates.map((c) => c.mesh),
+      false,
+    )[0];
+    if (!hit) return null;
+    const geom = candidates.find((c) => c.mesh === hit.object)!.index;
+    // Face normal: object space -> Three world, facing the viewer (double-sided meshes).
+    const n = (hit.face?.normal.clone() ?? new THREE.Vector3(0, 1, 0)).transformDirection(hit.object.matrixWorld);
+    if (n.dot(this.raycaster.ray.direction) > 0) n.negate();
+    // Three y-up (x, y, z) -> MuJoCo z-up (x, -z, y).
+    return { point: [hit.point.x, -hit.point.z, hit.point.y], normal: [n.x, -n.z, n.y], geom };
+  }
+
+  /**
+   * Where a point (MuJoCo coordinates) appears, in pixels from the top left
+   * of the view, or null if it's behind the camera.
+   */
+  toScreen(p: readonly [number, number, number]): { x: number; y: number } | null {
+    const v = new THREE.Vector3(p[0], p[2], -p[1]).project(this.camera);
+    if (v.z > 1) return null;
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
+  }
+
+  /**
+   * Add an object drawn in MuJoCo's frame (x, y, z-up, metres), on top of
+   * the model: cues and markers that aren't part of the physics. It stays
+   * until removed, across model loads.
+   */
+  addOverlay(obj: THREE.Object3D): void {
+    this.world.add(obj);
+  }
+
+  /**
+   * The camera's "ahead" and "right" along the floor, as unit (x, y) vectors
+   * in MuJoCo coordinates: for moving things relative to the view with keys.
+   */
+  floorAxes(): { ahead: [number, number]; right: [number, number] } {
+    const dir = this.controls.target.clone().sub(this.camera.position);
+    // Three (x, -, z) -> MuJoCo (x, -z). Looking straight down: use the camera's up instead.
+    let ax = dir.x;
+    let ay = -dir.z;
+    if (Math.hypot(ax, ay) < 1e-6) {
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
+      ax = up.x;
+      ay = -up.z;
+    }
+    const n = Math.hypot(ax, ay) || 1;
+    return { ahead: [ax / n, ay / n], right: [ay / n, -ax / n] };
   }
 
   /** Number of geoms currently drawn. */
