@@ -25,10 +25,10 @@ import { isSoftwareRenderer } from "./render/software";
 import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
-import { shareDetails } from "./share/details";
+import { claimSummary, deviceDetails, shareDetails } from "./share/details";
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
-import type { PolicyRef, WeightFormat } from "./share/link";
+import type { ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
 import type { PolicyClaimReply, PolicyClaimRequest, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
 import type { LivePolicy } from "./policy/live";
 import type { Mlp } from "./policy/mlp";
@@ -124,6 +124,10 @@ export interface TestHooks {
    * its first `trace.steps` physics steps (null until that many have run).
    */
   policy(): { state: "none" | "loading" | "running" | "failed"; error: string | null; ticks: number; trace: { steps: number; hash: string | null } };
+  /** A6: "Check it on this device": running, and the last verdict (null until one finishes). */
+  check(): { running: boolean; verdict: { kind: string; reason?: string; message: string } | null };
+  /** A6: shorten the check's time limit, to test "didn't finish" when it's too slow. */
+  setCheckTimeout(ms: number): void;
   /** First run: is the welcome showing, which tour step is showing (null: none), and the last demo drive's distance. */
   firstRun(): { welcome: boolean; step: GuideStep | null; distance: number | null };
 }
@@ -176,6 +180,8 @@ async function main(): Promise<void> {
     policyRollout: () => Promise.resolve({ error: "not ready", runs: [] }),
     policyClaim: () => Promise.resolve({ error: "not ready", score: null, traceHash: "", laps: [] }),
     policy: () => ({ state: "none", error: null, ticks: 0, trace: { steps: 0, hash: null } }),
+    check: () => ({ running: false, verdict: null }),
+    setCheckTimeout: () => {},
   });
 
   const status = $("#status");
@@ -347,6 +353,12 @@ async function main(): Promise<void> {
     let liveLoading: AbortController | null = null;
     let liveError: string | null = null;
     let remixBar: RemixBar | null = null;
+    /** A6: "Check it on this device" in progress (abort to cancel). */
+    let checking: AbortController | null = null;
+    /** The last check's verdict, for tests (`__paiSim.check()`). */
+    let checkVerdict: { kind: string; reason?: string; message: string } | null = null;
+    /** The check's time limit (tests shorten it with `__paiSim.setCheckTimeout`). */
+    let checkTimeoutMs: number | undefined;
     const WATCH_FAILED = "We couldn't start the robot's brain. Check your connection and try again.";
     /** See TestHooks.programTrace. */
     let trace: number[][] = [];
@@ -744,6 +756,59 @@ async function main(): Promise<void> {
       restartWatching(policy, got.mlp);
     };
 
+    /**
+     * A6 "Check it on this device": re-run the recipe's claim here, in a
+     * worker, on the recipe's own robot and world (whatever is on screen),
+     * and show one of the three honest outcomes. Nothing is fetched until
+     * it's tapped; the brain file's fingerprint is checked before it's read.
+     */
+    const startChecking = async (shared: ShareState, policy: PolicyRef, claim: ClaimedResult) => {
+      checking?.abort();
+      const ctl = (checking = new AbortController());
+      checkVerdict = null;
+      remixBar?.setChecking("running", "Getting the robot's brain file and checking its fingerprint…");
+      remixBar?.setDeviceDetails([]);
+      let mod: typeof import("./policy/watch") | null = null;
+      let run: import("./policy/verify").CheckRun | null;
+      try {
+        mod = watchMod ??= await import("./policy/watch");
+        const brain = live && liveMlp ? ({ ok: true, mlp: liveMlp } as const) : await mod.loadSharedBrain(policy, ctl.signal);
+        if (ctl.signal.aborted) run = null;
+        else if (!brain.ok) run = { ok: false, error: brain.error };
+        else {
+          const total = claim.seeds.length;
+          remixBar?.setChecking("running", `Running it here: 0 of ${total} runs done…`);
+          run = await mod.checkOnDevice(
+            { spec: shared.robot!, env: shared.env ?? DEFAULT_ENV_ID, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
+            {
+              wasmUrl,
+              signal: ctl.signal,
+              timeoutMs: checkTimeoutMs,
+              onProgress: (done, n) => checking === ctl && remixBar?.setChecking("running", `Running it here: ${done} of ${n} runs done…`),
+            },
+          );
+        }
+      } catch {
+        run = ctl.signal.aborted ? null : { ok: false, error: WATCH_FAILED };
+      }
+      if (checking !== ctl) return; // replaced by a newer check
+      checking = null;
+      const outcome = mod
+        ? mod.checkOutcome(claim, run)
+        : run === null
+          ? ({ kind: "didnt-finish", message: "Didn't finish on this device, so the result wasn't checked." } as const)
+          : ({ kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${WATCH_FAILED}` } as const);
+      checkVerdict = { ...outcome };
+      remixBar?.setChecking("idle", outcome.message, outcome.kind);
+      remixBar?.setDeviceDetails(
+        deviceDetails({
+          outcome,
+          traceHash: run?.ok ? run.traceHash : undefined,
+          score: run?.ok ? { env: shared.env, value: run.score, runs: run.runs } : undefined,
+        }),
+      );
+    };
+
     const stopProgram = (message: string) => {
       program?.stop();
       program = null;
@@ -869,6 +934,11 @@ async function main(): Promise<void> {
             }
           : undefined,
         watch: policy ? { start: () => void startWatching(policy), stop: () => stopWatching(null) } : undefined,
+        claim: claimSummary(shared),
+        check:
+          policy && shared.result
+            ? { start: () => void startChecking(shared, policy, shared.result!), stop: () => checking?.abort() }
+            : undefined,
         afterDismiss: $<HTMLButtonElement>("#share-toggle"),
       });
     }
@@ -1028,6 +1098,10 @@ async function main(): Promise<void> {
         ticks: live?.driver.ticks ?? 0,
         trace: live?.traceHash() ?? { steps: 0, hash: null },
       }),
+      check: () => ({ running: checking !== null, verdict: checkVerdict }),
+      setCheckTimeout: (ms: number) => {
+        checkTimeoutMs = ms;
+      },
       time: () => cur.sim.time,
       stats: () => ({ ...loop.stats, lowQuality: view.isLowQuality }),
       bodyPos: (name: string) => {
