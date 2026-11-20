@@ -45,7 +45,8 @@ function isStored(x: unknown): x is StoredIngredient {
     typeof o.mass === "number" &&
     typeof o.text === "string" &&
     typeof o.addedAt === "number" &&
-    (o.material === undefined || typeof o.material === "string")
+    (o.material === undefined || typeof o.material === "string") &&
+    (o.url === undefined || typeof o.url === "string")
   );
 }
 

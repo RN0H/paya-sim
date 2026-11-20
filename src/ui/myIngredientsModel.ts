@@ -27,6 +27,8 @@ export interface StoredIngredient {
   text: string;
   /** When it was added (ms since 1970); the list shows newest first. */
   addedAt: number;
+  /** Where its maker published it (checked to be this exact file), once shared. Recipes that use it then carry this link. */
+  url?: string;
 }
 
 /** Where ingredients are kept. Every method resolves (never rejects): failures are reported as values. */
@@ -132,6 +134,6 @@ export function privateIngredientsMessage(names: readonly string[]): string {
   const it = names.length === 1 ? "it" : "them";
   return (
     `Share the ingredient first. Your robot uses ${list} from My ingredients, which ${names.length === 1 ? "is" : "are"} only in this browser, ` +
-    `so a link would break for whoever opens it. Sharing your own ingredients isn't ready yet: to share this recipe now, take ${it} off your robot in Build (“On your robot”).`
+    `so a link would break for whoever opens it. To share ${it}, open Build and tap “Share” next to ${it} in My ingredients. Or, to share this recipe without ${it}, take ${it} off your robot in Build (“On your robot”).`
   );
 }
