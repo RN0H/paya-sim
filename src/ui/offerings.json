@@ -34,8 +34,7 @@
    "alt": "The Sensor bot inside a maze of low walls.",
    "badges": [
     "drive",
-    "program",
-    "remix"
+    "program"
    ],
    "link": "#s=1eJx1U9tqGzEQ_ZWDCqlNN76EkMI6LoSSt5JA4tBCtxhlNfaq0WqMRrZJg_-9SOtL-tCnFZpzmxntm9qo8qJQgZ85qvJNbSiIZa_KcaG8bkmV6pG8cEACFKputIgVVR5O85aMXbeqUNuGyKVKPsyl1c6pQrUcOaiy-84XWrKMlkjptjvMnzusZCtR5U9lrETta1KFctaT-lWoml1W-jCuP5O5UrtCkd8kaf0n4VaBl0G3qQ2n_XKtlyn-b73RUge7yr5s0t1wiJsNWwN-lqhrR1LCBLsh6Ia0KaC9QVwHD73Vr9g25CHcUmysX8IKasdCg8oPh7gjMgKNQ2B0TaAXG8Jpdmi0gD31O9asOQId84tAYtB22cQuAdi71wLCeCFa5SjJWcPZGB3BsV9SyEqcPJNXStpp1Y50KNOlz5W83Y-CmoOnsK_vOc4hMg8qX7OXiNn9_fzrt_vHW0wxGlxOAAyHaCkGkgPm9sfs4WY-e3q4y6CLScYI1eyNVN5RzIGffLQOU5yPJ5Wv_GLt62jZp4yrXh9vlQc6QYNpl3EQSJtedVx-pfqTkz8iY9vo1Ml-TRxwPoZdwHNeTZK0C_QMvkwxwtkZDK5PPe1N8U-8zjjalvDpXWuThNwdBN-Brk_so15XForf8z_QOx8NLos0v34aILoh5vfkaBGzMsgJ_Y8_Glwl-tWRnvhpVfvNLjhsdTD7iLvKq93uLwSmPmw"
   },
@@ -45,8 +44,7 @@
    "text": "The Hauler is big and strong. Push the box out, but stay inside yourself.",
    "alt": "The Hauler robot facing a box inside a round ring.",
    "badges": [
-    "drive",
-    "remix"
+    "drive"
    ],
    "link": "#s=1eJw1jE0KgzAQhe_yup1NxU3nBL1DKSHKVIUkAzPRLsS7lyhdvY_3t2MDdwTTQSt4xybmixbwnVBiFjCecU1iIIxzdF8c_KeQok0CwncWSS04IXiOKYGQtaqBLw1eTcvUfqJXaf4FYbjaLsXVHPx6E0ZN5_TWfR7S9zgIUjYwfM2K4wctfz0z"
   },
@@ -54,7 +52,7 @@
    "id": "scout",
    "title": "Scout in the playground",
    "text": "A small, fast robot and some open space. Change its wheels and motors, then share your version.",
-   "alt": "The small Scout robot on an open floor.",
+   "alt": "The small Scout robot on an open floor, with a flag further on.",
    "badges": [
     "drive",
     "remix"
@@ -64,11 +62,9 @@
   {
    "id": "reach",
    "title": "A robot arm that reaches where you point",
-   "text": "Point, or drag a finger, and the arm's hand follows. Lift raises it.",
+   "text": "Point, or drag a finger, and the arm's hand follows.",
    "alt": "A robot arm reaching towards a marker on the floor.",
-   "badges": [
-    "remix"
-   ],
+   "badges": [],
    "link": "#s=1eJyrVipTsjLSUSpOTs1LVbJSKkpNTM5QqgUAUV8HHg"
   }
  ]

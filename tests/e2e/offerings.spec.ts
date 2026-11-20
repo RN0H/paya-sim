@@ -92,6 +92,7 @@ for (const [size, device] of [["phone", PHONE], ["desktop", {}]] as const) {
       // Reachable from the first screen (A2), without adding a fifth big choice.
       const link = welcome(page).getByRole("link", { name: /^Offerings/ });
       await expect(link).toBeVisible();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
       await link.click();
       await expect(gallery(page)).toBeVisible();
       await expect(welcome(page)).toBeHidden();
@@ -181,7 +182,7 @@ test.describe("desktop, keyboard only", () => {
 });
 
 test.describe("its own address", () => {
-  test("?offerings opens the gallery for a returning visitor; closing it leaves the sim", async ({ page }) => {
+  test("?offerings opens the gallery for a returning visitor; closing it leaves the sim and the address", async ({ page }) => {
     await offline(page);
     await page.goto("./?offerings");
     await ready(page);
@@ -189,19 +190,68 @@ test.describe("its own address", () => {
     await gallery(page).getByRole("button", { name: "Close Offerings" }).click();
     await expect(gallery(page)).toBeHidden();
     await expect(welcome(page)).toBeHidden();
+    expect(new URL(page.url()).search).toBe("");
     // The page behind is usable again.
     await page.getByRole("banner").getByRole("button", { name: "Build", exact: true }).click();
     await expect(page.getByRole("complementary", { name: "Build your robot" })).toBeVisible();
   });
+
+  test.describe("first visit", () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+    test("closing ?offerings on a first visit shows the start screen", async ({ page }) => {
+      await offline(page);
+      await page.goto("./?offerings");
+      await ready(page);
+      await expect(gallery(page)).toBeVisible();
+      await expect(welcome(page)).toBeHidden();
+      await page.keyboard.press("Escape");
+      await expect(gallery(page)).toBeHidden();
+      await expect(welcome(page)).toBeVisible();
+    });
+  });
+
+  test("Back from an opened entry comes back to the gallery", async ({ page }) => {
+    await offline(page);
+    await page.goto("./?offerings");
+    await ready(page);
+    const e = LISTED[1]!;
+    await Promise.all([page.waitForEvent("load"), gallery(page).getByRole("link", { name: e.title, exact: true }).click()]);
+    await showsRecipe(page, e.link);
+    await page.goBack();
+    await ready(page);
+    await expect(gallery(page)).toBeVisible();
+    await expect(gallery(page).getByRole("link")).toHaveCount(LISTED.length);
+  });
+
+  test("a click on plain text keeps the keys with the gallery (Escape closes it, arrows don't drive)", async ({ page }) => {
+    await offline(page);
+    await page.goto("./");
+    await ready(page);
+    // The builder open behind, then Offerings from the start screen.
+    await page.getByRole("banner").getByRole("button", { name: "Build", exact: true }).click();
+    await page.getByRole("banner").getByRole("button", { name: /Paya Sim/ }).click();
+    await welcome(page).getByRole("link", { name: /^Offerings/ }).click();
+    await expect(gallery(page).getByRole("link")).toHaveCount(LISTED.length);
+    await gallery(page).locator(".off-lede").click();
+    const [x0] = await page.evaluate(() => window.__paiSim.bodyPos("rover"));
+    await page.keyboard.down("ArrowUp");
+    await page.waitForTimeout(1200);
+    await page.keyboard.up("ArrowUp");
+    const [x1] = await page.evaluate(() => window.__paiSim.bodyPos("rover"));
+    expect(Math.abs(x1 - x0), "the robot behind the gallery didn't drive").toBeLessThan(0.05);
+    await page.keyboard.press("Escape");
+    await expect(gallery(page)).toBeHidden();
+    await expect(welcome(page)).toBeVisible();
+    // Escape went to the gallery, not to the builder that was open behind it.
+    await expect(page.locator("#builder")).toBeVisible();
+  });
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test.describe(`accessibility, ${scheme}`, () => {
-    test.use({ colorScheme: scheme });
-    for (const [size, device] of [["phone", PHONE], ["desktop", {}]] as const) {
-      test(`Offerings passes the accessibility check (${size}, ${scheme})`, async ({ browser }) => {
-        const ctx = await browser.newContext({ ...device, colorScheme: scheme, baseURL: "http://localhost:4173/pai-sim/" });
-        const page = await ctx.newPage();
+  for (const [size, device] of [["phone", PHONE], ["desktop", {}]] as const) {
+    test.describe(`accessibility, ${size}, ${scheme}`, () => {
+      test.use({ ...device, colorScheme: scheme });
+      test(`Offerings passes the accessibility check (${size}, ${scheme})`, async ({ page }) => {
         const errors = watchErrors(page);
         await offline(page);
         await page.goto("./?offerings");
@@ -215,9 +265,12 @@ for (const scheme of ["light", "dark"] as const) {
           els.map((e) => e.getBoundingClientRect()).filter((b) => b.width < 43.5 || b.height < 43.5).length,
         );
         expect(small).toBe(0);
+        // Scrolled to the end, Close is still on screen.
+        await gallery(page).getByRole("link").last().scrollIntoViewIfNeeded();
+        await expect(gallery(page).getByRole("button", { name: "Close Offerings" })).toBeInViewport();
+        await page.screenshot({ path: `${SHOTS}/offerings-${size}-${scheme}-scrolled.png` });
         expect(errors).toEqual([]);
-        await ctx.close();
       });
-    }
-  });
+    });
+  }
 }

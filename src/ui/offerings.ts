@@ -33,6 +33,7 @@ export class Offerings {
   private readonly note: HTMLElement;
   private readonly heading: HTMLHeadingElement;
   private loaded: Promise<void> | null = null;
+  private returnFocus: HTMLElement | null = null;
 
   constructor(private readonly opts: OfferingsOptions) {
     this.heading = el("h2", { id: "offerings-title", tabIndex: -1 }, "Offerings");
@@ -46,11 +47,13 @@ export class Offerings {
       el(
         "div",
         { className: "off-sheet ui-dialog" },
-        el("div", { className: "off-head" }, el("div", {}, this.heading, el("p", { className: "off-lede" }, "Robots people made to share. Open one to drive it, change it and share your own version.")), close),
+        el("div", { className: "off-head" }, el("div", {}, this.heading, el("p", { className: "off-lede" }, "Robots ready to try. Open one to drive it, change it and share your own version.")), close),
         this.note,
         this.list,
       ),
     );
+    // A click on plain text keeps focus inside the sheet (so Escape and the arrow keys stay with the gallery).
+    (this.root.firstElementChild as HTMLElement).tabIndex = -1;
     this.root.setAttribute("role", "dialog");
     this.root.setAttribute("aria-modal", "true");
     this.root.setAttribute("aria-labelledby", "offerings-title");
@@ -75,6 +78,7 @@ export class Offerings {
   }
 
   show(): void {
+    this.returnFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     this.root.hidden = false;
     for (const b of this.opts.background) b.inert = true;
     this.heading.focus();
@@ -89,6 +93,8 @@ export class Offerings {
     if (this.root.hidden) return;
     this.root.hidden = true;
     for (const b of this.opts.background) b.inert = false;
+    if (this.returnFocus?.isConnected && this.returnFocus.getClientRects().length > 0) this.returnFocus.focus();
+    this.returnFocus = null;
     this.opts.onClose();
   }
 

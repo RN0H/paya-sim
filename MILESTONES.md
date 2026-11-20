@@ -376,14 +376,14 @@ Goal: the "wow" moment, shared through everything above.
 Goal: someone who opens Paya Sim with no link still finds something
 delightful to open, share and remix.
 
-- [x] An "Offerings" page listing curated share links (the rover policy, the
+- [ ] An "Offerings" page listing curated share links (the rover policy, the
       humanoid, a few fun robots and environments), stored as a static JSON
-      file in the repo; no backend. (Done: `src/ui/offerings.json`, written
-      by `npm run offerings` from `scripts/offerings-lib.ts`; the rover
-      policy entry is a draft, not listed, until the owner step below.)
-- [ ] The humanoid entry, once A7 is merged: add it to
-      `scripts/offerings-lib.ts`, then `npm run build && npm run offerings --
-      --previews`.
+      file in the repo; no backend. (Built: `src/ui/offerings.json`, written
+      by `npm run offerings` from `scripts/offerings-lib.ts`, five entries
+      listed. Not ticked until both are shown: the rover policy entry is a
+      draft until the owner step below, and the humanoid entry is added
+      after A7: put it in `scripts/offerings-lib.ts`, then `npm run build &&
+      npm run offerings -- --previews`.)
 - [ ] **(owner)**: upload the A5 brain (A5's owner step), then
       `npm run offerings -- --policy-ref <hf-user>/<repo> <commit>` so the
       rover policy entry is listed at its pinned address.
@@ -1349,6 +1349,13 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     doesn't come back on its own).
   - Each card's title is the link (its name is the title, its sentence the
     description) and covers the whole card as the tap target.
-  - Left: the humanoid entry (after A7), and the owner's --policy-ref step.
-    The pictures are taken from each scene's default camera, so small robots
-    look small; a closer camera per entry would help.
+  - Back from an opened entry returns to the gallery; closing `?offerings`
+    drops it from the address (and shows the start screen on a first visit).
+  - Left (why box 1 stays unticked): the humanoid entry (after A7), and the
+    owner's --policy-ref step, which lists the rover brain. The pictures
+    zoom in a little from each scene's default camera; Scout still looks
+    small.
+  - Separate commit: tests/e2e/a11y.spec.ts on `main` ran A6's "Check it on
+    this device" step after opening `?scene=reach` (a merge put the reaching
+    arm's block in between), so the check button never appeared and all
+    four a11y tests timed out. The reach block now runs after it.

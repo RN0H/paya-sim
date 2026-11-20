@@ -1355,11 +1355,34 @@ async function main(): Promise<void> {
     // A8: Offerings, the curated gallery: from the start screen (closing it goes back
     // there), or at its own address (?offerings).
     let offeringsFromWelcome = false;
+    /** This page's address with or without ?offerings (other settings, like ?quality, are kept). */
+    const offeringsAddress = (on: boolean) => {
+      const u = new URL(location.href);
+      if (on) u.searchParams.set("offerings", "");
+      else u.searchParams.delete("offerings");
+      return u.href.replace(/offerings=(?=&|#|$)/, "offerings");
+    };
     const offerings = new Offerings({
       background: [$(".bar"), $("#remix"), $(".workspace")],
-      onOpen: (hash) => openRecipe(hash),
+      onOpen: (hash) => {
+        // Back from the recipe comes back to the gallery.
+        try {
+          history.replaceState(history.state, "", offeringsAddress(true));
+        } catch {
+          // Not allowed here (rare): Back goes to the plain site instead.
+        }
+        openRecipe(hash);
+      },
       onClose: () => {
-        if (offeringsFromWelcome) welcome.show();
+        if (params.has("offerings")) {
+          try {
+            history.replaceState(history.state, "", offeringsAddress(false));
+          } catch {
+            // Harmless: a reload shows the gallery again.
+          }
+        }
+        // Back to the start screen if it came from there, or if this visitor hasn't seen it yet.
+        if (offeringsFromWelcome || readFirstRun(storage) === null) welcome.show();
         offeringsFromWelcome = false;
       },
     });
@@ -1377,6 +1400,10 @@ async function main(): Promise<void> {
     if (linkError) showError(linkError, "link");
     hooks.ready = true;
     status.hidden = true;
+    // Back from a recipe opened in the gallery: a page restored from the browser's cache shows the gallery again.
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted && payloadFromHash(location.hash) === null && new URLSearchParams(location.search).has("offerings") && !offerings.isOpen) offerings.show();
+    });
     if (payload === null && params.has("offerings")) offerings.show();
     else if (shouldWelcome({ stored: readFirstRun(storage), hasLink: payload !== null, search: location.search })) welcome.show();
   } catch (err) {

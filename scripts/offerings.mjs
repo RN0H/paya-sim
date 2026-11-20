@@ -47,6 +47,9 @@ const file = {
 writeFileSync(OUT, JSON.stringify(file, null, 1) + "\n");
 console.log(`wrote ${OUT}: ${entries.length} entries (${entries.filter((e) => e.draft).length} draft)`);
 
+/** Scroll-wheel steps towards the scene per picture (0: the default camera). */
+const ZOOM = { "line-brain": 8, "line-program": 8, maze: 5, sumo: 8, scout: 8, reach: 0 };
+
 if (args.includes("--previews")) {
   const { chromium } = await import("playwright");
   const { preview } = await import("vite");
@@ -63,6 +66,12 @@ if (args.includes("--previews")) {
       await page.goto(`${base}?quality=high${e.link}`);
       await page.waitForFunction(() => window.__paiSim?.ready || window.__paiSim?.error, null, { timeout: 60_000 });
       await page.addStyleTag({ content: ".bar, #remix, #goal, #drive-pad, #hint, #lift, #reach-tag, .ui-toasts, #status { display: none !important; }" });
+      // Closer than the default camera, so the robot is easy to see (scroll-to-zoom, like a visitor).
+      const zoom = ZOOM[e.id] ?? 0;
+      if (zoom) {
+        await page.mouse.move(240, 120);
+        for (let i = 0; i < zoom; i++) await page.mouse.wheel(0, -100);
+      }
       await page.waitForTimeout(1500);
       await page.locator("#viewport").screenshot({ path: join(PREVIEWS, `${e.id}.jpg`), type: "jpeg", quality: 72 });
       await page.close();
