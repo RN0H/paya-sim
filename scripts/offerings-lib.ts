@@ -65,7 +65,7 @@ export function offeringRecipes(policyUrl: string): Entry[] {
     {
       id: "line-program",
       title: "Follow the line with a short program",
-      text: "The same robot, steered by a few lines of code you can read and change.",
+      text: "The Sensor bot goes round the track, steered by a few lines of code you can read and change.",
       alt: "The Sensor bot on an oval line track.",
       badges: ["program", "remix"],
       recipe: { v: 2, robot: templateSpec("sensor-bot"), env: "line", program: program("follow") },
