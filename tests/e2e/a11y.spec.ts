@@ -259,6 +259,21 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.getByRole("region", { name: "Remix" }).getByRole("heading", { name: "Checked on this device" })).toBeVisible();
   await audit(page, "Details after a check");
   await shot("check-details");
+  // A6 box 4: a remix whose body changed keeps its brain, marked "made for a different body".
+  const otherBody = { ...watchable, robot: { ...watchable.robot!, chassis: "chassis_large" as const }, parent: { ...watchable } };
+  delete otherBody.result;
+  await open(page, `./#s=${await encodeShare(otherBody)}`);
+  await expect(page.getByRole("region", { name: "Remix" }).locator(".remix-fit")).toContainText("made for a different body");
+  await audit(page, "a brain made for a different body");
+  await shot("policy-other-body");
+  // …and the same mark when the person changes the body of a robot whose brain fitted it.
+  await open(page, `./#s=${await encodeShare(watchable)}`);
+  await header(page).getByRole("button", { name: "Build", exact: true }).click();
+  await panel(page, "Build your robot").getByRole("radio", { name: /Large chassis/ }).check();
+  await expect(page.getByRole("region", { name: "Remix" }).locator(".remix-fit")).toContainText("made for the body you opened");
+  await audit(page, "a brain marked after the body changed");
+  await shot("policy-body-changed");
+  await page.getByRole("button", { name: "Close the builder" }).click();
   // The reaching arm: its own hint, the Lift slider, and the tag beside the target.
   await open(page, "./?scene=reach");
   await expect(page.locator("#hint")).toContainText("arm's hand");

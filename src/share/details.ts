@@ -63,7 +63,7 @@ export function shareDetails(state: ShareState): DetailRow[] {
     if (robotHash) {
       rows.push({
         term: "Made for",
-        value: robotHash === p.robot ? "this robot's body" : "a different body (it may not work on this robot)",
+        value: robotHash === p.robot ? "this robot's body" : "a different body (it won't drive this one)",
       });
     }
     rows.push({
