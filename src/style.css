@@ -1169,6 +1169,27 @@ a {
   content: "✓ " / "";
 }
 
+/* A6: the brain was made for a different body (empty, so hidden, when it fits). */
+.remix-fit {
+  flex: 1 1 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Out of the layout but still read by screen readers, so filling it in is announced. */
+.remix-fit:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.remix-buttons .ui-btn[hidden] {
+  display: none;
+}
+
 .remix-details-heading {
   margin: var(--space-2) 0 var(--space-1);
   font-size: var(--text-sm);

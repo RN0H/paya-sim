@@ -227,6 +227,11 @@ export interface RemixInfo {
   claim?: string | null;
   /** Where focus goes when the bar is dismissed. */
   afterDismiss?: HTMLElement;
+  /**
+   * A6: the recipe has a brain, but it was made for a different body, so it
+   * isn't offered ("made for a different body"); the plain reason, or null.
+   */
+  policyNote?: string | null;
   /** Fingerprints, policy and claimed result: shown only behind "Details". */
   details?: DetailRow[];
 }
@@ -256,6 +261,8 @@ export class RemixBar {
   private checkState: CheckState = "idle";
   private checkStatus: HTMLElement | null = null;
   private detailsEl: HTMLDetailsElement | null = null;
+  private fitNote: HTMLElement | null = null;
+  private fits = true;
 
   constructor(private readonly root: HTMLElement) {}
 
@@ -265,6 +272,7 @@ export class RemixBar {
    */
   setChecking(state: CheckState, text: string, outcome?: "verified" | "couldnt-verify" | "didnt-finish"): void {
     this.checkState = state;
+    this.syncCheckHidden();
     const b = this.checkBtn;
     if (b) {
       b.textContent = CHECK_LABELS[state];
@@ -293,6 +301,27 @@ export class RemixBar {
     }
     const section = this.detailsEl.querySelector<HTMLElement>(".remix-device");
     section?.replaceChildren(...detailsGroup("Checked on this device", device));
+  }
+
+  /**
+   * A6: mark the brain as made for a different body (`note` says why, in
+   * plain words) or as fitting again (null). While it doesn't fit, "Watch it
+   * drive itself" and "Check it on this device" are hidden (a check already
+   * running keeps its Stop button), so the bar never offers the brain for a
+   * body it wasn't made for.
+   */
+  setPolicyFit(note: string | null): void {
+    this.fits = note === null;
+    if (this.watchBtn) this.watchBtn.hidden = !this.fits;
+    this.syncCheckHidden();
+    const n = this.fitNote;
+    // Empty when it fits (CSS takes it out of the layout but keeps it for
+    // screen readers); never `hidden` or `display: none`, so a change is announced.
+    if (n && n.textContent !== (note ?? "")) n.textContent = note ?? "";
+  }
+
+  private syncCheckHidden(): void {
+    if (this.checkBtn) this.checkBtn.hidden = !this.fits && this.checkState === "idle";
   }
 
   /** Show whether the shared brain is loading or driving. */
@@ -352,6 +381,12 @@ export class RemixBar {
       st.setAttribute("role", "status");
       this.root.append(st);
     }
+    // Always there (a live region must exist before it changes to be announced).
+    // A polite live region (not a second role=status: the claim line is the bar's status).
+    const fit = (this.fitNote = el("p", { className: "remix-fit" }));
+    fit.setAttribute("aria-live", "polite");
+    this.root.append(fit);
+    this.setPolicyFit(info.policyNote ?? null);
     this.root.append(buttons);
     const rows = info.details ?? [];
     this.detailsEl = rows.length ? detailsList(rows) : null;

@@ -32,6 +32,7 @@ import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, sha
 import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
 import type { PolicyClaimReply, PolicyClaimRequest, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
 import type { LivePolicy } from "./policy/live";
+import { madeForThisBody, otherBodyNote } from "./policy/fit";
 import type { Mlp } from "./policy/mlp";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
@@ -410,6 +411,23 @@ async function main(): Promise<void> {
     let liveLoading: AbortController | null = null;
     let liveError: string | null = null;
     let remixBar: RemixBar | null = null;
+    /** A6: whether the opened recipe's brain was made for its own body (a remix with a new body's isn't). */
+    let linkBrainFits = true;
+    /** A6: the opened recipe's parent has the brain's own body (the note points there). */
+    let originalFits = false;
+    /**
+     * A6 box 4: whenever the robot's body changes, mark the recipe's brain
+     * "made for a different body" (Watch and Check hidden) unless it was made
+     * for exactly this body; changing the body back offers it again.
+     */
+    const refreshPolicyFit = () => {
+      if (!remixBar) return;
+      const policy = opened?.robot ? opened.policy : undefined;
+      if (!policy) return remixBar.setPolicyFit(null);
+      if (madeForThisBody(policy, builtSpec)) return remixBar.setPolicyFit(null);
+      remixBar.setPolicyFit(linkBrainFits ? otherBodyNote("edited") : otherBodyNote("link", originalFits));
+    };
+
     /** A6: "Check it on this device" in progress (abort to cancel). */
     let checking: AbortController | null = null;
     /** The last check's verdict, for tests (`__paiSim.check()`). */
@@ -631,6 +649,7 @@ async function main(): Promise<void> {
       envId = env;
       builtSpec = built.spec;
       swapIn(sim, BUILD_SCENE, sameLayout, env);
+      refreshPolicyFit();
       setSceneParam(null, env);
       return null;
     };
@@ -993,7 +1012,11 @@ async function main(): Promise<void> {
     });
     if (opened) {
       const shared = opened;
+      // A remix whose body was changed still carries its brain (the reference
+      // travels on); refreshPolicyFit() marks it and hides Watch until the body fits.
       const policy = shared.robot ? shared.policy : undefined;
+      linkBrainFits = !policy || madeForThisBody(policy, shared.robot!);
+      originalFits = !!(policy && shared.parent?.robot && madeForThisBody(policy, shared.parent.robot));
       (remixBar = new RemixBar($("#remix"))).show({
         name: coreName(shared),
         url: openedUrl,
@@ -1007,13 +1030,16 @@ async function main(): Promise<void> {
             }
           : undefined,
         watch: policy ? { start: () => void startWatching(policy), stop: () => stopWatching(null) } : undefined,
-        claim: claimSummary(shared),
+        // A claim that can't be checked here (its brain doesn't fit this body) isn't headlined.
+        claim: linkBrainFits ? claimSummary(shared) : null,
+        // A claim whose brain doesn't fit its own robot can't be checked (it would only say "couldn't verify").
         check:
-          policy && shared.result
+          policy && shared.result && linkBrainFits
             ? { start: () => void startChecking(shared, policy, shared.result!), stop: () => checking?.abort() }
             : undefined,
         afterDismiss: $<HTMLButtonElement>("#share-toggle"),
       });
+      refreshPolicyFit();
     }
 
     picker.addEventListener("change", () => {

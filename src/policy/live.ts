@@ -11,9 +11,9 @@
  */
 import type { Sim } from "../physics/engine";
 import type { RobotSpec } from "../robot/spec";
-import { hashRobotSpec } from "../share/hash";
 import type { PolicyRef } from "../share/link";
 import { PolicyDriver, TraceHasher } from "./driver";
+import { madeForThisBody } from "./fit";
 import { bindPolicy, type PolicyBinding } from "./io";
 import type { Mlp } from "./mlp";
 
@@ -74,7 +74,7 @@ export type LiveStart = { ok: true; run: LivePolicy } | { ok: false; errors: str
  * Refuses a policy made for another body.
  */
 export function startLivePolicy(sim: Sim, spec: RobotSpec, policy: PolicyRef, mlp: Mlp, traceSteps = LIVE_TRACE_STEPS): LiveStart {
-  if (hashRobotSpec(spec) !== policy.robot) return { ok: false, errors: [OTHER_BODY] };
+  if (!madeForThisBody(policy, spec)) return { ok: false, errors: [OTHER_BODY] };
   const bound = bindPolicy(sim, policy.io, mlp);
   if (!bound.ok) return { ok: false, errors: bound.errors };
   sim.reset();

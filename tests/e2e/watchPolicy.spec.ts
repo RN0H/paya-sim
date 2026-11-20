@@ -163,11 +163,15 @@ test.describe("on a phone", () => {
 
   test("a brain made for a different body doesn't drive this one", async ({ page }) => {
     const errors = watchErrors(page);
-    await mockHub(page);
+    const fetched = await mockHub(page);
     await open(page, recipe({ robotHash: hashRobotSpec(templateSpec("hauler")) }));
-    await remixBar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
-    await expect(page.locator(".ui-toast")).toContainText("made for a different body");
-    expect((await policy(page)).state).toBe("failed");
+    // A6 box 4: it's marked as made for a different body and not offered at all
+    // (the runner's own refusal, OTHER_BODY, is covered in tests/unit/livePolicy.test.ts).
+    await expect(remixBar(page).locator(".remix-fit")).toContainText("made for a different body");
+    await expect(remixBar(page).getByRole("button", { name: "Watch it drive itself" })).toBeHidden();
+    await expect(remixBar(page).getByRole("button", { name: "Check it on this device" })).toHaveCount(0);
+    expect((await policy(page)).state).toBe("none");
+    expect(fetched).toEqual([]);
     expect(errors).toEqual([]);
   });
 });

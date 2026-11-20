@@ -325,8 +325,10 @@ Goal: the exit test, end to end, on the rover policy.
       deterministic runner), or **didn't finish** (cancelled or too slow).
       Never a false "verified". (Done: `src/policy/verify.ts` + worker; the
       score must match exactly as well as the trace hash.)
-- [ ] Remix keeps the policy reference; changing the robot body marks the
+- [x] Remix keeps the policy reference; changing the robot body marks the
       policy as "made for a different body" instead of silently running it.
+      (Done: `src/policy/fit.ts`; Watch and Check are hidden while the body
+      doesn't fit.)
 - [ ] Custom user policies follow the same rules: same hash check, same
       limits, same three outcomes.
 - [x] Policy details (hash, I/O contract, license, source link) behind
@@ -1359,3 +1361,26 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     this device" step after opening `?scene=reach` (a merge put the reaching
     arm's block in between), so the check button never appeared and all
     four a11y tests timed out. The reach block now runs after it.
+- 2026-11-20 (A6 box 4, core lane): remix keeps the brain; a changed body
+  marks it. Notes:
+  - `src/policy/fit.ts` (pure): `madeForThisBody(policy, spec)` and the
+    plain notes. A robot with home-made parts is never a brain's own body,
+    because `hashRobotSpec` doesn't cover ingredients (no brain can be made
+    for such a robot yet: rollouts refuse it). `startLivePolicy` uses the
+    same test. If brains for robots with home-made parts are ever allowed,
+    the body hash must cover ingredients first (a golden-data change).
+  - The remix bar gets a polite live line (`.remix-fit`, announced): after a body
+    change, "This recipe's brain was made for the body you opened, so it
+    won't drive this one. Change the body back to watch it."; Watch and
+    Check are hidden (a running check keeps its Stop). A link whose own body
+    doesn't fit its brain opens marked the same way ("…made for a different
+    body…", pointing at the recipe it was remixed from when that one fits),
+    and changing the body back to the brain's offers it again.
+  - `tests/e2e/policyRemix.spec.ts` is the A6 acceptance flow at 390×844
+    touch (open → watch → check → verified → remix → share → fresh page,
+    brain drives) plus the body cases. The tampered / couldn't-verify /
+    older-engine / pickle cases are in `checkOnDevice.spec.ts`.
+  - Left for A6: box 1 (attach a policy by URL or local file), box 2 (the
+    owner decides "on open" vs "on tap"), box 5 (custom policies, which
+    needs box 1). The env isn't part of the mark: in another world Watch
+    still shows and explains on tap.
