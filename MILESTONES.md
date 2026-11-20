@@ -376,12 +376,25 @@ Goal: the "wow" moment, shared through everything above.
 Goal: someone who opens Paya Sim with no link still finds something
 delightful to open, share and remix.
 
-- [ ] An "Offerings" page listing curated share links (the rover policy, the
+- [x] An "Offerings" page listing curated share links (the rover policy, the
       humanoid, a few fun robots and environments), stored as a static JSON
-      file in the repo; no backend.
-- [ ] Each entry: title, one plain sentence, a preview image, and badges
-      (e.g. "verified policy", "remix me").
-- [ ] Reachable from the first screen (A2).
+      file in the repo; no backend. (Done: `src/ui/offerings.json`, written
+      by `npm run offerings` from `scripts/offerings-lib.ts`; the rover
+      policy entry is a draft, not listed, until the owner step below.)
+- [ ] The humanoid entry, once A7 is merged: add it to
+      `scripts/offerings-lib.ts`, then `npm run build && npm run offerings --
+      --previews`.
+- [ ] **(owner)**: upload the A5 brain (A5's owner step), then
+      `npm run offerings -- --policy-ref <hf-user>/<repo> <commit>` so the
+      rover policy entry is listed at its pinned address.
+- [x] Each entry: title, one plain sentence, a preview image, and badges
+      (e.g. "verified policy", "remix me"). (Done; badges are "Drives
+      itself", "Score you can check", "Comes with a program", "Drive it
+      yourself", "Remix me". Never "verified": only a check on the
+      visitor's device can say that.)
+- [x] Reachable from the first screen (A2). (A link under the four big
+      choices, so the first screen doesn't get busier; the gallery also has
+      its own address, `?offerings`.)
 - **Acceptance:** unit test: every entry's link decodes with `decodeShare()`
   and every policy entry's hash matches its fixture; e2e opens the gallery
   on phone and desktop and opens every entry with no console errors; axe
@@ -1321,3 +1334,21 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     other body), box 5 (custom policies). The full acceptance flow
     (remix → share → reopen) needs box 4. Not done for #53: narrowing the
     decoder's license text and the robot name in the bar's headline.
+- 2026-11-20 (A8, experience lane): Offerings, the curated gallery. Notes:
+  - `src/ui/offerings.json` is generated (`npm run offerings`): six recipes
+    built from what ships with the site (line program, maze, sumo, Scout
+    playground, reaching arm) plus the A5 line follower's brain, which stays
+    a draft (not listed) until its Hugging Face address exists. The JSON is
+    a lazy chunk (4 KB), loaded when the gallery first opens; preview
+    pictures are 480×240 JPEGs (~7 KB each) in `public/offerings/`,
+    re-taken with `npm run offerings -- --previews` after `npm run build`.
+  - The start screen gets a link ("Offerings: robots people made to share")
+    under its four choices; A2's "four choices + skip" stays as it is.
+    Closing the gallery goes back to the start screen. `?offerings` opens it
+    directly. Opening an entry counts as leaving the start screen (it
+    doesn't come back on its own).
+  - Each card's title is the link (its name is the title, its sentence the
+    description) and covers the whole card as the tap target.
+  - Left: the humanoid entry (after A7), and the owner's --policy-ref step.
+    The pictures are taken from each scene's default camera, so small robots
+    look small; a closer camera per entry would help.

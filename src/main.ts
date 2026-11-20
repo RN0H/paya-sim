@@ -36,6 +36,7 @@ import type { Mlp } from "./policy/mlp";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import { Guide, Welcome } from "./ui/firstRun";
+import { Offerings } from "./ui/offerings";
 import {
   applyChoice,
   choiceOf,
@@ -1323,6 +1324,13 @@ async function main(): Promise<void> {
       if (codeOpen) setCodeOpen(false, false);
       guide.showPick();
     };
+    /** Open a recipe's `#s=…` part on this site (links work from whatever site serves the page). */
+    const openRecipe = (hash: string) => {
+      markFirstRun(storage, "skipped");
+      // The same link as the one open doesn't change the address: reload it instead.
+      if (location.hash === hash) location.reload();
+      else location.assign(siteUrl() + hash);
+    };
     const welcome = new Welcome({
       background: [$(".bar"), $("#remix"), $(".workspace")],
       onChoose: (choice) => {
@@ -1338,12 +1346,21 @@ async function main(): Promise<void> {
           builder.useTemplate(line.suggestedTemplate);
         }
       },
-      onOpenLink: (hash) => {
-        markFirstRun(storage, "skipped");
-        // The link's sim, on this site (links work from whatever site serves the page).
-        // The same link as the one open doesn't change the address: reload it instead.
-        if (location.hash === hash) location.reload();
-        else location.assign(siteUrl() + hash);
+      onOpenLink: (hash) => openRecipe(hash),
+      onOfferings: () => {
+        offeringsFromWelcome = true;
+        offerings.show();
+      },
+    });
+    // A8: Offerings, the curated gallery: from the start screen (closing it goes back
+    // there), or at its own address (?offerings).
+    let offeringsFromWelcome = false;
+    const offerings = new Offerings({
+      background: [$(".bar"), $("#remix"), $(".workspace")],
+      onOpen: (hash) => openRecipe(hash),
+      onClose: () => {
+        if (offeringsFromWelcome) welcome.show();
+        offeringsFromWelcome = false;
       },
     });
     // The name in the header goes back to the start screen.
@@ -1360,7 +1377,8 @@ async function main(): Promise<void> {
     if (linkError) showError(linkError, "link");
     hooks.ready = true;
     status.hidden = true;
-    if (shouldWelcome({ stored: readFirstRun(storage), hasLink: payload !== null, search: location.search })) welcome.show();
+    if (payload === null && params.has("offerings")) offerings.show();
+    else if (shouldWelcome({ stored: readFirstRun(storage), hasLink: payload !== null, search: location.search })) welcome.show();
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     hooks.error = msg;

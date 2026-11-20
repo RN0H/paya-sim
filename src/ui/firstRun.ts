@@ -49,6 +49,8 @@ export interface WelcomeOptions {
   onChoose(choice: WelcomeChoice): void;
   /** Open a pasted share link's `#s=…` part on this site. */
   onOpenLink(hash: string): void;
+  /** Show Offerings, the gallery (A8). The welcome has already closed. */
+  onOfferings(): void;
   /** Elements made inert while the welcome shows (the rest of the page). */
   background: HTMLElement[];
 }
@@ -110,6 +112,15 @@ export class Welcome {
     });
     this.linkForm.dataset.toggle = linkBtn.id;
 
+    // A8: the gallery has its own address (?offerings), so this is a link; a tap opens it in place.
+    const offeringsLink = el("a", { className: "fr-offerings", href: "?offerings" }, el("strong", {}, "Offerings"), ": robots people made to share");
+    offeringsLink.addEventListener("click", (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      this.close();
+      opts.onOfferings();
+    });
+
     const heading = el("h2", { id: "fr-title" }, "What do you want to try?");
     this.root = el(
       "div",
@@ -129,6 +140,7 @@ export class Welcome {
           linkBtn,
         ),
         this.linkForm,
+        offeringsLink,
         button("Skip, let me look around", { variant: "quiet", className: "fr-skip", onClick: choose("skip") }),
       ),
     );
@@ -177,7 +189,7 @@ export class Welcome {
 
   /** Keep Tab inside the card (aria-modal: the page behind is inert, but not every browser has `inert`). */
   private trapTab(e: KeyboardEvent): void {
-    const focusable = [...this.root.querySelectorAll<HTMLElement>("button, input")].filter((x) => x.getClientRects().length > 0);
+    const focusable = [...this.root.querySelectorAll<HTMLElement>("button, input, a[href]")].filter((x) => x.getClientRects().length > 0);
     if (focusable.length === 0) return;
     const firstEl = focusable[0]!;
     const lastEl = focusable[focusable.length - 1]!;

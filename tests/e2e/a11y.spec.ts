@@ -1,7 +1,7 @@
 /**
  * A1 browser checks: accessibility and the design system.
  *
- * axe-core checks every screen (the sim, the start screen and the tour (A2;
+ * axe-core checks every screen (the sim, the start screen, Offerings (A8) and the tour (A2;
  * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
  * error, a toast, a shared recipe's Details, and A6's check verdict) on desktop and on a 390×844 touch phone, in light and
@@ -100,6 +100,14 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await welcome.getByRole("button", { name: "Open", exact: true }).click();
   await expect(welcome.getByRole("alert")).not.toBeEmpty();
   await audit(page, "the start screen's link form");
+  // A8: Offerings, from the start screen; closing it goes back there.
+  await welcome.getByRole("link", { name: /^Offerings/ }).click();
+  const offerings = page.getByRole("dialog", { name: "Offerings" });
+  await expect(offerings.getByRole("link").first()).toBeVisible();
+  await audit(page, "Offerings");
+  await shot("offerings");
+  await offerings.getByRole("button", { name: "Close Offerings" }).click();
+  await expect(welcome).toBeVisible();
   await welcome.getByRole("button", { name: /^Drive a robot/ }).click();
   const guide = page.locator("#guide");
   await expect(guide.getByRole("heading", { name: "Pick a robot" })).toBeVisible();

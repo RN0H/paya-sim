@@ -11,7 +11,8 @@
     "test:e2e": "playwright test",
     "golden": "node scripts/golden.mjs",
     "ingredient": "vite build -c vite.tools.config.ts --logLevel error --outDir node_modules/.cache/paya-tools && node node_modules/.cache/paya-tools/paya-ingredient.mjs",
-    "check": "npm run typecheck && npm test && npm run build && npm run test:e2e"
+    "check": "npm run typecheck && npm test && npm run build && npm run test:e2e",
+    "offerings": "node scripts/offerings.mjs"
   },
   "license": "MIT",
   "dependencies": {
