@@ -182,7 +182,7 @@ test.describe("A6 on a phone", () => {
     await expect.poll(() => policyState(page)).toBe("none");
     await expect(fitNote(page)).toBeVisible();
     await expect(fitNote(page)).toHaveText("This recipe's brain was made for the body you opened, so it won't drive this one. Change the body back to watch it.");
-    await expect(fitNote(page)).toHaveAttribute("role", "status");
+    await expect(fitNote(page)).toHaveAttribute("aria-live", "polite");
     await expect(watchButton(page)).toBeHidden();
     // Neither is offered for a body the brain wasn't made for (the bar doesn't contradict itself).
     await expect(checkButton(page)).toBeHidden();

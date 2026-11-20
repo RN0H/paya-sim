@@ -381,9 +381,10 @@ export class RemixBar {
       st.setAttribute("role", "status");
       this.root.append(st);
     }
-    // Always there (a status region must exist before it changes to be announced).
+    // Always there (a live region must exist before it changes to be announced).
+    // A polite live region (not a second role=status: the claim line is the bar's status).
     const fit = (this.fitNote = el("p", { className: "remix-fit" }));
-    fit.setAttribute("role", "status");
+    fit.setAttribute("aria-live", "polite");
     this.root.append(fit);
     this.setPolicyFit(info.policyNote ?? null);
     this.root.append(buttons);
