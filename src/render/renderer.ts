@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { FOLLOW_FAR, followShift, LOOK_AWAY, viewRadius } from "./follow";
 import { GeomType, type GeomInfo, type Sim } from "../physics/engine";
 import { meshGeometry } from "./meshGeometry";
 
@@ -68,6 +69,9 @@ export function geometryFor(g: GeomInfo, sim: Sim): THREE.BufferGeometry | null 
   }
 }
 
+/** How far (m) the robot must move between frames for the camera to follow it. */
+const ROBOT_MOVING = 5e-4;
+
 export class SceneRenderer {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -81,6 +85,22 @@ export class SceneRenderer {
   /** Theme colour for stock floors (null: the model's own colour). */
   private floorTint: THREE.Color | null = null;
   private floors: THREE.MeshStandardMaterial[] = [];
+  /** Where the robot to keep in view is (MuJoCo coordinates), or null when there is none. */
+  private followSource: (() => readonly [number, number, number] | null) | null = null;
+  private followOn = true;
+  /** Told whenever following turns on or off (e.g. to show "Find my robot"). */
+  onFollowChange: ((following: boolean) => void) | null = null;
+  private readonly tmpV = new THREE.Vector3();
+  /**
+   * Where the camera's target was last put by us (framing, following, Find my
+   * robot). The person's own panning moves it away from here; OrbitControls
+   * applies a pan inside its pointer handlers as well as in update(), with
+   * or without damping, so we compare against this rather than per update.
+   */
+  private readonly anchor = new THREE.Vector3(0, 0.1, 0);
+  /** Where the robot was (MuJoCo x, y) when last looked at: the camera only moves when the robot does. */
+  private lastX = NaN;
+  private lastY = NaN;
 
   constructor(private readonly container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -168,6 +188,7 @@ export class SceneRenderer {
     }
     this.meshes = [];
     this.floors = [];
+    this.lastX = this.lastY = NaN; // a new model: its robot hasn't moved yet
     sim.geoms().forEach((g, index) => {
       // Skip invisible geoms and groups 3+ (hidden by default in MuJoCo's own
       // viewer; real-world models keep their collision geoms there).
@@ -296,6 +317,92 @@ export class SceneRenderer {
     return this.meshes.length;
   }
 
+  /**
+   * Keep a robot in view: `source` says where it is now (MuJoCo coordinates),
+   * or null for scenes without one. The camera slides along the floor when the
+   * robot nears the edge of the view (see follow.ts). Panning the view turns
+   * following off; framing the scene or `findRobot()` turns it back on.
+   */
+  setFollowSource(source: (() => readonly [number, number, number] | null) | null): void {
+    this.followSource = source;
+    this.lastX = this.lastY = NaN;
+  }
+
+  /** Whether the camera is keeping the robot in view (false once the person pans away). */
+  get following(): boolean {
+    return this.followOn;
+  }
+
+  private setFollowing(on: boolean): void {
+    if (on) this.anchor.copy(this.controls.target);
+    if (on === this.followOn) return;
+    this.followOn = on;
+    this.onFollowChange?.(on);
+  }
+
+  /**
+   * Finish any gliding pan or orbit now, so it can't move the view (and turn
+   * following off) after the camera has been placed.
+   */
+  private settle(): void {
+    const damping = this.controls.enableDamping;
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = damping;
+  }
+
+  /** Centre the view on the robot (same angle and distance) and follow it again. */
+  findRobot(): void {
+    this.settle();
+    const p = this.followSource?.();
+    if (p) {
+      // MuJoCo z-up (x, y, z) -> Three y-up (x, z, -y).
+      const shift = this.tmpV.set(p[0], p[2], -p[1]).sub(this.controls.target);
+      this.controls.target.add(shift);
+      this.camera.position.add(shift);
+      this.controls.update();
+    }
+    this.setFollowing(true);
+  }
+
+  /** Half the view's narrower side at the target, in metres. */
+  private viewRadius(): number {
+    const dist = this.camera.position.distanceTo(this.controls.target);
+    return viewRadius(dist, THREE.MathUtils.degToRad(this.camera.fov), this.camera.aspect);
+  }
+
+  /**
+   * Keep the robot in view, unless the person has moved the view somewhere
+   * else (then stop following until they ask for it again).
+   */
+  private followRobot(p: readonly [number, number, number]): void {
+    const target = this.controls.target;
+    const radius = this.viewRadius();
+    // A pinch drifts a little: only a real move counts as looking away.
+    if (target.distanceTo(this.anchor) > LOOK_AWAY * radius) {
+      this.setFollowing(false);
+      return;
+    }
+    // Only a robot on the move pulls the view along: a resize, a rebuild or a
+    // part settling doesn't move a view the person or the scene chose.
+    const moved = Math.hypot(p[0] - this.lastX, p[1] - this.lastY);
+    this.lastX = p[0];
+    this.lastY = p[1];
+    // NaN (first look at this robot) counts as not moving.
+    if (!(moved >= ROBOT_MOVING)) return;
+    this.camera.updateMatrixWorld();
+    const seen = this.tmpV.set(p[0], p[2], -p[1]).project(this.camera);
+    // Three (x, -, z) -> MuJoCo (x, -z) along the floor.
+    const [dx, dy] = followShift({ x: seen.x, y: seen.y, behind: seen.z > 1 }, [p[0] - target.x, p[1] + target.z], undefined, FOLLOW_FAR * radius);
+    if (dx === 0 && dy === 0) return;
+    target.x += dx;
+    target.z -= dy;
+    this.anchor.x += dx;
+    this.anchor.z -= dy;
+    this.camera.position.x += dx;
+    this.camera.position.z -= dy;
+  }
+
   /** Point the camera at a model so the whole thing is in view. */
   frame(sim: Sim): void {
     const { center, extent } = sim.bounds();
@@ -316,12 +423,14 @@ export class SceneRenderer {
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
     const dist = Math.min(Math.max(radius / Math.sin(Math.min(vfov, hfov) / 2), 1.2), 30);
     const dir = new THREE.Vector3(from[0], from[2], -from[1]).normalize();
+    this.settle();
     this.controls.target.copy(target);
     this.camera.position.copy(target).addScaledVector(dir, dist);
     this.camera.near = Math.max(0.005, dist / 500);
     this.camera.far = Math.max(100, dist * 20);
     this.camera.updateProjectionMatrix();
     this.controls.update();
+    this.setFollowing(true);
   }
 
   /**
@@ -355,6 +464,9 @@ export class SceneRenderer {
 
   render(): void {
     this.controls.update();
+    // Only panning moves the target (orbiting and zooming turn around it).
+    const robot = this.followOn ? (this.followSource?.() ?? null) : null;
+    if (robot) this.followRobot(robot);
     this.renderer.render(this.scene, this.camera);
   }
 

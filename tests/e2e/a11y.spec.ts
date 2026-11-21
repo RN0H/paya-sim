@@ -1,7 +1,7 @@
 /**
  * A1 browser checks: accessibility and the design system.
  *
- * axe-core checks every screen (the sim, the start screen, Offerings (A8) and the tour (A2;
+ * axe-core checks every screen (the sim, "Find my robot" (#25), the start screen, Offerings (A8) and the tour (A2;
  * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
  * error, a toast, a shared recipe's Details, and A6's check verdict) on desktop and on a 390×844 touch phone, in light and
@@ -87,6 +87,23 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.locator("#status")).toBeHidden();
   await audit(page, "the sim");
   await shot("home");
+
+  // #25: "Find my robot", shown after panning away from the rover (Shift + drag pans).
+  const canvas = (await page.locator("#viewport canvas").boundingBox())!;
+  await page.keyboard.down("Shift");
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(canvas.x + canvas.width / 4, canvas.y + canvas.height / 3, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  const findRobot = page.getByRole("button", { name: "Find my robot" });
+  await expect(findRobot).toBeVisible();
+  const findBox = (await findRobot.boundingBox())!;
+  if (tag.startsWith("phone")) expect(findBox.height).toBeGreaterThanOrEqual(44 - 0.5);
+  await audit(page, "Find my robot");
+  await shot("find-robot");
+  await findRobot.click();
+  await expect(findRobot).toBeHidden();
 
   // A2: the start screen (a returning visitor opens it from the Paya Sim name),
   // its pasted-link form with an error, and the tour's first step.

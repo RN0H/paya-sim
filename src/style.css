@@ -628,6 +628,17 @@ a {
   grid-row: 2;
 }
 
+/* Above the drive pad: brings the camera back to the robot after a pan (#25). */
+.find-robot {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 2 * 48px + 6px + 10px);
+}
+
+.find-robot[hidden] {
+  display: none;
+}
+
 .hint {
   position: absolute;
   left: max(16px, env(safe-area-inset-left));
@@ -1740,7 +1751,8 @@ a {
     width: auto;
   }
   /* The tour card takes the bottom of the screen: the pad would sit under it. */
-  .touring .pad {
+  .touring .pad,
+  .touring .find-robot {
     display: none;
   }
 }
@@ -1844,6 +1856,9 @@ a {
   .pad {
     grid-template-columns: repeat(3, 56px);
     grid-template-rows: repeat(2, 56px);
+  }
+  .find-robot {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 2 * 56px + 6px + 10px);
   }
   .hud {
     display: none;
