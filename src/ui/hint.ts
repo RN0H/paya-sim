@@ -8,7 +8,8 @@
  * whenever its text changes (another scene, a program or a brain starts
  * driving), so it never sits on the robot for good.
  *
- * The hint is a polite live region, so screen readers hear the new
+ * The hint is a polite live region (aria-live is set in index.html, so the
+ * region exists before its first change): screen readers hear the new
  * instruction when the scene changes.
  */
 export interface Hint {
@@ -25,7 +26,6 @@ const NARROW = "(max-width: 600px)";
  *   the drive pad, the Lift control
  */
 export function createHint(el: HTMLElement, usedBy: () => HTMLElement[]): Hint {
-  el.setAttribute("aria-live", "polite");
   const done = () => {
     if (window.matchMedia(NARROW).matches) el.classList.add("hint-done");
   };

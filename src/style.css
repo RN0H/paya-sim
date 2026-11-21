@@ -1869,15 +1869,23 @@ a {
     padding: 6px 10px;
   }
   /* Phones show the hint too (#65), full width; it steps aside after the
-     first touch on the view or a control (src/ui/hint.ts). With the drive
-     pad showing, it sits just above the pad, where "Find my robot" goes
-     (that only appears after a pan, by which time the hint has gone). */
+     first touch on the view or a control (src/ui/hint.ts), and touches go
+     through it to the view. With the drive pad showing it sits just above
+     the pad, or above "Find my robot" when that is showing; beside the
+     Lift slider it stops short of it. */
   .hint {
     max-width: calc(100% - 32px);
     border: 1px solid var(--color-line);
+    pointer-events: none;
   }
   .pad:not([hidden]) ~ .hint {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 2 * 56px + 6px + 10px);
+  }
+  .pad:not([hidden]) ~ .find-robot:not([hidden]) ~ .hint {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 2 * 56px + 6px + 10px + var(--touch) + 10px);
+  }
+  .lift:not([hidden]) ~ .hint {
+    max-width: calc(100% - 32px - 72px);
   }
   .hint.hint-done {
     display: none;

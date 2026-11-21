@@ -122,16 +122,72 @@ test.describe("on a phone", () => {
     await open(page, "./?scene=reach");
     const hint = page.locator("#hint");
     await expect(hint).toBeVisible();
-    // Moving the Lift slider by keyboard isn't a touch: the hint stays.
+    // Setting the Lift slider without touching it (as assistive tech does) keeps the hint.
     await page.getByRole("slider", { name: "Lift" }).fill("20");
     await expect(hint).toBeVisible();
     // A tap on the Lift slider is a touch on a control: it goes.
     await page.getByRole("slider", { name: "Lift" }).tap();
     await expect(hint).toBeHidden();
     // Reset keeps the same scene and the same words, so the hint stays away.
+    await expect.poll(() => page.evaluate(() => window.__paiSim.time())).toBeGreaterThan(0.5);
     await page.getByRole("button", { name: "Reset" }).tap();
-    await page.waitForTimeout(300);
+    await expect.poll(() => page.evaluate(() => window.__paiSim.time())).toBeLessThan(0.5);
     await expect(hint).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test("beside the Lift slider with the Code sheet open, the hint stops short of the slider", async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page, "./?scene=reach");
+    await page.getByRole("button", { name: "Code", exact: true }).tap();
+    await expect(page.getByRole("complementary", { name: "Program your robot" })).toBeVisible();
+    const hint = page.locator("#hint");
+    await expect(hint).toBeVisible();
+    expect(await apart(hint, page.locator("#lift"))).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/hint-reach-code-phone.png` });
+    expect(errors).toEqual([]);
+  });
+
+  test("a program's hint, then the drive hint again, clear of Find my robot", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    await open(page, "./?scene=sensors");
+    const hint = page.locator("#hint");
+    const find = page.getByRole("button", { name: "Find my robot" });
+    // Two fingers sliding together pan the view, so the camera stops following.
+    const box = (await page.locator("#viewport canvas").boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    const two = (dx: number) => [
+      { x: box.x + box.width / 2 - 40 + dx, y: box.y + box.height / 2, id: 1 },
+      { x: box.x + box.width / 2 + 40 + dx, y: box.y + box.height / 2, id: 2 },
+    ];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: two(0) });
+    for (let i = 1; i <= 10; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: two(-15 * i) });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await cdp.detach();
+    await expect(find).toBeVisible();
+    await expect(hint).toBeHidden();
+
+    // A program drives: its own hint shows.
+    const code = page.getByRole("complementary", { name: "Program your robot" });
+    await page.getByRole("button", { name: "Code", exact: true }).tap();
+    await code.getByLabel("Examples").selectOption({ label: "Drive in a square" });
+    await code.getByRole("button", { name: "Run" }).tap();
+    await expect(hint).toContainText("Your program is driving");
+    await expect(hint).toBeVisible();
+    await audit(page, "a program's hint on a phone");
+    await page.screenshot({ path: `${SHOTS}/hint-program-phone.png` });
+
+    // Stop: the drive hint is back, above the pad and clear of Find my robot.
+    await code.getByRole("button", { name: "Stop" }).tap();
+    await code.getByRole("button", { name: "Close the code panel" }).tap();
+    await expect(hint).toContainText("Drive with the arrow pad");
+    await expect(hint).toBeVisible();
+    await expect(find).toBeVisible();
+    expect(await onScreen(hint)).toBe(true);
+    expect(await apart(hint, find)).toBe(true);
+    expect(await apart(hint, page.getByRole("group", { name: "Drive controls" }))).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/hint-find-robot-phone.png` });
     expect(errors).toEqual([]);
   });
 });
