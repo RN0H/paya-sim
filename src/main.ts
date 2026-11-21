@@ -19,6 +19,7 @@ import { looksLikeIngredientFile, privateIngredientsMessage } from "./ui/myIngre
 import { fetchIngredient, ingredientRef, linkProblem, notTheSameFile, DOWNLOAD_TIMEOUT_MS, PART_CHANGED, PART_MISSING, partUnusable, receiverMessage, recipeIngredients, refsForMounts } from "./ui/shareIngredientModel";
 import { validateIngredient, type PreparedIngredient } from "./robot/ingredient";
 import { mountParts } from "./robot/mount";
+import { ROBOT_BODY } from "./robot/compile";
 import { DEFAULT_ENV_ID, ENVIRONMENTS, envScene, findEnv, GoalTracker, simView, type EnvView, type TrackedStatus } from "./envs";
 import { GoalBanner } from "./ui/goalBanner";
 import { CodePanel } from "./ui/codePanel";
@@ -115,6 +116,8 @@ export interface TestHooks {
   floorColor(): string;
   /** Whether the camera glides after a drag (off with reduced motion). */
   cameraDamping(): boolean;
+  /** Whether the camera is keeping the robot in view (#25). */
+  cameraFollow(): boolean;
   /** A4: parse a brain file in the policy worker (layer sizes, or the refusal). */
   policyParse(bytes: number[], format: WeightFormat, name: string, padTo?: number): Promise<{ error: string | null; layers: [number, number, string][] }>;
   /** A4: parse a brain file, then roll it out headlessly for each seed with this page's MuJoCo (trace hashes). */
@@ -178,6 +181,7 @@ async function main(): Promise<void> {
     sceneColor: () => "",
     floorColor: () => "",
     cameraDamping: () => true,
+    cameraFollow: () => false,
     firstRun: () => ({ welcome: false, step: null, distance: null }),
     policyParse: () => Promise.resolve({ error: "not ready", layers: [] }),
     policyRollout: () => Promise.resolve({ error: "not ready", runs: [] }),
@@ -358,6 +362,27 @@ async function main(): Promise<void> {
     darkQuery.addEventListener?.("change", applyTheme);
     motionQuery.addEventListener?.("change", applyTheme);
     view.load(cur.sim);
+    // Keep the rover in view while it drives (#25). Scenes without one (the
+    // reaching arm, a file someone opened) keep a still camera.
+    let followSim: Sim | null = null;
+    let followBody = -1;
+    view.setFollowSource(() => {
+      if (followSim !== cur.sim) {
+        followSim = cur.sim;
+        followBody = cur.sim.bodyId(ROBOT_BODY);
+        findRobotBtn.hidden = view.following || followBody < 0;
+      }
+      if (followBody < 0) return null;
+      const p = cur.sim.data.xpos;
+      return [p[3 * followBody]!, p[3 * followBody + 1]!, p[3 * followBody + 2]!];
+    });
+    // "Find my robot": shown once the person has panned away from the robot.
+    const findRobotBtn = $<HTMLButtonElement>("#find-robot");
+    view.onFollowChange = (on) => {
+      findRobotBtn.hidden = on || followBody < 0;
+    };
+    findRobotBtn.addEventListener("click", () => view.findRobot());
+    hooks.cameraFollow = () => view.following;
     view.frame(cur.sim);
 
     const drive = new DriveInput();
