@@ -11,7 +11,9 @@
  *   pickle, a brain with no io.json next to it.
  * - from files on this device: it can be tried (it drives), and the panel
  *   says links won't include it; the shared link has no brain.
- * - changing the body marks the brain; Watch is hidden until it's changed back.
+ * - Reset starts your brain over.
+ * - changing the body marks the brain; Watch is hidden and links leave it
+ *   out until the body is changed back.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -122,6 +124,11 @@ test.describe("A6 box 1 on a phone", () => {
     expect((await page.evaluate(() => window.__paiSim.ownBrain()))?.driving).toBe(true);
     const x0 = (await page.evaluate(() => window.__paiSim.bodyPos("rover")))[0];
     await expect.poll(async () => Math.abs((await page.evaluate(() => window.__paiSim.bodyPos("rover")))[0] - x0), { timeout: 20_000 }).toBeGreaterThan(0.05);
+    // Reset starts your brain over (it keeps driving, from the start).
+    await page.getByRole("button", { name: "Reset" }).tap();
+    expect(await page.evaluate(() => window.__paiSim.time())).toBeLessThan(0.5);
+    expect((await page.evaluate(() => window.__paiSim.ownBrain()))?.driving).toBe(true);
+    await expect.poll(() => policyState(page)).toBe("running");
     await brainPanel(page).getByRole("button", { name: "Stop watching" }).tap();
     await expect.poll(() => policyState(page)).toBe("none");
     await page.getByRole("button", { name: "Close the builder" }).tap();
@@ -219,10 +226,16 @@ test.describe("A6 box 1 on a phone", () => {
       "This brain was made for the body you gave it to, so it won't drive this one. Change the body back to watch it.",
     );
     await expect(watch).toBeHidden();
+    // A link of this body leaves out the brain made for the other one.
+    await page.getByRole("button", { name: "Close the builder" }).tap();
+    expect((await share(page)).policy).toBeUndefined();
+    await page.getByRole("button", { name: "Build", exact: true }).tap();
 
     await builder(page).getByRole("radio", { name: /Medium chassis/ }).check();
     await expect(brainPanel(page).locator(".brain-fit")).toBeHidden();
     await expect(watch).toBeVisible();
+    await page.getByRole("button", { name: "Close the builder" }).tap();
+    expect((await share(page)).policy?.weights.url).toBe(`${HF}/model.safetensors`);
     expect(errors).toEqual([]);
   });
 });

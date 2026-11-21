@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  ADDRESS_HAS_QUERY,
   attachBrain,
   brainAddress,
   brainForLink,
@@ -87,6 +88,10 @@ describe("brainAddress", () => {
   it("accepts any public https address of a brain file", () => {
     const r = brainAddress("https://example.org/brains/rover.safetensors");
     expect(r.ok && r.value).toEqual({ weightsUrl: "https://example.org/brains/rover.safetensors", ioUrl: "https://example.org/brains/io.json", format: "safetensors", huggingFace: false });
+  });
+
+  it("refuses an address with a query outside Hugging Face (it could carry an access code into a public link)", () => {
+    expect(brainAddress("https://bucket.example.org/rover.safetensors?X-Amz-Signature=abc&Expires=1")).toEqual({ ok: false, error: ADDRESS_HAS_QUERY });
   });
 
   it("refuses http, private networks, pickles, non-addresses and other files, in plain words", () => {

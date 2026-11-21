@@ -70,7 +70,8 @@ export class BrainPanel {
       }
     });
     this.addBtn = button("Add brain", { variant: "primary", small: true, className: "brain-add", onClick: () => void this.submit() });
-    this.fileInput = el("input", { type: "file", multiple: true, accept: ".safetensors,.onnx,.json", hidden: true, className: "brain-file-input" });
+    // No `accept` filter: iPhone's file picker can grey out file types it doesn't know (.safetensors).
+    this.fileInput = el("input", { type: "file", multiple: true, hidden: true, className: "brain-file-input" });
     this.fileInput.setAttribute("aria-hidden", "true");
     this.fileInput.tabIndex = -1;
     this.fileInput.addEventListener("change", () => void this.pickFiles());
@@ -122,6 +123,8 @@ export class BrainPanel {
     this.attached.hidden = info === null;
     if (!info) {
       this.setWatching("idle");
+      // Remove had focus and is now hidden: keep the keyboard in the section.
+      if (this.root.contains(document.activeElement) || document.activeElement === document.body) this.input.focus();
       return;
     }
     this.root.open = true;

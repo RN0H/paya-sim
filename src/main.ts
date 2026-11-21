@@ -1111,9 +1111,10 @@ async function main(): Promise<void> {
       if (sameKind && opened?.policy) extra.policy = opened.policy;
       // A6 box 1: a brain given to the robot here replaces the link's. Only
       // one with an https address and a license goes in a link.
+      // A brain that doesn't fit the body showing (the body was changed after) stays out too.
       if (cur.sceneId === BUILD_SCENE && ownBrain) {
         const own = brainForLink(ownBrain.brain);
-        if (own) extra.policy = own;
+        if (own && madeForThisBody(own, builtSpec)) extra.policy = own;
         else delete extra.policy;
       }
       if (cur.sceneId === BUILD_SCENE && builtSpec.ingredients?.length) {

@@ -35,6 +35,8 @@ export const HF_NOT_A_FILE =
   "That Hugging Face address isn't a file. Open the brain file on Hugging Face (it ends in .safetensors or .onnx) and copy its address.";
 export const HF_UNPINNED =
   "This address always points at the newest version of the brain, which can change after you share it. Use the address of one fixed version: on Hugging Face, open the file's history, pick a version, and copy the link to the file.";
+export const ADDRESS_HAS_QUERY =
+  "This address has extra settings after a \"?\" (often a private access code that stops working), so it can't go in a link. Use a public address of the file, without a \"?\".";
 export const ADDRESS_TOO_LONG = "That address is too long to go in a link.";
 export const NO_IO_FILE =
   "We found the brain file but not its io.json next to it. A brain needs both: io.json says what the brain reads and which motors it drives.";
@@ -99,6 +101,9 @@ export function brainAddress(input: string): Got<BrainAddress> {
   }
   const format = formatFromName(u.pathname);
   if (!format) return { ok: false, error: NOT_A_BRAIN_FILE };
+  // A query would go into every shared link (signed addresses carry access codes)
+  // and wouldn't reach io.json. Hugging Face's own (e.g. ?download=true) was dropped above.
+  if (u.search) return { ok: false, error: ADDRESS_HAS_QUERY };
   if (u.href.length > MAX_URL_CHARS) return { ok: false, error: ADDRESS_TOO_LONG };
   const ioUrl = new URL("io.json", u).href;
   return { ok: true, value: { weightsUrl: u.href, ioUrl, format, huggingFace } };
