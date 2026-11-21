@@ -5,7 +5,7 @@
  * policy runner until someone taps "Watch it drive itself". Browser only.
  */
 import type { PolicyRef, WeightFormat } from "../share/link";
-import { MAX_IO_BYTES, NO_IO_FILE, readIoFile, type BrainAddress, type IoFile } from "./attach";
+import { ioDownloadError, MAX_IO_BYTES, readIoFile, type BrainAddress, type IoFile } from "./attach";
 import { downloadCapped, fetchPolicyWeights, type FetchLike } from "./fetch";
 import { POLICY_LIMITS } from "./limits";
 import type { Mlp } from "./mlp";
@@ -39,7 +39,7 @@ export async function loadBrainFromAddress(addr: BrainAddress, signal?: AbortSig
     downloadCapped(addr.ioUrl, fetcher, MAX_IO_BYTES, signal),
   ]);
   if (!weights.ok) return weights;
-  if (!io.ok) return { ok: false, error: signal?.aborted ? io.error : NO_IO_FILE };
+  if (!io.ok) return { ok: false, error: ioDownloadError(io.error, signal?.aborted ?? false) };
   return readBrainFiles(weights.bytes, addr.format, addr.weightsUrl, io.bytes);
 }
 

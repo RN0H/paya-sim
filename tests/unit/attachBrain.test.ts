@@ -14,6 +14,9 @@ import {
   HF_NOT_A_FILE,
   HF_UNPINNED,
   IO_DOESNT_MATCH,
+  IO_TOO_BIG,
+  ioDownloadError,
+  NO_IO_FILE,
   NEEDS_TWO_FILES,
   NOT_A_BRAIN_FILE,
   NOT_AN_ADDRESS,
@@ -27,6 +30,8 @@ import {
   SHARE_NEEDS_URL,
   type IoFile,
 } from "../../src/policy/attach";
+import { DOWNLOAD_CANCELLED } from "../../src/policy/fetch";
+import { TOO_BIG } from "../../src/policy/limits";
 import { NOT_HTTPS, PRIVATE_ADDRESS, fetchPolicyWeights, HASH_MISMATCH, type FetchLike } from "../../src/policy/fetch";
 import { loadPolicyWeights, PICKLE_REFUSED } from "../../src/policy/load";
 import type { Mlp } from "../../src/policy/mlp";
@@ -214,5 +219,31 @@ describe("pickBrainFiles", () => {
     expect(pickBrainFiles([{ name: "a.onnx" }, { name: "b.onnx" }])).toEqual({ ok: false, error: NEEDS_TWO_FILES });
     expect(pickBrainFiles([{ name: "a.onnx" }, { name: "io.json" }, { name: "c.json" }])).toEqual({ ok: false, error: NEEDS_TWO_FILES });
     expect(pickBrainFiles([{ name: "model.pt" }, { name: "io.json" }])).toEqual({ ok: false, error: PICKLE_REFUSED });
+  });
+});
+
+describe("A6 QA follow-ups (PR #77)", () => {
+  const COMMIT40 = "0123456789abcdef0123456789abcdef01234567";
+
+  it("a trailing-dot Hugging Face host still needs a fixed version", () => {
+    expect(brainAddress("https://huggingface.co./paya/x/resolve/main/model.safetensors")).toEqual({ ok: false, error: HF_UNPINNED });
+    expect(brainAddress("https://HF.CO../paya/x/blob/main/model.safetensors")).toEqual({ ok: false, error: HF_UNPINNED });
+    const r = brainAddress(`https://huggingface.co./paya/x/blob/${COMMIT40}/model.safetensors?download=true`);
+    expect(r).toEqual({
+      ok: true,
+      value: {
+        weightsUrl: `https://huggingface.co/paya/x/resolve/${COMMIT40}/model.safetensors`,
+        ioUrl: `https://huggingface.co/paya/x/resolve/${COMMIT40}/io.json`,
+        format: "safetensors",
+        huggingFace: true,
+      },
+    });
+  });
+
+  it("an io.json that's too big gets its own reason, not 'not found'", () => {
+    expect(ioDownloadError(TOO_BIG, false)).toBe(IO_TOO_BIG);
+    expect(ioDownloadError("The server answered 404.", false)).toBe(NO_IO_FILE);
+    expect(ioDownloadError(DOWNLOAD_CANCELLED, true)).toBe(DOWNLOAD_CANCELLED);
+    expect(IO_TOO_BIG).not.toBe(NO_IO_FILE);
   });
 });

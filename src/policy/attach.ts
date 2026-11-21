@@ -19,7 +19,7 @@ import type { RobotSpec } from "../robot/spec";
 import { hashRobotSpec, sha256Hex } from "../share/hash";
 import { MAX_LICENSE_CHARS, MAX_URL_CHARS, parsePolicyIO, type PolicyIO, type PolicyRef, type WeightFormat } from "../share/link";
 import { weightsUrlProblem } from "./fetch";
-import { POLICY_LIMITS } from "./limits";
+import { POLICY_LIMITS, TOO_BIG } from "./limits";
 import { isPickleName, PICKLE_REFUSED } from "./load";
 import { inputSize, outputSize, type Mlp } from "./mlp";
 
@@ -40,6 +40,7 @@ export const ADDRESS_HAS_QUERY =
 export const ADDRESS_TOO_LONG = "That address is too long to go in a link.";
 export const NO_IO_FILE =
   "We found the brain file but not its io.json next to it. A brain needs both: io.json says what the brain reads and which motors it drives.";
+export const IO_TOO_BIG = "This brain's io.json is too big to be one (the most is 64 KB). io.json only says what the brain reads and which motors it drives.";
 export const BAD_IO_FILE = "This brain's io.json isn't one we can read. It must say what the brain reads (observation), which motors it drives (action) and how often (controlHz).";
 export const IO_DOESNT_MATCH = "This brain's io.json doesn't match its file: they disagree on how many numbers go in or come out.";
 export const OWN_PARTS = "Brains can't drive robots with your own parts yet. Take your parts off the robot to give it a brain.";
@@ -88,7 +89,8 @@ export function brainAddress(input: string): Got<BrainAddress> {
   if (problem) return { ok: false, error: problem };
   u.hash = "";
   let huggingFace = false;
-  if (HF_HOSTS.has(u.hostname.toLowerCase())) {
+  // "huggingface.co." (trailing dot) is the same host: it must not skip the fixed-version rule.
+  if (HF_HOSTS.has(u.hostname.toLowerCase().replace(/\.+$/, ""))) {
     const parts = u.pathname.split("/").filter(Boolean);
     // /<owner>/<repo>/(blob|resolve)/<revision>/<file path…>
     if (parts.length < 5 || (parts[2] !== "blob" && parts[2] !== "resolve")) return { ok: false, error: HF_NOT_A_FILE };
@@ -107,6 +109,16 @@ export function brainAddress(input: string): Got<BrainAddress> {
   if (u.href.length > MAX_URL_CHARS) return { ok: false, error: ADDRESS_TOO_LONG };
   const ioUrl = new URL("io.json", u).href;
   return { ok: true, value: { weightsUrl: u.href, ioUrl, format, huggingFace } };
+}
+
+/**
+ * The reason to show when the io.json beside a brain couldn't be downloaded:
+ * too big gets its own reason; a cancel keeps the cancel message; anything
+ * else means we couldn't find it.
+ */
+export function ioDownloadError(downloadError: string, aborted: boolean): string {
+  if (aborted) return downloadError;
+  return downloadError === TOO_BIG ? IO_TOO_BIG : NO_IO_FILE;
 }
 
 /** What a brain's `io.json` says: the contract, and the license if it names one. */
