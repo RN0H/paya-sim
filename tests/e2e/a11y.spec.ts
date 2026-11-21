@@ -4,7 +4,7 @@
  * axe-core checks every screen (the sim, "Find my robot" (#25), the start screen, Offerings (A8) and the tour (A2;
  * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
- * error, a toast, a shared recipe's Details, and A6's check verdict) on desktop and on a 390×844 touch phone, in light and
+ * error, a toast, a shared recipe's Details, A6's check verdict and A6's "Give it a brain") on desktop and on a 390×844 touch phone, in light and
  * dark mode: zero serious or critical violations. Each state is
  * screenshotted for a by-eye check. Separate checks: light/dark follow the
  * device setting (page and 3D sky), and reduced motion stops animations and
@@ -26,6 +26,7 @@ function wheelStlFile(): { name: string; mimeType: string; buffer: Buffer } {
   const pkg = JSON.parse(readFileSync(ingredient("wheel-stl.json"), "utf8")) as { shape: { data: string } };
   return { name: "wheel.stl", mimeType: "model/stl", buffer: Buffer.from(pkg.shape.data, "base64") };
 }
+const policyFile = (name: string) => fileURLToPath(new URL(`../fixtures/policies/line-follower/${name}`, import.meta.url));
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 function watchErrors(page: Page): string[] {
@@ -300,6 +301,23 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.locator("#reach-tag")).toHaveText("20 cm up");
   await audit(page, "the reaching arm");
   await shot("reach");
+
+  // A6 box 1: "Give it a brain" in the builder: the form, a refusal, then a brain from files on this device.
+  await open(page, "./?env=line");
+  await header(page).getByRole("button", { name: "Build", exact: true }).click();
+  const brain = panel(page, "Build your robot").locator(".brain-panel");
+  await brain.getByText("Give it a brain (trained policy)").click();
+  const address = brain.getByRole("textbox", { name: "Brain file address" });
+  await expect(address).toBeVisible();
+  await audit(page, "give it a brain");
+  await address.fill("not an address");
+  await brain.getByRole("button", { name: "Add brain" }).click();
+  await expect(brain.getByRole("alert")).toContainText("https://");
+  await audit(page, "give it a brain, refused");
+  await brain.locator(".brain-file-input").setInputFiles([policyFile("model.safetensors"), policyFile("io.json")]);
+  await expect(brain.locator(".brain-name")).toContainText("(from this device)");
+  await audit(page, "a brain from this device");
+  await shot("brain-attached");
 }
 
 for (const scheme of ["light", "dark"] as const) {

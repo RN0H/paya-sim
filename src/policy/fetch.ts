@@ -93,14 +93,13 @@ async function readCapped(res: Awaited<ReturnType<FetchLike>>, max: number): Pro
   return out;
 }
 
+export type DownloadResult = { ok: true; bytes: Uint8Array } | { ok: false; error: string };
+
 /**
- * Download a recipe's brain file and check its fingerprint. The bytes come
- * back only when their SHA-256 is exactly the recipe's.
+ * Download a file the same careful way as a brain file (no cookies, no
+ * referrer, at most `max` bytes). The caller checks the address first.
  */
-export async function fetchPolicyWeights(policy: PolicyRef, fetcher: FetchLike, signal?: AbortSignal): Promise<FetchResult> {
-  const { url, sha256 } = policy.weights;
-  const problem = weightsUrlProblem(url);
-  if (problem) return { ok: false, error: problem };
+export async function downloadCapped(url: string, fetcher: FetchLike, max: number, signal?: AbortSignal): Promise<DownloadResult> {
   let bytes: Uint8Array | null;
   try {
     // No cookies or credentials: a shared link must not act as the person who opened it.
@@ -110,12 +109,25 @@ export async function fetchPolicyWeights(policy: PolicyRef, fetcher: FetchLike, 
     // without CORS and would fail the fingerprint check anyway.
     const res = await fetcher(url, { signal, credentials: "omit", redirect: "follow", referrerPolicy: "no-referrer", cache: "default" });
     if (!res.ok) return { ok: false, error: notFound(res.status) };
-    bytes = await readCapped(res, POLICY_LIMITS.maxFileBytes);
+    bytes = await readCapped(res, max);
   } catch {
     return { ok: false, error: signal?.aborted ? DOWNLOAD_CANCELLED : DOWNLOAD_FAILED };
   }
   if (bytes === null) return { ok: false, error: TOO_BIG };
-  // The fingerprint is checked before anything reads the file.
-  if (sha256Hex(bytes) !== sha256) return { ok: false, error: HASH_MISMATCH };
   return { ok: true, bytes };
+}
+
+/**
+ * Download a recipe's brain file and check its fingerprint. The bytes come
+ * back only when their SHA-256 is exactly the recipe's.
+ */
+export async function fetchPolicyWeights(policy: PolicyRef, fetcher: FetchLike, signal?: AbortSignal): Promise<FetchResult> {
+  const { url, sha256 } = policy.weights;
+  const problem = weightsUrlProblem(url);
+  if (problem) return { ok: false, error: problem };
+  const got = await downloadCapped(url, fetcher, POLICY_LIMITS.maxFileBytes, signal);
+  if (!got.ok) return got;
+  // The fingerprint is checked before anything reads the file.
+  if (sha256Hex(got.bytes) !== sha256) return { ok: false, error: HASH_MISMATCH };
+  return { ok: true, bytes: got.bytes };
 }
