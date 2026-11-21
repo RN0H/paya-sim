@@ -1,6 +1,6 @@
 /** The follow camera's rule (#25). PROTECTED: see CLAUDE.md. */
 import { describe, expect, it } from "vitest";
-import { FOLLOW_EDGE, followShift } from "../../src/render/follow";
+import { FOLLOW_EDGE, followShift, viewRadius } from "../../src/render/follow";
 
 const at = (x: number, y: number, behind = false) => ({ x, y, behind });
 
@@ -42,5 +42,28 @@ describe("followShift", () => {
   it("does nothing with a broken position", () => {
     expect(followShift(at(2, 0), [Number.NaN, 0])).toEqual([0, 0]);
     expect(followShift(at(0, 0, true), [Infinity, 0])).toEqual([0, 0]);
+  });
+});
+
+describe("followShift: driving straight away", () => {
+  it("follows a robot in the middle of the view once it's too far along the floor", () => {
+    expect(followShift(at(0, 0.1), [1, 0], FOLLOW_EDGE, 2)).toEqual([0, 0]);
+    const [dx, dy] = followShift(at(0, 0.1), [0, 4], FOLLOW_EDGE, 2);
+    expect(dx).toBeCloseTo(0, 12);
+    expect(dy).toBeCloseTo(2, 12); // back to 2 m away
+  });
+
+  it("takes whichever rule asks for more", () => {
+    const [dx] = followShift(at(0.9, 0), [3, 0], 0.45, 2.5);
+    expect(dx).toBeCloseTo(1.5, 12); // the edge rule (half way) beats the distance rule (1/6)
+  });
+});
+
+describe("viewRadius", () => {
+  it("is half the narrower side of the view at that distance", () => {
+    const fov = (90 * Math.PI) / 180;
+    expect(viewRadius(2, fov, 1)).toBeCloseTo(2, 12);
+    expect(viewRadius(2, fov, 2)).toBeCloseTo(2, 12); // wide: limited by height
+    expect(viewRadius(2, fov, 0.5)).toBeCloseTo(1, 12); // tall phone: limited by width
   });
 });

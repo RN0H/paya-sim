@@ -74,13 +74,8 @@ test.describe("on a phone", () => {
   });
 });
 
-test("panning away stops following; Find my robot brings the rover back", async ({ page }) => {
-  test.setTimeout(120_000);
-  const errors = await openSim(page);
-  const find = page.getByRole("button", { name: "Find my robot" });
-  await expect(find).toBeHidden();
-
-  // Pan (Shift + drag) far from the rover.
+/** Pan the view (Shift + drag) far from the rover. */
+async function panAway(page: Page): Promise<void> {
   const box = (await page.locator("#viewport canvas").boundingBox())!;
   await page.keyboard.down("Shift");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -88,6 +83,15 @@ test("panning away stops following; Find my robot brings the rover back", async 
   await page.mouse.move(box.x + box.width / 2 - 500, box.y + box.height / 2 - 250, { steps: 10 });
   await page.mouse.up();
   await page.keyboard.up("Shift");
+}
+
+test("panning away stops following; Find my robot brings the rover back", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = await openSim(page);
+  const find = page.getByRole("button", { name: "Find my robot" });
+  await expect(find).toBeHidden();
+
+  await panAway(page);
   await expect.poll(() => page.evaluate(() => window.__paiSim.cameraFollow())).toBe(false);
   await expect(find).toBeVisible();
   await page.waitForTimeout(300);
@@ -102,6 +106,8 @@ test("panning away stops following; Find my robot brings the rover back", async 
   await find.focus();
   await page.keyboard.press("Enter");
   await expect(find).toBeHidden();
+  // Keyboard users keep their place: focus moves to the drive pad, not the page.
+  await expect(page.getByRole("button", { name: "Forward" })).toBeFocused();
   expect(await page.evaluate(() => window.__paiSim.cameraFollow())).toBe(true);
   const canvas = (await page.locator("#viewport canvas").boundingBox())!;
   const p = (await roverOnScreen(page))!;
@@ -109,6 +115,30 @@ test("panning away stops following; Find my robot brings the rover back", async 
   expect(Math.abs(p.y - (canvas.y + canvas.height / 2))).toBeLessThan(canvas.height * 0.3);
   await expectInView(page);
   expect(errors).toEqual([]);
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("panning still stops following (no gliding to catch it in)", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await openSim(page);
+    expect(await page.evaluate(() => window.__paiSim.cameraDamping())).toBe(false);
+    await panAway(page);
+    await expect.poll(() => page.evaluate(() => window.__paiSim.cameraFollow())).toBe(false);
+    const find = page.getByRole("button", { name: "Find my robot" });
+    await expect(find).toBeVisible();
+    // The view stays where the person put it while the rover drives off.
+    const cam0 = await page.evaluate(() => window.__paiSim.cameraPos());
+    await page.evaluate(() => window.__paiSim.setDrive(1, 0));
+    await expect.poll(() => roverDistance(page), { timeout: 60_000 }).toBeGreaterThan(1.5);
+    const cam1 = await page.evaluate(() => window.__paiSim.cameraPos());
+    for (let i = 0; i < 3; i++) expect(cam1[i]!).toBeCloseTo(cam0[i]!, 6);
+    await find.click();
+    await expect(find).toBeHidden();
+    await expectInView(page);
+    expect(errors).toEqual([]);
+  });
 });
 
 test("a scene without a rover keeps a still camera and no Find button", async ({ page }) => {

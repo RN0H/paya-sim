@@ -364,24 +364,36 @@ async function main(): Promise<void> {
     view.load(cur.sim);
     // Keep the rover in view while it drives (#25). Scenes without one (the
     // reaching arm, a file someone opened) keep a still camera.
-    let followSim: Sim | null = null;
-    let followBody = -1;
-    view.setFollowSource(() => {
-      if (followSim !== cur.sim) {
-        followSim = cur.sim;
-        followBody = cur.sim.bodyId(ROBOT_BODY);
-        findRobotBtn.hidden = view.following || followBody < 0;
-      }
-      if (followBody < 0) return null;
-      const p = cur.sim.data.xpos;
-      return [p[3 * followBody]!, p[3 * followBody + 1]!, p[3 * followBody + 2]!];
-    });
     // "Find my robot": shown once the person has panned away from the robot.
     const findRobotBtn = $<HTMLButtonElement>("#find-robot");
+    let followBody = -1;
+    const followPos: [number, number, number] = [0, 0, 0];
+    /** Look up the robot in the scene now running (call after every model swap). */
+    const trackRobot = () => {
+      followBody = cur.sim.bodyId(ROBOT_BODY);
+      findRobotBtn.hidden = view.following || followBody < 0;
+    };
+    view.setFollowSource(() => {
+      if (followBody < 0) return null;
+      const p = cur.sim.data.xpos;
+      followPos[0] = p[3 * followBody]!;
+      followPos[1] = p[3 * followBody + 1]!;
+      followPos[2] = p[3 * followBody + 2]!;
+      return followPos;
+    });
     view.onFollowChange = (on) => {
       findRobotBtn.hidden = on || followBody < 0;
     };
-    findRobotBtn.addEventListener("click", () => view.findRobot());
+    findRobotBtn.addEventListener("click", () => {
+      // The button hides itself: keep keyboard and screen-reader users' place
+      // on the drive pad (or the header, when the pad is away).
+      if (document.activeElement === findRobotBtn) {
+        const pad = $<HTMLElement>("#drive-pad");
+        (pad.hidden || !pad.getClientRects().length ? $<HTMLElement>("#reset") : pad.querySelector<HTMLElement>('[data-key="arrowup"]')!).focus();
+      }
+      view.findRobot();
+    });
+    trackRobot();
     hooks.cameraFollow = () => view.following;
     view.frame(cur.sim);
 
@@ -625,6 +637,7 @@ async function main(): Promise<void> {
       loop.setSim(sim);
       view.load(sim);
       if (!keepCamera) view.frame(sim);
+      trackRobot();
       old.dispose();
       syncUi();
     };
