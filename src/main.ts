@@ -34,6 +34,8 @@ import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./sh
 import type { PolicyClaimReply, PolicyClaimRequest, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
 import type { LivePolicy } from "./policy/live";
 import { madeForThisBody, otherBodyNote } from "./policy/fit";
+import { brainForLink, type AttachedBrain } from "./policy/attach";
+import { BrainPanel } from "./ui/brainPanel";
 import type { Mlp } from "./policy/mlp";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
@@ -131,6 +133,8 @@ export interface TestHooks {
    * its first `trace.steps` physics steps (null until that many have run).
    */
   policy(): { state: "none" | "loading" | "running" | "failed"; error: string | null; ticks: number; trace: { steps: number; hash: string | null } };
+  /** A6 box 1: the brain given to the robot built here, or null. */
+  ownBrain(): { name: string; sha256: string; url: string; robot: string; license: string; shareable: boolean; driving: boolean } | null;
   /** A6: "Check it on this device": running, and the last verdict (null until one finishes). */
   check(): { running: boolean; verdict: { kind: string; reason?: string; message: string } | null };
   /** A6: shorten the check's time limit, to test "didn't finish" when it's too slow. */
@@ -188,6 +192,7 @@ async function main(): Promise<void> {
     policyRollout: () => Promise.resolve({ error: "not ready", runs: [] }),
     policyClaim: () => Promise.resolve({ error: "not ready", score: null, traceHash: "", laps: [] }),
     policy: () => ({ state: "none", error: null, ticks: 0, trace: { steps: 0, hash: null } }),
+    ownBrain: () => null,
     check: () => ({ running: false, verdict: null }),
     setCheckTimeout: () => {},
   });
@@ -449,6 +454,11 @@ async function main(): Promise<void> {
     let liveLoading: AbortController | null = null;
     let liveError: string | null = null;
     let remixBar: RemixBar | null = null;
+    /** A6 box 1: a brain the person gave the robot they built (by address, or from files to try). */
+    let ownBrain: { brain: AttachedBrain; mlp: Mlp } | null = null;
+    /** The brain driving now is `ownBrain`'s (not the opened recipe's). */
+    let liveOwn = false;
+    let brainPanel: BrainPanel | null = null;
     /** A6: whether the opened recipe's brain was made for its own body (a remix with a new body's isn't). */
     let linkBrainFits = true;
     /** A6: the opened recipe's parent has the brain's own body (the note points there). */
@@ -459,6 +469,7 @@ async function main(): Promise<void> {
      * for exactly this body; changing the body back offers it again.
      */
     const refreshPolicyFit = () => {
+      brainPanel?.setFit(ownBrain && !madeForThisBody(ownBrain.brain.policy, builtSpec) ? otherBodyNote("attached") : null);
       if (!remixBar) return;
       const policy = opened?.robot ? opened.policy : undefined;
       if (!policy) return remixBar.setPolicyFit(null);
@@ -587,7 +598,9 @@ async function main(): Promise<void> {
       liftControl.show(cur.reach !== null);
       hint.set(
         live
-        ? `The shared brain is driving (not checked on this device yet) · ${view}`
+        ? liveOwn
+          ? `Your robot's brain is driving · ${view}`
+          : `The shared brain is driving (not checked on this device yet) · ${view}`
         : program
         ? `Your program is driving · ${view}`
         : cur.reach
@@ -755,6 +768,46 @@ async function main(): Promise<void> {
     });
     mine = myIngredients;
     builder.ingredientsSection.append(myIngredients.root, builder.mountsSection);
+    // A6 box 1: "Give it a brain", collapsed at the end of the builder.
+    brainPanel = new BrainPanel({
+      addAddress: async (address, signal) => {
+        try {
+          watchMod ??= await import("./policy/watch");
+          const addr = watchMod.brainAddress(address);
+          if (!addr.ok) return addr.error;
+          const got = await watchMod.loadBrainFromAddress(addr.value, anySignal(signal, timeoutSignal(DOWNLOAD_TIMEOUT_MS)));
+          const name = decodeURIComponent(addr.value.weightsUrl.split("/").pop() ?? "brain");
+          return await attachOwnBrain(got, addr.value.weightsUrl, name);
+        } catch {
+          return WATCH_FAILED;
+        }
+      },
+      addFiles: async (files) => {
+        try {
+          watchMod ??= await import("./policy/watch");
+          const picked = watchMod.pickBrainFiles(files);
+          if (!picked.ok) return picked.error;
+          const { weights, io, format } = picked.value;
+          if (weights.size > watchMod.POLICY_LIMITS.maxFileBytes) return watchMod.TOO_BIG;
+          if (io.size > watchMod.MAX_IO_BYTES) return watchMod.BAD_IO_FILE;
+          const [wb, ib] = await Promise.all([weights.arrayBuffer(), io.arrayBuffer()]);
+          const got = await watchMod.readBrainFiles(new Uint8Array(wb), format, weights.name, new Uint8Array(ib));
+          return await attachOwnBrain(got, null, weights.name);
+        } catch {
+          return WATCH_FAILED;
+        }
+      },
+      watch: () => watchOwnBrain(),
+      stopWatching: () => stopWatching(null),
+      remove: () => {
+        if (liveOwn) stopWatching(null);
+        ownBrain = null;
+        brainPanel?.setBrain(null);
+        brainPanel?.say("Brain removed.");
+        refreshPolicyFit();
+      },
+    });
+    $("#builder-form").append(brainPanel.root);
     const banner = new GoalBanner($("#goal"), (id) => builder.useTemplate(id));
     banner.focusAfterTip = envPicker;
 
@@ -831,8 +884,10 @@ async function main(): Promise<void> {
       // Its motors stop with it (the sim it drove may already be gone after a scene change).
       if (live && live.target === cur.sim) live.release();
       live = null;
+      liveOwn = false;
       liveError = error;
       remixBar?.setWatching("idle");
+      brainPanel?.setWatching("idle");
       if (error) toast(error, 8000);
       syncUi();
     };
@@ -854,6 +909,7 @@ async function main(): Promise<void> {
       const started = watchMod.startLivePolicy(cur.sim, builtSpec, policy, mlp);
       if (!started.ok) return stopWatching(started.errors.join(" "));
       live = started.run;
+      liveOwn = false;
       liveMlp = mlp;
       liveError = null;
       override = null;
@@ -889,6 +945,46 @@ async function main(): Promise<void> {
       restartWatching(policy, got.mlp);
     };
 
+    /** A6 box 1: let the brain given to the robot here drive it (from the start, like Reset). */
+    const watchOwnBrain = (announce = true) => {
+      if (!ownBrain || !watchMod) return;
+      if (program) stopProgram("Stopped your program to watch your robot's brain.");
+      const brain = ownBrain;
+      stopWatching(null);
+      if (cur.sceneId !== BUILD_SCENE) return stopWatching("Show your robot (My robot) to watch its brain drive it.");
+      const started = watchMod.startLivePolicy(cur.sim, builtSpec, brain.brain.policy, brain.mlp);
+      if (!started.ok) return stopWatching(started.errors[0] === watchMod.OTHER_BODY ? otherBodyNote("attached") : started.errors.join(" "));
+      live = started.run;
+      liveOwn = true;
+      liveMlp = brain.mlp;
+      liveError = null;
+      override = null;
+      if (goal) {
+        goal.restart();
+        banner.update(goal.status);
+      }
+      brainPanel?.setWatching("running");
+      if (announce) toast("Your robot's brain is driving.");
+      syncUi();
+    };
+
+    /** A6 box 1: put a brain (downloaded or picked) on the robot showing. Resolves to the plain reason it can't, or null. */
+    const attachOwnBrain = async (got: import("./policy/watch").BrainFiles, url: string | null, fileName: string): Promise<string | null> => {
+      if (!got.ok) return got.error;
+      if (!watchMod) return WATCH_FAILED;
+      if (cur.sceneId !== BUILD_SCENE) return "Show your robot (My robot) first: a brain goes on the robot you built.";
+      const made = watchMod.attachBrain({ bytes: got.bytes, format: got.format, mlp: got.mlp, ioFile: got.ioFile, url, fileName, spec: builtSpec });
+      if (!made.ok) return made.error;
+      // It must be able to read this robot's sensors and drive its motors.
+      const bound = watchMod.bindPolicy(cur.sim, made.value.policy.io, got.mlp);
+      if (!bound.ok) return `This brain can't drive this robot: ${bound.errors.join(" ")}`;
+      if (liveOwn) stopWatching(null);
+      ownBrain = { brain: made.value, mlp: got.mlp };
+      brainPanel?.setBrain({ name: made.value.name, license: made.value.policy.license, shareNote: made.value.shareNote, fromFile: made.value.fromFile });
+      refreshPolicyFit();
+      return null;
+    };
+
     /**
      * A6 "Check it on this device": re-run the recipe's claim here, in a
      * worker, on the recipe's own robot and world (whatever is on screen),
@@ -905,7 +1001,7 @@ async function main(): Promise<void> {
       let run: import("./policy/verify").CheckRun | null;
       try {
         mod = watchMod ??= await import("./policy/watch");
-        const brain = live && liveMlp ? ({ ok: true, mlp: liveMlp } as const) : await mod.loadSharedBrain(policy, ctl.signal);
+        const brain = live && liveMlp && !liveOwn ? ({ ok: true, mlp: liveMlp } as const) : await mod.loadSharedBrain(policy, ctl.signal);
         if (ctl.signal.aborted) run = null;
         else if (!brain.ok) run = { ok: false, error: brain.error };
         else {
@@ -1021,6 +1117,14 @@ async function main(): Promise<void> {
       // scene (nothing here edits them yet), but not to a different scene.
       const sameKind = cur.sceneId === BUILD_SCENE ? !!opened?.robot : cur.sceneId === opened?.scene;
       if (sameKind && opened?.policy) extra.policy = opened.policy;
+      // A6 box 1: a brain given to the robot here replaces the link's. Only
+      // one with an https address and a license goes in a link.
+      // A brain that doesn't fit the body showing (the body was changed after) stays out too.
+      if (cur.sceneId === BUILD_SCENE && ownBrain) {
+        const own = brainForLink(ownBrain.brain);
+        if (own && madeForThisBody(own, builtSpec)) extra.policy = own;
+        else delete extra.policy;
+      }
       if (cur.sceneId === BUILD_SCENE && builtSpec.ingredients?.length) {
         // A9: the recipe carries a reference (hash + link) for every part on the robot. A link
         // must not point at parts only this browser has (it would break for whoever opens it).
@@ -1216,7 +1320,8 @@ async function main(): Promise<void> {
         return;
       }
       cur.reach?.reset();
-      if (live && liveMlp && opened?.policy) restartWatching(opened.policy, liveMlp, false);
+      if (live && liveOwn) watchOwnBrain(false);
+      else if (live && liveMlp && opened?.policy) restartWatching(opened.policy, liveMlp, false);
       else if (program && programCode !== null) startProgram(programCode, programLanguage);
       else cur.sim.reset();
       // A fresh attempt now, even while paused (the loop only checks the goal when it steps).
@@ -1244,6 +1349,16 @@ async function main(): Promise<void> {
         trace: live?.traceHash() ?? { steps: 0, hash: null },
       }),
       check: () => ({ running: checking !== null, verdict: checkVerdict }),
+      ownBrain: () =>
+        ownBrain && {
+          name: ownBrain.brain.name,
+          sha256: ownBrain.brain.policy.weights.sha256,
+          url: ownBrain.brain.policy.weights.url,
+          robot: ownBrain.brain.policy.robot,
+          license: ownBrain.brain.policy.license,
+          shareable: brainForLink(ownBrain.brain) !== null,
+          driving: liveOwn,
+        },
       setCheckTimeout: (ms: number) => {
         checkTimeoutMs = ms;
       },

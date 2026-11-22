@@ -2323,3 +2323,53 @@ a {
     flex: 1;
   }
 }
+
+/* A6 box 1: "Give it a brain" at the end of the builder, collapsed (advanced). */
+.brain-panel {
+  display: block;
+  margin-top: var(--space-3);
+}
+
+.brain-panel p {
+  margin: var(--space-1) 0 0;
+}
+
+.brain-form,
+.brain-attached {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.brain-form[hidden],
+.brain-attached[hidden],
+.brain-panel p[hidden],
+.brain-panel button[hidden] {
+  display: none;
+}
+
+.brain-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+.brain-url {
+  width: 100%;
+  min-height: var(--touch);
+}
+
+.brain-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.brain-name {
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.brain-status:empty {
+  display: none;
+}

@@ -312,9 +312,10 @@ third-party.
 
 Goal: the exit test, end to end, on the rover policy.
 
-- [ ] Attach a policy to a robot: by Hugging Face URL (pinned revision), or by
+- [x] Attach a policy to a robot: by Hugging Face URL (pinned revision), or by
       any HTTPS URL. A local file can be used to try a policy, with a plain
-      message that sharing needs a URL.
+      message that sharing needs a URL. (Done: "Give it a brain" in the
+      builder, `src/policy/attach.ts`.)
 - [ ] On open: fetch the weights, check the SHA-256 before parsing. A
       mismatch refuses to run, with a plain-language message ("This robot's
       brain file has changed since it was shared, so we won't run it").
@@ -1384,6 +1385,36 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     owner decides "on open" vs "on tap"), box 5 (custom policies, which
     needs box 1). The env isn't part of the mark: in another world Watch
     still shows and explains on tap.
+- 2026-11-21 (A6 box 1, core lane): "Give it a brain (trained policy)", a
+  collapsed section at the end of the builder. Notes:
+  - A brain is two files side by side: the weights (.safetensors / .onnx)
+    and its `io.json` (the `PolicyIO` contract, read by the link's own
+    `parsePolicyIO`). The license comes from the safetensors `paya.license`
+    metadata or a `"license"` entry in io.json; a file naming its body
+    (`paya.robot`) only goes on that body. `src/policy/attach.ts` (pure).
+  - Addresses: a Hugging Face file must be at a 40-character commit
+    (`/blob/` becomes `/resolve/`, its query is dropped); a branch like
+    `main` is refused in plain words. Any other public https address works
+    if it has no query (a signed address would leak its access code into
+    public links). Same https / private-network / pickle refusals as
+    receivers; weights capped at 8 MB, io.json at 64 KB.
+  - The weights' SHA-256 is taken on attach, so the link pins the bytes; the
+    receiver's path is unchanged (fingerprint checked before reading).
+  - Files from this device (pick the brain file and io.json together) can be
+    tried; the panel says links won't include them and how to share. A brain
+    without a license can also be tried but stays out of links.
+  - A brain attached here replaces an opened link's brain in the shared
+    link; a remix never inherits the link's claim. Changing the body marks it
+    (Watch hidden) and links leave it out until the body is changed back.
+    Reset starts it over. Robots with home-made parts are refused (#69).
+  - Left for A6: box 2 (owner: "on open" vs "on tap"), box 5 (custom brains
+    have the same hash check and limits now, but no claim yet, so no
+    "Check it on this device": next step is "measure a claim" for an
+    attached brain in the worker, `checkOnDevice` already returns score +
+    trace hash). The 8 MB hash runs on the main thread on attach (as for
+    receivers); move it into the parse worker if phones stutter. **(owner)**:
+    check that the iPhone file picker lets you pick a .safetensors file and
+    io.json together.
 - 2026-11-21 (fix #65, experience lane): phones show the hint over the 3D
   view. It shows when a scene opens (and whenever its words change: another
   scene, a program or a brain starts or stops driving), sits above the drive

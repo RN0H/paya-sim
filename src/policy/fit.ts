@@ -23,12 +23,16 @@ export function madeForThisBody(policy: PolicyRef, spec: RobotSpec): boolean {
 /**
  * Why the brain isn't offered, in plain words.
  * - `"edited"`: the person changed the body of the robot they opened.
+ * - `"attached"`: the person gave the robot a brain (A6 box 1), then changed its body.
  * - `"link"`: the link itself carries a brain made for another body (a remix
  *   whose body was changed). `fromOriginal` when the recipe it was remixed
  *   from has the brain's own body (that link is in the bar; its name, which
  *   the link supplies, isn't repeated here as the app's advice).
  */
-export function otherBodyNote(kind: "edited" | "link", fromOriginal = false): string {
+export function otherBodyNote(kind: "edited" | "link" | "attached", fromOriginal = false): string {
+  if (kind === "attached") {
+    return "This brain was made for the body you gave it to, so it won't drive this one. Change the body back to watch it.";
+  }
   if (kind === "edited") {
     return "This recipe's brain was made for the body you opened, so it won't drive this one. Change the body back to watch it.";
   }

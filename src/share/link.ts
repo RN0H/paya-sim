@@ -419,6 +419,11 @@ function parsePolicy(x: unknown): Parsed<PolicyRef> {
   return { ok: true, value: { weights: { sha256: ref.value.sha256, url: ref.value.url, format: format as WeightFormat }, robot, io, license, deterministic } };
 }
 
+/** A policy I/O contract (`io.json`), checked with the same rules as a link's; null if it isn't valid. */
+export function parsePolicyIO(x: unknown): PolicyIO | null {
+  return parseIO(x);
+}
+
 function parseIO(x: unknown): PolicyIO | null {
   if (!isObject(x)) return null;
   const observation = own(x, "observation");
