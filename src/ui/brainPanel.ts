@@ -3,7 +3,9 @@
  * (ground rule 1: policies are an advanced feature), the person pastes the
  * address of a trained brain (policy), or tries one from files on this
  * device. Once attached: its name, its license, whether links include it
- * (and why not), "Watch it drive itself" and "Remove".
+ * (and why not), "Watch it drive itself", "Time its laps" (A6 box 5: a
+ * lap time measured here, which links then carry for others to check) and
+ * "Remove".
  *
  * DOM only: the rules live in src/policy/attach.ts (unit-tested). Built
  * from the shared components (`button`, `el`).
@@ -17,6 +19,9 @@ export interface BrainPanelOptions {
   addFiles(files: File[]): Promise<string | null>;
   watch(): void;
   stopWatching(): void;
+  /** Measure its lap time on this device (A6 box 5). */
+  time(): void;
+  stopTiming(): void;
   remove(): void;
 }
 
@@ -46,6 +51,12 @@ export class BrainPanel {
   private readonly shareEl: HTMLElement;
   private readonly watchBtn: HTMLButtonElement;
   private readonly fitNote: HTMLElement;
+  private readonly timing: HTMLElement;
+  private readonly timeBtn: HTMLButtonElement;
+  private readonly timeResult: HTMLElement;
+  private timingState: "idle" | "running" = "idle";
+  private shareable = false;
+  private fits = true;
   private loading: AbortController | null = null;
   private watching: "idle" | "loading" | "running" = "idle";
 
@@ -102,7 +113,27 @@ export class BrainPanel {
     this.fitNote.hidden = true;
     this.watchBtn = button("Watch it drive itself", { variant: "primary", small: true, className: "brain-watch", onClick: () => this.toggleWatch() });
     const remove = button("Remove brain", { variant: "quiet", small: true, className: "brain-remove", onClick: () => this.opts.remove() });
-    this.attached = el("div", { className: "brain-attached" }, this.nameEl, this.licenseEl, this.shareEl, this.fitNote, el("div", { className: "brain-buttons" }, this.watchBtn, remove));
+    // A6 box 5: a lap time measured here goes in links, for others to check.
+    this.timeBtn = button("Time its laps", { small: true, className: "brain-time", onClick: () => this.toggleTiming() });
+    this.timeResult = el("p", { className: "b-detail brain-timed" });
+    this.timeResult.setAttribute("aria-live", "polite");
+    this.timing = el(
+      "div",
+      { className: "brain-timing" },
+      el("p", { className: "b-detail" }, "Runs it 8 times on this device to measure its lap time, so links you share can say it."),
+      el("div", { className: "brain-buttons" }, this.timeBtn),
+      this.timeResult,
+    );
+    this.attached = el(
+      "div",
+      { className: "brain-attached" },
+      this.nameEl,
+      this.licenseEl,
+      this.shareEl,
+      this.fitNote,
+      el("div", { className: "brain-buttons" }, this.watchBtn, remove),
+      this.timing,
+    );
     this.attached.hidden = true;
 
     this.root = el(
@@ -131,6 +162,8 @@ export class BrainPanel {
     this.nameEl.textContent = `Brain: ${info.name}${info.fromFile ? " (from this device)" : ""}`;
     this.licenseEl.textContent = info.license ? `License: ${info.license}` : "License: not stated";
     this.shareEl.textContent = info.shareNote ?? "Links you share include this brain. Whoever opens one gets exactly this file, or nothing.";
+    this.shareable = info.shareNote === null;
+    this.setTiming("idle", "");
   }
 
   /** A changed body: the brain won't drive it (null clears the note). */
@@ -138,6 +171,29 @@ export class BrainPanel {
     this.fitNote.textContent = note ?? "";
     this.fitNote.hidden = note === null;
     this.watchBtn.hidden = note !== null;
+    this.fits = note === null;
+    this.syncTiming();
+  }
+
+  /**
+   * Timing its laps: running (the button stops it) or idle, and what to say
+   * (the lap time, why there's none, or "" to keep what's there).
+   */
+  setTiming(state: "idle" | "running", text?: string): void {
+    const changed = state !== this.timingState;
+    this.timingState = state;
+    this.timeBtn.textContent = state === "running" ? "Stop timing" : "Time its laps";
+    if (text !== undefined) this.timeResult.textContent = text;
+    this.syncTiming();
+    // The progress and the lap time sit under the button, often below the sheet's fold on a phone.
+    // Scroll once when timing starts and once with the result, not on every progress tick.
+    if (text && (changed || state === "idle") && !this.timing.hidden && this.root.open) this.timeResult.scrollIntoView({ block: "nearest" });
+  }
+
+  /** Only a brain links can include, on a body it fits, can be timed for a link (what was said about its last timing stays). */
+  private syncTiming(): void {
+    this.timing.hidden = !this.shareable;
+    this.timeBtn.hidden = !this.fits && this.timingState === "idle";
   }
 
   setWatching(state: "idle" | "loading" | "running"): void {
@@ -153,6 +209,11 @@ export class BrainPanel {
   private toggleWatch(): void {
     if (this.watching === "idle") this.opts.watch();
     else this.opts.stopWatching();
+  }
+
+  private toggleTiming(): void {
+    if (this.timingState === "idle") this.opts.time();
+    else this.opts.stopTiming();
   }
 
   private showError(message: string | null): void {

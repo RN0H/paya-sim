@@ -330,8 +330,13 @@ Goal: the exit test, end to end, on the rover policy.
       policy as "made for a different body" instead of silently running it.
       (Done: `src/policy/fit.ts`; Watch and Check are hidden while the body
       doesn't fit.)
-- [ ] Custom user policies follow the same rules: same hash check, same
-      limits, same three outcomes.
+- [x] Custom user policies follow the same rules: same hash check, same
+      limits, same three outcomes. (Done: "Time its laps" measures a claim
+      for an attached brain here, in the check worker; links carry it, and
+      the receiver's "Check it on this device" gives the three outcomes.
+      `src/policy/ownClaim.ts`. Limits, as for every claim today: line track
+      only (the only world with a claim score), and not on robots with
+      mounted parts until #69 is fixed.)
 - [x] Policy details (hash, I/O contract, license, source link) behind
       "Details"; the license is always one tap away. (Done: Details is
       split into "Checked on this device" and "The sharer says", #53.)
@@ -1423,3 +1428,26 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   first touch on the view, the pad or Lift (`src/ui/hint.ts`). Desktop and
   landscape are unchanged. It's now a polite live region, so screen readers
   hear each scene's instruction (a small part of #45). `tests/e2e/hint.spec.ts`.
+- 2026-11-21 (A6 box 5, share lane): "Time its laps" in "Give it a brain".
+  - For a brain links can include (an https address and a license), on the
+    body it was made for, on the line track: it runs the brain over A5's 8
+    seeds in the check worker (`measureClaim()`, the same code the receiver's
+    check re-runs), with progress and "Stop timing". When every run is a
+    clean lap, the panel shows "Average lap time: … measured on this device"
+    and links carry that claim (`result`); otherwise it says why, in plain
+    words, and links claim nothing. Timing the A5 brain on the Sensor bot
+    gives exactly A5's checked-in claim (unit test).
+  - A claim belongs to the exact brain, body and world: change any of them
+    and links leave it out (the panel says so); timing stops if the body or
+    world changes meanwhile. Other worlds say laps can only be timed on the
+    line track. Brains from files on this device aren't offered timing (links
+    can't include them). Robots with mounted parts can't be timed and drop
+    any lap time: the claim runner and body fingerprint ignore parts (#69),
+    so a claim would describe a different robot from the one that drives.
+    Running out of time says "didn't finish in time", apart from "stopped".
+  - Whoever opens such a link gets the same "Check it on this device" and
+    the same three outcomes as any shared brain (e2e: time → share → fresh
+    page → verified). `tests/unit/ownClaim.test.ts`,
+    `tests/e2e/ownClaim.spec.ts`, axe steps in `a11y.spec.ts` (own tests,
+    so the every-screen walk keeps its time budget).
+  - Left for A6: box 2 (owner: "on open" vs "on tap"). Then A7.

@@ -4,7 +4,7 @@
  * axe-core checks every screen (the sim, "Find my robot" (#25), the start screen, Offerings (A8) and the tour (A2;
  * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
- * error, a toast, a shared recipe's Details, A6's check verdict and A6's "Give it a brain") on desktop and on a 390×844 touch phone, in light and
+ * error, a toast, a shared recipe's Details, A6's check verdict and A6's "Give it a brain", with its lap time) on desktop and on a 390×844 touch phone, in light and
  * dark mode: zero serious or critical violations. Each state is
  * screenshotted for a by-eye check. Separate checks: light/dark follow the
  * device setting (page and 3D sky), and reduced motion stops animations and
@@ -321,6 +321,37 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await shot("brain-attached");
 }
 
+/**
+ * A6 box 5: "Time its laps" for a brain given by its address (its own test,
+ * so the long every-screen walk keeps its time budget): attached, timing,
+ * and its lap time. "Stop timing" is in ownClaim.spec.ts.
+ */
+async function timingScreens(page: Page, tag: string): Promise<void> {
+  const hub = "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567";
+  await page.route(`${hub}/model.safetensors`, (route) =>
+    route.fulfill({ status: 200, body: readFileSync(policyFile("model.safetensors")), headers: { "access-control-allow-origin": "*" } }),
+  );
+  await page.route(`${hub}/io.json`, (route) =>
+    route.fulfill({ status: 200, body: readFileSync(policyFile("io.json")), headers: { "access-control-allow-origin": "*" } }),
+  );
+  await open(page, "./?env=line");
+  await header(page).getByRole("button", { name: "Build", exact: true }).click();
+  const brain = panel(page, "Build your robot").locator(".brain-panel");
+  await brain.getByText("Give it a brain (trained policy)").click();
+  await brain.getByRole("textbox", { name: "Brain file address" }).fill(`${hub}/model.safetensors`);
+  await brain.getByRole("button", { name: "Add brain" }).click();
+  const time = brain.getByRole("button", { name: "Time its laps" });
+  await expect(time).toBeVisible();
+  await audit(page, "a brain that can be timed");
+  await time.click();
+  // Usually still timing here; on a fast machine it may already have finished.
+  await expect(brain.locator(".brain-timed")).toContainText(/Timing it here|measured on this device/);
+  await audit(page, "a brain's laps being timed");
+  await expect(brain.locator(".brain-timed")).toContainText("measured on this device", { timeout: 120_000 });
+  await audit(page, "a brain's lap time");
+  await page.screenshot({ path: `${SHOTS}/a11y-brain-timed-${tag}.png` });
+}
+
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode`, () => {
     test.use({ colorScheme: scheme });
@@ -332,6 +363,13 @@ for (const scheme of ["light", "dark"] as const) {
       expect(errors).toEqual([]);
     });
 
+    test(`desktop: timing a brain's laps passes the accessibility check (${scheme})`, async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors = watchErrors(page);
+      await timingScreens(page, `desktop-${scheme}`);
+      expect(errors).toEqual([]);
+    });
+
     test.describe("on a phone", () => {
       test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -339,6 +377,13 @@ for (const scheme of ["light", "dark"] as const) {
         test.setTimeout(180_000);
         const errors = watchErrors(page);
         await everyScreen(page, `phone-${scheme}`);
+        expect(errors).toEqual([]);
+      });
+
+      test(`phone: timing a brain's laps passes the accessibility check (${scheme})`, async ({ page }) => {
+        test.setTimeout(180_000);
+        const errors = watchErrors(page);
+        await timingScreens(page, `phone-${scheme}`);
         expect(errors).toEqual([]);
       });
     });
