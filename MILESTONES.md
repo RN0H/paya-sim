@@ -334,7 +334,9 @@ Goal: the exit test, end to end, on the rover policy.
       limits, same three outcomes. (Done: "Time its laps" measures a claim
       for an attached brain here, in the check worker; links carry it, and
       the receiver's "Check it on this device" gives the three outcomes.
-      `src/policy/ownClaim.ts`.)
+      `src/policy/ownClaim.ts`. Limits, as for every claim today: line track
+      only (the only world with a claim score), and not on robots with
+      mounted parts until #69 is fixed.)
 - [x] Policy details (hash, I/O contract, license, source link) behind
       "Details"; the license is always one tap away. (Done: Details is
       split into "Checked on this device" and "The sharer says", #53.)
@@ -1439,7 +1441,10 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     and links leave it out (the panel says so); timing stops if the body or
     world changes meanwhile. Other worlds say laps can only be timed on the
     line track. Brains from files on this device aren't offered timing (links
-    can't include them).
+    can't include them). Robots with mounted parts can't be timed and drop
+    any lap time: the claim runner and body fingerprint ignore parts (#69),
+    so a claim would describe a different robot from the one that drives.
+    Running out of time says "didn't finish in time", apart from "stopped".
   - Whoever opens such a link gets the same "Check it on this device" and
     the same three outcomes as any shared brain (e2e: time → share → fresh
     page → verified). `tests/unit/ownClaim.test.ts`,

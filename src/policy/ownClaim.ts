@@ -12,6 +12,8 @@
  *
  * Pure: no DOM, no Three.js.
  */
+import type { RobotSpec } from "../robot/spec";
+import { hashRobotSpec } from "../share/hash";
 import type { ClaimedResult } from "../share/link";
 import { currentEngine } from "../share/version";
 import { CLAIM_SCORES, formatClaimScore } from "./score";
@@ -23,6 +25,8 @@ export const OWN_CLAIM_SEEDS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 export const TIMING_ONLY_LINE = "Lap times can only be measured on the line track for now. Pick “Line track” as the world first.";
 export const NOT_A_CLEAN_LAP = "It didn't finish a clean lap on every run, so links won't claim a lap time.";
 export const TIMING_STOPPED = "Timing stopped. Links won't claim a lap time.";
+export const TIMING_TOO_SLOW = "Timing didn't finish in time on this device, so links won't claim a lap time.";
+export const TIMING_NO_PARTS = "Lap times can't be measured for robots with your own parts yet. Take the parts off to time its laps.";
 export const CLAIM_DROPPED = "The robot, its world or its brain changed after it was timed, so links leave the lap time out. Time it again to share one.";
 
 /** A claim measured here, and what it was measured on. */
@@ -36,6 +40,16 @@ export interface OwnClaim {
   env: string;
 }
 
+/**
+ * The body a lap time is measured on, or null when it can't be timed: the
+ * claim runner and the body fingerprint don't include mounted parts yet
+ * (critic #69), so a claim made with parts on would describe a different
+ * robot from the one that drives.
+ */
+export function timingBody(spec: RobotSpec): string | null {
+  return spec.ingredients?.length ? null : hashRobotSpec(spec);
+}
+
 /** Whether lap times can be measured in this world. */
 export function canTimeIn(env: string | null | undefined): boolean {
   return !!env && Object.prototype.hasOwnProperty.call(CLAIM_SCORES, env);
@@ -45,11 +59,12 @@ export type Timed = { ok: true; value: OwnClaim; message: string } | { ok: false
 
 /**
  * Turn what this device measured into a claim, or the plain reason it isn't
- * one. `null` means timing didn't finish (cancelled or too slow). Only a run
+ * one. `null` means timing didn't finish: `cancelled` when the person
+ * stopped it, otherwise it was too slow. Only a run
  * where every seed finished a clean lap makes a claim, as for A5.
  */
-export function ownClaimFrom(run: CheckRun | null, on: { sha256: string; body: string; env: string; seeds: readonly number[] }): Timed {
-  if (run === null) return { ok: false, message: TIMING_STOPPED };
+export function ownClaimFrom(run: CheckRun | null, on: { sha256: string; body: string; env: string; seeds: readonly number[] }, cancelled = false): Timed {
+  if (run === null) return { ok: false, message: cancelled ? TIMING_STOPPED : TIMING_TOO_SLOW };
   if (!run.ok) return { ok: false, message: `Couldn't time it on this device: ${ownReason(run.error)}` };
   if (run.score === null || !Number.isFinite(run.score) || run.runs !== on.seeds.length) return { ok: false, message: NOT_A_CLEAN_LAP };
   const claim: ClaimedResult = { score: run.score, traceHash: run.traceHash, seeds: [...on.seeds], engine: currentEngine() };
@@ -61,7 +76,7 @@ export function ownClaimFrom(run: CheckRun | null, on: { sha256: string; body: s
 }
 
 /** The claim a link may carry for this brain on this body and world, or null. */
-export function ownClaimForLink(own: OwnClaim | null | undefined, now: { sha256: string; body: string; env: string }): ClaimedResult | null {
-  if (!own) return null;
+export function ownClaimForLink(own: OwnClaim | null | undefined, now: { sha256: string; body: string | null; env: string }): ClaimedResult | null {
+  if (!own || now.body === null) return null;
   return own.sha256 === now.sha256 && own.body === now.body && own.env === now.env ? own.claim : null;
 }

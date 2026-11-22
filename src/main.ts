@@ -34,7 +34,6 @@ import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./sh
 import type { PolicyClaimReply, PolicyClaimRequest, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
 import type { LivePolicy } from "./policy/live";
 import { madeForThisBody, otherBodyNote } from "./policy/fit";
-import { hashRobotSpec } from "./share/hash";
 import type { OwnClaim } from "./policy/ownClaim";
 import { brainForLink, type AttachedBrain } from "./policy/attach";
 import { BrainPanel } from "./ui/brainPanel";
@@ -490,7 +489,7 @@ async function main(): Promise<void> {
     const refreshPolicyFit = () => {
       brainPanel?.setFit(ownBrain && !madeForThisBody(ownBrain.brain.policy, builtSpec) ? otherBodyNote("attached") : null);
       // A6 box 5: a lap time belongs to the body and world it was measured on.
-      const now = { body: hashRobotSpec(builtSpec), env: cur.sceneId === BUILD_SCENE ? (cur.envId ?? "") : "" };
+      const now = { body: watchMod ? watchMod.timingBody(builtSpec) : null, env: cur.sceneId === BUILD_SCENE ? (cur.envId ?? DEFAULT_ENV_ID) : "" };
       if (timing && (timing.body !== now.body || timing.env !== now.env)) {
         stopTiming();
         brainPanel?.setTiming("idle", watchMod?.TIMING_STOPPED ?? "");
@@ -1030,14 +1029,16 @@ async function main(): Promise<void> {
       if (!ownBrain || !watchMod || brainForLink(ownBrain.brain) === null) return;
       const mod = watchMod;
       if (cur.sceneId !== BUILD_SCENE) return brainPanel?.setTiming("idle", "Show your robot (My robot) to time its laps.");
-      const env = cur.envId ?? "";
+      const env = cur.envId ?? DEFAULT_ENV_ID;
       if (!mod.canTimeIn(env)) return brainPanel?.setTiming("idle", mod.TIMING_ONLY_LINE);
       if (!madeForThisBody(ownBrain.brain.policy, builtSpec)) return brainPanel?.setTiming("idle", otherBodyNote("attached"));
+      const body = mod.timingBody(builtSpec);
+      if (body === null) return brainPanel?.setTiming("idle", mod.TIMING_NO_PARTS);
       stopTiming();
       const brain = ownBrain;
       const spec = builtSpec;
       const seeds = [...mod.OWN_CLAIM_SEEDS];
-      const t = (timing = { ctl: new AbortController(), body: hashRobotSpec(spec), env });
+      const t = (timing = { ctl: new AbortController(), body, env });
       brain.claim = null;
       brainPanel?.setTiming("running", `Timing it here: 0 of ${seeds.length} runs done…`);
       let run: import("./policy/verify").CheckRun | null;
@@ -1056,7 +1057,7 @@ async function main(): Promise<void> {
       }
       if (timing !== t || ownBrain !== brain) return; // stopped, replaced or removed meanwhile
       timing = null;
-      const timed = mod.ownClaimFrom(run, { sha256: brain.brain.policy.weights.sha256, body: t.body, env, seeds });
+      const timed = mod.ownClaimFrom(run, { sha256: brain.brain.policy.weights.sha256, body, env, seeds }, t.ctl.signal.aborted);
       if (timed.ok) brain.claim = timed.value;
       brainPanel?.setTiming("idle", timed.message);
     };
@@ -1201,7 +1202,7 @@ async function main(): Promise<void> {
         if (own && madeForThisBody(own, builtSpec)) {
           extra.policy = own;
           // A6 box 5: with the lap time measured here, if it was measured on exactly this.
-          const claim = watchMod?.ownClaimForLink(ownBrain.claim, { sha256: own.weights.sha256, body: hashRobotSpec(builtSpec), env: cur.envId ?? DEFAULT_ENV_ID });
+          const claim = watchMod && watchMod.ownClaimForLink(ownBrain.claim, { sha256: own.weights.sha256, body: watchMod.timingBody(builtSpec), env: cur.envId ?? DEFAULT_ENV_ID });
           if (claim) extra.result = claim;
         } else delete extra.policy;
       }

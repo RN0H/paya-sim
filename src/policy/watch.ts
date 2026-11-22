@@ -55,4 +55,4 @@ export { attachBrain, brainAddress, pickBrainFiles, BAD_IO_FILE, MAX_IO_BYTES } 
 export { bindPolicy } from "./io";
 export { OTHER_BODY } from "./live";
 export { POLICY_LIMITS, TOO_BIG } from "./limits";
-export { canTimeIn, CLAIM_DROPPED, OWN_CLAIM_SEEDS, ownClaimForLink, ownClaimFrom, TIMING_ONLY_LINE, TIMING_STOPPED } from "./ownClaim";
+export { canTimeIn, CLAIM_DROPPED, OWN_CLAIM_SEEDS, ownClaimForLink, ownClaimFrom, timingBody, TIMING_NO_PARTS, TIMING_ONLY_LINE, TIMING_STOPPED } from "./ownClaim";

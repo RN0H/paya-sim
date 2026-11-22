@@ -17,8 +17,10 @@ import {
   OWN_CLAIM_SEEDS,
   ownClaimForLink,
   ownClaimFrom,
+  timingBody,
   TIMING_ONLY_LINE,
   TIMING_STOPPED,
+  TIMING_TOO_SLOW,
 } from "../../src/policy/ownClaim";
 import { CANT_RUN, checkClaim, checkOutcome } from "../../src/policy/verify";
 import { templateSpec } from "../../src/robot/templates";
@@ -79,8 +81,9 @@ describe("ownClaimFrom", () => {
     expect(ownClaimFrom(run, { ...on, seeds: [0] })).toEqual({ ok: false, message: NOT_A_CLEAN_LAP });
   }, 120_000);
 
-  it("cancelled or too slow: no claim, in plain words", () => {
-    expect(ownClaimFrom(null, on)).toEqual({ ok: false, message: TIMING_STOPPED });
+  it("cancelled or too slow: no claim, in plain words, and they're told apart", () => {
+    expect(ownClaimFrom(null, on, true)).toEqual({ ok: false, message: TIMING_STOPPED });
+    expect(ownClaimFrom(null, on)).toEqual({ ok: false, message: TIMING_TOO_SLOW });
   });
 
   it("a refusal never quotes the brain file's or link's own words", () => {
@@ -110,6 +113,15 @@ describe("ownClaimForLink", () => {
     };
     const r = await decodeShare(await encodeShare(state));
     expect(r.ok && r.state.result).toEqual(claim);
+  });
+});
+
+describe("timingBody", () => {
+  it("is the body's hash, or null for a robot with mounted parts (the claim runner ignores parts, #69)", () => {
+    expect(timingBody(spec)).toBe(body);
+    const withPart = { ...spec, ingredients: [{ id: "a".repeat(64), mount: "top" }] } as unknown as typeof spec;
+    expect(timingBody(withPart)).toBeNull();
+    expect(ownClaimForLink({ claim: a5Claim, sha256, body, env: "line" }, { sha256, body: timingBody(withPart), env: "line" })).toBeNull();
   });
 });
 

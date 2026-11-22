@@ -180,17 +180,20 @@ export class BrainPanel {
    * (the lap time, why there's none, or "" to keep what's there).
    */
   setTiming(state: "idle" | "running", text?: string): void {
+    const changed = state !== this.timingState;
     this.timingState = state;
     this.timeBtn.textContent = state === "running" ? "Stop timing" : "Time its laps";
     if (text !== undefined) this.timeResult.textContent = text;
     this.syncTiming();
     // The progress and the lap time sit under the button, often below the sheet's fold on a phone.
-    if (text && !this.timing.hidden && this.root.open) this.timeResult.scrollIntoView({ block: "nearest" });
+    // Scroll once when timing starts and once with the result, not on every progress tick.
+    if (text && (changed || state === "idle") && !this.timing.hidden && this.root.open) this.timeResult.scrollIntoView({ block: "nearest" });
   }
 
-  /** Only a brain links can include, on a body it fits, can be timed for a link. */
+  /** Only a brain links can include, on a body it fits, can be timed for a link (what was said about its last timing stays). */
   private syncTiming(): void {
-    this.timing.hidden = !this.shareable || (!this.fits && this.timingState === "idle");
+    this.timing.hidden = !this.shareable;
+    this.timeBtn.hidden = !this.fits && this.timingState === "idle";
   }
 
   setWatching(state: "idle" | "loading" | "running"): void {
