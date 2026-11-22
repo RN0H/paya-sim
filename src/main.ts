@@ -40,6 +40,7 @@ import type { Mlp } from "./policy/mlp";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import { Guide, Welcome } from "./ui/firstRun";
+import { createHint } from "./ui/hint";
 import { Offerings } from "./ui/offerings";
 import {
   applyChoice,
@@ -552,7 +553,12 @@ async function main(): Promise<void> {
 
     // ---- Scene switching ---------------------------------------------------
     const pad = $("#drive-pad");
-    const hint = $("#hint");
+    const hint = createHint($("#hint"), () => {
+      const used: HTMLElement[] = [pad, $("#lift")];
+      const canvas = document.querySelector<HTMLElement>("#viewport > canvas");
+      if (canvas) used.push(canvas);
+      return used;
+    });
     const errorBox = $("#load-error");
     const errorText = $("#load-error-text");
     const errorTitle = $("#load-error-title");
@@ -590,7 +596,8 @@ async function main(): Promise<void> {
       const view = touch ? "drag to look around · pinch to zoom" : "drag to look around · scroll to zoom";
       reachInput.enabled = cur.reach !== null;
       liftControl.show(cur.reach !== null);
-      hint.textContent = live
+      hint.set(
+        live
         ? liveOwn
           ? `Your robot's brain is driving · ${view}`
           : `The shared brain is driving (not checked on this device yet) · ${view}`
@@ -602,7 +609,8 @@ async function main(): Promise<void> {
           : "Point (or use arrow keys) to move the arm's hand · Shift+scroll or Q/E to lift · drag to look around"
         : hasDrive
         ? `${touch ? "Drive with the arrow pad" : "Drive with arrow keys or WASD"} · ${view}`
-        : view[0]!.toUpperCase() + view.slice(1);
+        : view[0]!.toUpperCase() + view.slice(1),
+      );
       if (cur.sceneId === BUILD_SCENE) {
         let opt = picker.querySelector<HTMLOptionElement>(`option[value="${BUILD_OPTION}"]`);
         if (!opt) picker.add((opt = new Option("", BUILD_OPTION)));

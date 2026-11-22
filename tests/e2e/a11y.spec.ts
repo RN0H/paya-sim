@@ -295,6 +295,7 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   // The reaching arm: its own hint, the Lift slider, and the tag beside the target.
   await open(page, "./?scene=reach");
   await expect(page.locator("#hint")).toContainText("arm's hand");
+  await expect(page.locator("#hint")).toBeVisible(); // phones too (#65)
   const lift = page.getByRole("slider", { name: "Lift" });
   await expect(lift).toBeVisible();
   await lift.fill("20");
