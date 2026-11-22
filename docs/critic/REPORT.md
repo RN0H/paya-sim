@@ -2,28 +2,47 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-20, 22 PT · `main` at `6e7336e` · focus **C: product, architecture and novelty** (third C run).
+**This run:** 2026-11-21, 14 PT · `main` at `5f9f025` · focus **B: attack the system** (fourth B run).
 
-New on `main` since the last run (`9a06060`):
-- A6 box 4: the remix keeps the brain, and a changed body is marked "made for a different body" (#72).
-- The camera keeps the rover in view (#25 fixed, #73).
+No app code has changed on `main` since this morning's A run. Since the last *B* run (`9a06060`), two changes landed: remix keeps the brain (#72) and the follow camera (#73).
 
-This run looked ahead at A7, the next core milestone and the "wow" moment. It also checked what has changed around Paya Sim since the first C run.
+Earlier B runs covered the decoder, zip and ingredient gates, `import()` escapes, OPFS, CSP, the markup sweep and forging "verified". So this run went after what was left:
+- memory and Pyodide's own loaders inside the program sandbox
+- "sleeper" parts that might pass the ingredient drop test and blow up later
+- storage abuse
+- how far link-supplied *text* reaches
+- stress on the new follow camera
+- licenses
+
+## Threat model (short)
+
+A link is the whole attack surface. It carries a robot spec, a program (JS, Python or Blocks), a brain reference plus claim, and references to shared parts. Opening it costs no tap; running its program or brain costs one.
+
+What an attacker wants:
+1. Code or network access off the page: tracking, or fetching more code.
+2. A fake "verified" or official-looking text.
+3. Killing or freezing the receiver's tab, which matters most on a cheap phone.
+4. Filling their storage.
+5. Poisoning what gets remixed onward.
+
+Boundaries: the CSP plus sandboxed blob workers (1), the share decoder and the gates (2), the watchdog (3), and user-only writes to IndexedDB (4).
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | **mjswan** (formerly muwanx) now ships static-site MuJoCo plus ONNX policies from Hugging Face, including a G1 humanoid. So "a robot with a brain, in a browser link" is no longer unique. What is still unique: checking the result on your own device, and building and remixing with no install. Nothing else does either. |
-| Quality | 7 | → | #72 is careful work: a pure `fit.ts`, plus a live region. But `src/main.ts` keeps growing: 1014 → 1172 → 1455 → **1519** lines over 4 C/B runs. It has 43 imports, 58 `let`s, and 15 commits since 19 Nov, from both lanes. |
-| Usefulness | 7 | → | Holds, with a warning. A visitor who arrives without a link finds **0 of 5** Offerings with anything to check (screenshot: the "Drives itself" entry is a hidden draft). Nobody but the owner can make a brain that can be checked (A6 box 1 is still open). |
-| Accessibility | 6 | → | #25 is fixed. After 20 s of driving at 4× throttle, the rover is still in frame (screenshot). #45, #26 and #65 are still open, so no move yet. |
-| Security | 6 | → | Not re-attacked (focus C). #69, #70 and #53 are open. #33's owner decision is still pending. |
+| Novelty | 7 | → | No product change. The moat is still "a result you can check on your own phone". |
+| Quality | 6 | → | #78 is still open. Stress held: 60 environment swaps while driving left the JS heap flat at 10 MB and renderer memory leveled off at 220 MB. The follow camera stays on and there are no errors. |
+| Usefulness | 7 | → | No product change. |
+| Accessibility | 6 | → | Not re-tested in depth (focus B). Metrics hold. #79, #45, #26 and #65 are open; #82 is a fix for #65 under review. |
+| Security | 6 | → | Held: 0 off-origin requests across 16 new JS routes and 10 Python routes, sleeper parts refused, no storage writes from links. New: no memory budget for programs (#84, medium), bidi spoofing in names (#85, low), and #70 widened to a 900,000-character banner from a 1.4 KB link. These are medium and low, with no escape, so the score holds. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-21 (B, 14 PT) | 5f9f025 | 1.78 s‡ | 3.64 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.96–0.97¶ | 25–34 (lite mode) |
+| 2026-11-21 (A, 06 PT) | 5f9f025 | 2.15 s‡ | 4.20 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 1.00 (program driving: 0.72–0.75, #80) | 19–30 (lite mode) |
 | 2026-11-20 (C, 22 PT) | 6e7336e | 1.98 s‡ | 3.98 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 1.00 | 22–29 (lite mode) |
 | 2026-11-20 (B, 14 PT) | 9a06060 | 2.6 s§ | 5.1 s§ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.99–1.01 | 14–21 (lite mode) |
 | 2026-11-20 (A, 06 PT) | ca1aa45 | 1.7 s‡ | 3.9 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.95–1.01 | 25–34 (lite mode) |
@@ -32,61 +51,68 @@ This run looked ahead at A7, the next core milestone and the "wow" moment. It al
 | 2026-11-19 (A) | fa7c390 | 2.1 s† | 4.0 s | 2 | 0.22 / 10.93 / 0.01 MB | 1.00 | 22–28 (lite mode) |
 | 2026-11-18 (C) | 1a33497 | 1.9 s | 3.3 s | 2 | 0.22 / 10.93 / 0.01 MB | 1.00 | 32–38 (lite mode) |
 | 2026-11-18 (B) | 9ce70aa | 1.5 s | 3.1 s | 2 | 0.22 / 10.93 / 0.01 MB | 1.00 | 25–36 (lite mode) |
-| 2026-11-18 (A) | a07d2e1 | 1.7 s | 7.3 s* | 2 | 0.22 / 10.93 / 0.01 MB | 0.99 | 24–31 (lite mode) |
 
-\*The first A run measured visible body motion. Later runs measure sim time advancing after the second tap.
 †Median of 3 runs.
-‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout). This run's runs: 1.98, 2.28, 1.89 s and 3.98, 4.37, 3.92 s.
-§Median of 3 on a slower container (see the B run's note). Not a regression.
+‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout). This run's runs: 1.78, 1.93, 1.73 s and 3.64, 3.67, 3.26 s.
+§Median of 3 on a slower container. Not a regression.
+¶This run's script was rewritten. It computes RTF from wall time across 20 hook calls, one per second, under throttle, which reads a little lower than the HUD's own RTF. Treat it as unchanged, not a regression.
 
-Third-party requests on load: none.
+Third-party requests on load: none (only `localhost:4173`). `npm audit`: 0 vulnerabilities. Production licenses are all permissive: 30 MIT, 3 Apache-2.0, 4 BSD, ISC, CC0, BlueOak, MIT-0, plus MPL-2.0 for Pyodide, which is used unmodified.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Make A7 checkable before A7 starts (#75).** The brain contract (`src/policy/io.ts:26`) has no input for a steering command or a gait clock. Only the line track has a score (`src/policy/score.ts:80-82`). Without them, the humanoid either can't be steered or falls back to "can't be verified". That throws away the one thing mjswan and every other browser demo lack.
-   - *Better:* one small core PR first. Add `command:<n>` (from the drive pad, with the command schedule recorded in the claim), add `phase:<period>` (sin/cos via `fmath`), and add a walking score next to the lap time.
-   - Then choose the A7 brain by running candidate `.onnx` files through the loader before writing any UI. mjlab and unitree_rl_mjlab G1 velocity exports are the obvious candidates. If they carry normalisation `Sub`/`Div` nodes, fold them into `io.normalization`.
-2. **Let programs make claims, not just brains.** Today only someone who can train an MLP can make a "verified" result. In practice that's only the owner, and even that waits on the Hugging Face upload. But programs already run in lockstep (`src/control/controller.ts:2-4`), and so does Blocks.
-   - *Better:* a lap time from your own Blocks or Python program becomes a claim that the receiver's device re-runs. "My Sensor bot laps in 9.8 s, check it yourself" is the share moment for every newcomer, not just ML people.
-   - *Caveat to test first:* user JS calls native `Math.sin` and similar, which can differ between browsers. Python (Pyodide's libm in WASM) and Blocks (we control the codegen) can be exact. Allow claims only for those, or route JS `Math.*` through `fmath` in the worker.
-   - This is also the cheapest form of "taste test" (challenges), and it needs no backend.
-3. **Put the moat on the shelf.** None of the 5 visible Offerings has anything to check. The line-follow brain entry stays a hidden draft until the owner's Hugging Face upload, which has been pending since A5.
-   - *Owner decision:* either do the upload (about 10 minutes, steps in the A5 PR), or allow one first-party brain to be served from the site's own origin until then, so "Score you can check" appears today.
+1. **Give programs a budget, not just a deny-list (#84, with #34 and #33).** The network boundary is solid. What a link's program can still do is *exhaust* the receiver's phone.
+   - Measured: 1 MB per tick grows the tab by about 50 MB/s while RTF reads 1.00 and nothing looks wrong. 64 MB per tick reached 12.8 GB in 13 s on this container.
+   - Workers can't read their own heap, so the budget has to live inside the worker.
+   - *Short term:* count typed-array and ArrayBuffer bytes in `blockWorkerApis`, and check Pyodide's `HEAP8.length` after each tick.
+   - *Better, and worth one spike:* run JS programs in a WebAssembly interpreter such as QuickJS. It gives a memory cap, an interrupt for runaway loops, no host APIs to deny-list, and the same `Math.*` on every device. That last point is what "claims for programs" (C run, top change 2) needs. One change closes three security issues and unlocks the newcomer share moment.
+2. **One rule for link-supplied text: never quote it, always isolate it (#70, #85, #53).** A 382-character link can make our *error* banner say "✓ Verified on this device by Paya Sim". A 1.4 KB link puts 900,000 characters on screen. A U+202E in a name reverses our own sentence in the Remix bar.
+   - These are separate bugs with one cause: link text gets written into our own sentences.
+   - *Better:*
+     - error messages name the field, not its value;
+     - every link-supplied string renders through one helper that cuts it to length and wraps it in `<bdi>`;
+     - names refuse bidi controls;
+     - a unit test feeds a 10,000-character string to every decoder error path and checks the message stays short.
+   - Do this before A6's "verified" badge is the thing people learn to trust.
+3. **Make every curated recipe provably work, then make finishing one a moment (carried over, #78).** It is still the biggest gap for a newcomer. Owner upload for the line-follow brain is also still pending, and so is the 2-minute iPhone run of "Check it on this device".
 
-Carried over, still not done: the 2-minute iPhone run of "Check it on this device". It is the exit test's riskiest unknown, and it costs the least to test.
+## Deep dive: attacking the sandbox, the gates and the text
 
-## Deep dive: A7, the competition, and the next year of code
+**Program sandbox: network holds, memory doesn't.**
+- *JavaScript.* From a link program (Remix bar → Run its program):
+  - `Worker`, `fetch` on every prototype and via `Function('return this')()` are all `undefined`;
+  - a CSS-module `import()` is refused;
+  - `MessageChannel` works but can't reach the page.
+- *Python.* `pyodide_js.loadPackage("https://evil.test/…whl")` resolves with nothing loaded. `pyfetch` fails, and so do `open_url`, `urllib` and `socket` ("Host is unreachable"). `micropip` isn't shipped.
+- Every request leaving `localhost:4173` was routed and recorded: **0**.
+- Still reachable, and known (#33): `navigator.storage`, `navigator.locks`, and Python `os.listdir("/")`, which only lists Pyodide's in-memory filesystem.
+- *Memory* is the gap (#84, above). The 64 MB-per-tick variant ended in `RangeError` and the page recovered, but only after 12.8 GB. A phone won't get that far.
 
-**Where Paya Sim stands (researched this run).**
+**Ingredient gate: sleeper parts don't get through.**
+- I built three MJCF parts meant to pass the drop test and explode once mounted: a 10 mg arm on a yaw hinge, a slide joint, and a tiny-inertia arm, all at the 1e6 stiffness cap. `npm run ingredient -- check` refused all three as "blew up in the physics test".
+- An explicit spring past its stability limit grows from rounding noise alone, so a vertical drop that never excites the joint still catches it.
+- The 1e6 number cap (`src/robot/ingredient.ts:502`) and the whitelist hold. #54 (mounted parts spawning through the floor) is the remaining physics hole.
 
-| Alternative | What it does | Paya Sim vs it |
-|---|---|---|
-| mjswan / muwanx | Python builds a static site with MuJoCo WASM, ONNX Runtime and Hugging Face policies, including a G1 locomotion demo | **Behind** on robot realism and policy breadth (any ONNX, WebGPU). **Ahead** on authoring (no Python, phone-first), remix, and checking results. Mjswan has no verification. |
-| MuJoCo WASM Play, World Labs MuJoCo-GS-Web | Model viewers and teleop demos, shared by URL | **Ahead**: they have no building, no programs, no claims. |
-| Scratch-style robot sites, educational kits | Coding for beginners | **Ahead** on physics truth. **Behind** on curriculum and on a community of shared work (Offerings has 5 first-party entries). |
-| Isaac and Gazebo | Full robotics stacks | Not the same audience. Paya should never chase them. |
+**Storage.** Links never write to IndexedDB. Only a person's own import does, and imports are capped at 50 parts × 2 MB (`src/ui/myIngredientsModel.ts:13,79`). No quota abuse is possible from a link.
 
-**Verdict.** The moat is narrower than it was 3 days ago, and it is now exactly one thing: *a result you can check on your own phone*. Every milestone should make more things checkable. Top changes 1 and 2 are both about that.
+**Text from links (#70 widened, #85 new).**
+- The decoder quotes `env`, `scene`, part ids, sensor ids and even the spec `version` into its errors, with no length limit.
+- Markup stays inert, as in every earlier sweep. This is a spoofing problem, not code execution.
+- Screenshots this run:
+  - a fake "✓ Verified on this device by Paya Sim" inside the red banner;
+  - a banner that runs off the bottom of the phone screen;
+  - the Remix bar's sentence reversed by a bidi override.
 
-**A7 feasibility, measured.** Physics is not the risk.
-- In Node with the same engine, a classic 17-motor humanoid (dt 0.005) costs **10.6 ms of CPU per simulated second**. The bundled rover (dt 0.002) costs **23.8 ms**.
-- A typical [512, 256, 128] actor is about 0.22 M multiply-adds per tick, under a quarter of the max-size brain that held RTF 1.00 at 4× throttle in the last B run.
+**Stress on the follow camera (#73).**
+- 60 environment swaps while driving: the JS heap stayed at 10 MB after a forced GC, and renderer memory went 180 → 220 MB and stopped there. Follow stays on, there are no page errors, and RTF is 1.00.
+- Earlier runs found no WASM handle leaks, and the new `trackRobot()` adds none.
 
-The real risks are format and supply:
-- the contract gaps in #75;
-- `Sub`/`Div` normalisation nodes outside the A4 ONNX subset (`src/policy/onnx.ts:215-244`);
-- the search turned up no small, open, MLP-only *walking* checkpoint that's ready to use. nanoG1 is recurrent; Humanoid-GPT and the YAHMP and ProtoMotions G1 policies are motion trackers;
-- mesh bytes. A Menagerie-style G1 adds STL weight to a page that already ships 10.9 MB of uncompressed WASM (#27). Measure the first-load bytes before choosing a model.
-
-**Architecture for the next year.**
-- *`main.ts` is the merge-conflict hotspot.* It has 1519 lines, and both lanes touched it 15 times in 2 days. *Better:* split it into `src/app/` pieces (scene switching, recipe open/remix, policy driver, test hooks), each with its own small wiring test. Do it when no lane PR is open; it is one mechanical PR.
-- *The share format is in good shape.* It is deflate plus base64url, versioned, and the links are short: 46–830 characters for every Offerings entry, the brain recipe included. The weak spot is versioning *meaning*: claims don't pin the part, compiler or world versions (#41), and the body hash ignores parts (#69). Fix both together, with #75's new sources, as "claim v2", before links with humanoids exist.
-- *Test strategy.* There are 537 unit tests, 177 e2e tests in 30 files, and a 34.5 min single-worker e2e run per QA. That time will double by beta. *Better:* tag about 20 e2e journeys as `@smoke` so builders run them per change, keep the full suite for QA and pre-PR, and leave the rest to unit tests. The pure modules make that possible.
-
-**Riskiest assumption (updated).** It used to be "it verifies on Safari". It is now joined by "an open humanoid walking brain exists that fits our deterministic runner". *Cheap test:* about 1 hour, before any A7 UI. Download two candidate G1 velocity `.onnx` files, run them through `parsePolicy`, and list every refusal. Then write their `PolicyIO` by hand and see which terms have no source. #75 lists the expected answer.
+**What better looks like.** The security posture is now "nothing gets out". The next layer is "nothing gets used up, and nothing speaks in our voice". Both are cheap compared with what has already been built, and both protect the moment A6 depends on: a stranger's link, opened on a cheap phone, that the receiver can trust.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-21 14 PT (B, `5f9f025`): fourth security run, on what earlier runs hadn't covered. The program sandbox kept the network shut against 26 new JS and Python routes, sleeper parts were refused, and links can't write storage. Filed #84 (no memory budget for programs: about 50 MB/s, unnoticed) and #85 (bidi override in names reverses our text). Added evidence on #70: unbounded link values in error banners, 900k characters from 1.4 KB. Follow camera stress-clean. Scores flat.
+- 2026-11-21 06 PT (A, `5f9f025`): fourth newcomer run, on the no-link journey through Offerings. The gallery is good; the hand-off isn't. Filed #78 (the maze Offering's program always ends in "Time's up!"), #79 (Offerings open as "Remixed from…", the title is lost, keyboard focus drops to body) and #80 (programs run at 0.72–0.75 RTF at 4× throttle). The line Offering laps in 28.2 s with 3 taps; success has no share moment. Quality 7→6.
 - 2026-11-20 22 PT (C, `6e7336e`): third product/architecture run. mjswan narrows the "brain in a browser" novelty; checking on your own device is now the whole moat. A7 is feasible on physics (humanoid 10.6 ms per sim-second vs rover 23.8) but blocked on format. Filed #75 (no command or gait-clock input, no walking score). Proposed claims for programs. 0 of 5 Offerings are checkable (owner upload). #25 confirmed fixed. Scores flat.
 - 2026-11-20 14 PT (B, `9a06060`): third security run, on the new A6/A8/A9 surfaces. Could not forge a "verified". CSP, the markup sweep, the gates and memory all hold. Filed #69 (a brain's body fingerprint ignores mounted parts, so it drives a modified rover and the check blames the brain) and #70 (a shared part's field names appear in our error banner). #33 was closed with no fix and still reproduces (owner's call). Scores flat.
 - 2026-11-20 06 PT (A, `ca1aa45`): third newcomer run, on the exit-test path. The link → verified flow works in 1 tap and 2.1 s (4× throttle), and the remix keeps the brain and claim. Filed #64 (after "verified" the number vanishes and two places say "not checked") and #65 (phones never see the scene hint; the Reaching arm has no instruction). Novelty 6→7, usefulness 6→7, accessibility 7→6.
