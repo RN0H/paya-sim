@@ -1384,3 +1384,11 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     owner decides "on open" vs "on tap"), box 5 (custom policies, which
     needs box 1). The env isn't part of the mark: in another world Watch
     still shows and explains on tap.
+- 2026-11-21 (fix #65, experience lane): phones show the hint over the 3D
+  view. It shows when a scene opens (and whenever its words change: another
+  scene, a program or a brain starts or stops driving), sits above the drive
+  pad (and above "Find my robot" when that's showing), stops short of the
+  Lift slider, lets touches through to the view, and steps aside after the
+  first touch on the view, the pad or Lift (`src/ui/hint.ts`). Desktop and
+  landscape are unchanged. It's now a polite live region, so screen readers
+  hear each scene's instruction (a small part of #45). `tests/e2e/hint.spec.ts`.
