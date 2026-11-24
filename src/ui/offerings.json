@@ -30,13 +30,13 @@
   {
    "id": "maze",
    "title": "Find the way out of a maze",
-   "text": "Drive the Sensor bot through the walls yourself, or run its program that steers around them.",
+   "text": "Drive the Sensor bot out yourself, or run its program: it follows a list of turns, one at each wall.",
    "alt": "The Sensor bot inside a maze of low walls.",
    "badges": [
     "drive",
     "program"
    ],
-   "link": "#s=1eJx1U9tqGzEQ_ZWDCqlNN76EkMI6LoSSt5JA4tBCtxhlNfaq0WqMRrZJg_-9SOtL-tCnFZpzmxntm9qo8qJQgZ85qvJNbSiIZa_KcaG8bkmV6pG8cEACFKputIgVVR5O85aMXbeqUNuGyKVKPsyl1c6pQrUcOaiy-84XWrKMlkjptjvMnzusZCtR5U9lrETta1KFctaT-lWoml1W-jCuP5O5UrtCkd8kaf0n4VaBl0G3qQ2n_XKtlyn-b73RUge7yr5s0t1wiJsNWwN-lqhrR1LCBLsh6Ia0KaC9QVwHD73Vr9g25CHcUmysX8IKasdCg8oPh7gjMgKNQ2B0TaAXG8Jpdmi0gD31O9asOQId84tAYtB22cQuAdi71wLCeCFa5SjJWcPZGB3BsV9SyEqcPJNXStpp1Y50KNOlz5W83Y-CmoOnsK_vOc4hMg8qX7OXiNn9_fzrt_vHW0wxGlxOAAyHaCkGkgPm9sfs4WY-e3q4y6CLScYI1eyNVN5RzIGffLQOU5yPJ5Wv_GLt62jZp4yrXh9vlQc6QYNpl3EQSJtedVx-pfqTkz8iY9vo1Ml-TRxwPoZdwHNeTZK0C_QMvkwxwtkZDK5PPe1N8U-8zjjalvDpXWuThNwdBN-Brk_so15XForf8z_QOx8NLos0v34aILoh5vfkaBGzMsgJ_Y8_Glwl-tWRnvhpVfvNLjhsdTD7iLvKq93uLwSmPmw"
+   "link": "#s=1eJx9lG1v2zYQx7_KgQUyG2X80GItIEUDijUDChTpFifYiygIWPFksaVIj0fb2wJ_94FHKXbWbn5jmr778R7-d49iJ4pXUgT_2UdRPIodBjLeiWIphVM9ikKs0JEPkAykaDpFZEgU4-mhR222vZBi3yHa9A8fHqhX1gopeh99EEX-fmgVMUZRxHSbDw-fsy3xUySKO6ENReUaFFJY41DcS9F4y6QXy-Yt6jfiIAW6XUKrv5PdJvh1UH1Kwyq33qp1Cv-L2ilqgtnwu16nu_kcfjFOQ-wQ9uov8NsIvuWfiVWADmaHoDpUGrYuGgsK9spaMASN9YSydvN5cnAQ1VdkV4d_Rojb4MA7vrCG4gxuhlPyff7gwDDEr5bQdMqtEUyEiXIalNaMoylED-RtCgm0aVsM6CJ4h7PaNd5RhJvb66sVVHBXC4ttrIWE01Mw6-758b4cXX_--Gl1CRUsZq9K4M98Dj3GgFTk6DjjFEMuggQTfyCIpufLFOLI-u323fXN5TXT3r4pM4uw8U5TqjBtjHPGraH1ART8sVUhYniGWP364Yr9Xw_RJETn95Ckk2qTGAQTVhnQBlFLOF-mSJbTI-Ty8j1Tfiy_C-EG_zdlPof3T3Xm4aDcWRVPGsBuJIE87E3sQDkfOwzZgSFDR8eyZCmZAUagAgKlIqRGWoxZQhUsxtSHyPedabpvpAWN75HYJ3unytzyExWcL8vj5UdsEzaGLZa1q127dU003oH1fjOZwmPtAHLlNFQ5_llApSf10yDWYloelZEKte9U0gFPiQQfUv1MC6kIxq0T0rQwyTAWy8UxwuFNzm4VjbWcXVLGkCBtfJxlk0QZs5gOwRHG33nfTM6TYCTLZlpmB7SE39hls_Oj3SHbJbqGnypYwNkZaLgYBuLsLHfjIs_WzKJbx-407nd5JXD-BVBUIf7PHshuJ91g7F0yvoeqqp7mdUhikAJ_vYRlefQfW3xS2ZejxAazfye_kLB4lvXj9-14bmQen2nJWY4rKy9D3gaoAqNqd6idOBz-AYZ0CMk"
   },
   {
    "id": "sumo",
