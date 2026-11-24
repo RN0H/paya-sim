@@ -16,8 +16,9 @@ export interface ShareDialogOptions {
   makeModelFile?(): { ok: true; fileName: string; bytes: Uint8Array } | { ok: false; reason: string };
 }
 
-import { button, el } from "./components";
+import { button, buttonClass, el } from "./components";
 import type { DetailRow } from "../share/details";
+import { remixActions, runLabel, type RemixAction } from "./remixActions";
 
 /** Links longer than this may be cut by some chat apps and browsers. */
 const LONG_LINK = 2000;
@@ -258,6 +259,9 @@ export class RemixBar {
   private watchBtn: HTMLButtonElement | null = null;
   private watchState: WatchState = "idle";
   private checkBtn: HTMLButtonElement | null = null;
+  /** "Run its program", and whether it sits beside a brain (then it follows, as "… instead"). */
+  private runBtn: HTMLButtonElement | null = null;
+  private runBesideBrain = false;
   private checkState: CheckState = "idle";
   private checkStatus: HTMLElement | null = null;
   private detailsEl: HTMLDetailsElement | null = null;
@@ -322,6 +326,14 @@ export class RemixBar {
 
   private syncCheckHidden(): void {
     if (this.checkBtn) this.checkBtn.hidden = !this.fits && this.checkState === "idle";
+    // With the brain hidden (and no check still stopping), the program is all
+    // the bar offers: it leads, without "instead". One primary button at a time.
+    const run = this.runBtn;
+    if (run && this.runBesideBrain) {
+      const lead = !this.fits && this.checkState === "idle";
+      run.className = `${buttonClass(lead ? "primary" : "secondary")} c-run`;
+      run.textContent = runLabel(!lead);
+    }
   }
 
   /** Show whether the shared brain is loading or driving. */
@@ -344,25 +356,31 @@ export class RemixBar {
     );
     if (info.parent) text.append(" ", el("span", { className: "remix-parent" }, "It was itself remixed from ", link(info.parent.name, info.parent.url), "."));
     const buttons = el("div", { className: "remix-buttons" });
-    if (info.run) {
-      const run = info.run;
-      const runBtn = button("Run its program", { variant: "primary", className: "c-run" });
-      runBtn.addEventListener("click", () => run());
-      buttons.append(runBtn);
-    }
-    if (info.watch) {
-      const watch = info.watch;
-      const watchBtn = (this.watchBtn = button(WATCH_LABELS.idle, { variant: info.run ? "secondary" : "primary", className: "c-watch" }));
-      // Tapping while it's getting the brain cancels, like Stop.
-      watchBtn.addEventListener("click", () => (this.watchState === "idle" ? watch.start() : watch.stop()));
-      buttons.append(watchBtn);
-    }
-    if (info.check) {
-      const check = info.check;
-      const checkBtn = (this.checkBtn = button(CHECK_LABELS.idle, { variant: "secondary", className: "c-check" }));
-      checkBtn.addEventListener("click", () => (this.checkState === "idle" ? check.start() : check.stop()));
-      buttons.append(checkBtn);
-    }
+    // When there's a brain it leads; a program that came along follows (#89).
+    this.runBtn = null;
+    this.runBesideBrain = !!info.watch;
+    const make: Record<RemixAction, (primary: boolean) => HTMLButtonElement> = {
+      run: (primary) => {
+        const run = info.run!;
+        const runBtn = (this.runBtn = button(runLabel(!!info.watch), { variant: primary ? "primary" : "secondary", className: "c-run" }));
+        runBtn.addEventListener("click", () => run());
+        return runBtn;
+      },
+      watch: (primary) => {
+        const watch = info.watch!;
+        const watchBtn = (this.watchBtn = button(WATCH_LABELS.idle, { variant: primary ? "primary" : "secondary", className: "c-watch" }));
+        // Tapping while it's getting the brain cancels, like Stop.
+        watchBtn.addEventListener("click", () => (this.watchState === "idle" ? watch.start() : watch.stop()));
+        return watchBtn;
+      },
+      check: (primary) => {
+        const check = info.check!;
+        const checkBtn = (this.checkBtn = button(CHECK_LABELS.idle, { variant: primary ? "primary" : "secondary", className: "c-check" }));
+        checkBtn.addEventListener("click", () => (this.checkState === "idle" ? check.start() : check.stop()));
+        return checkBtn;
+      },
+    };
+    for (const { action, primary } of remixActions({ run: !!info.run, watch: !!info.watch, check: !!info.check })) buttons.append(make[action](primary));
     const close = button("Dismiss");
     close.setAttribute("aria-label", "Dismiss the remix note");
     close.addEventListener("click", () => {

@@ -1461,3 +1461,14 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   words. `tests/unit/offerings.test.ts` now runs every Offering that comes
   with a program in its environment and requires success; `offerings.spec.ts`
   taps "Run its program" on a phone and waits for "You escaped the maze!".
+- 2026-11-24 (fix #89, share & policy lane): a shared brain is the star of
+  its link. The editor's untouched starter (JavaScript, Python or the
+  starter blocks) isn't the sharer's program: links leave it out, and older
+  links that carry it get no "Run its program" (`isStarterProgram()` in
+  `src/control/starters.ts`, pure; the starters moved there from
+  `main.ts`). In the Remix bar a brain leads: "Check it on this device"
+  when there's a claim, else "Watch it drive itself"; a real program
+  follows as "Run its program instead" (`src/ui/remixActions.ts`), and
+  leads again while the brain is hidden because the body changed.
+  `tests/unit/starters.test.ts`, `tests/e2e/brainLeads.spec.ts` (with axe,
+  phone + desktop, light + dark).
