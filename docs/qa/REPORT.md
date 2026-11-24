@@ -2,59 +2,62 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-11-21 (run 2). `main` is at `eb4bd22`: #82 (fix #65, phone hint) and #77 (A6 box 1, attach a brain) merged, with a conflict-resolution merge (`821b448`) in `src/main.ts` and `MILESTONES.md`.
+**Last run:** 2026-11-24. `main` is at `55f84da`: #88 (A6 box 5, time your own brain's laps) and #91 (fix #78, the maze program) merged. Both merged before QA could review them, so this run checked them on `main`.
 - No open builder PRs.
-- **`main` is green.** Unit 698/698; e2e 228 passed + 2 skipped (WebKit) + 1 timeout that passed on two clean reruns (see Checks). No new issues.
-- The merge resolution is correct: on a phone, an attached brain drives with the hint "Your robot's brain is driving", visible and clear of the pad; a shared brain keeps "not checked on this device yet".
+- **`main`: unit and every feature e2e pass; 3 real-time gates fail on this machine.** Unit 711/711; e2e 234 passed, 2 skipped (WebKit), 3 failed. The 3 failures are the "a running program keeps real time" gates (code, blocks, python), with a median real-time factor of 0.49–0.64 against a minimum of 0.8. They fail the same way at `eb4bd22` (the last green `main`), each run alone with one worker, so they're **not a regression**: this container is slower, and it's the same cause as critic #80 (evidence added there). The performance budget passes.
+- #78 is confirmed fixed: the maze program escapes in 22.1 s at 390×844. Critic #89 (`sev:high`) still reproduces on the exit-test path (evidence added). Filed #92 (low).
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes | `main` green. #82 (fix for critic #65) merged; #65 no longer reproduces at 390×844 (hint visible on open, and while a brain drives). The hint shows at 390×844 for drive and reach scenes, never overlaps the pad, Find my robot or Lift, and steps aside after the first touch. Earlier run: the #25 follow camera was checked at 390×844 touch: driving in a circle for 20 s, the rover stayed on screen. A one-finger orbit keeps following. A two-finger pan shows "Find my robot" (44 px tall), and tapping it re-frames the rover. | #58 (low) |
-| A2 First-run experience | 4/4 boxes (#13) | #13: **pass with notes** (earlier run) | none |
-| A3 Share v2 | 8/8 boxes | `main` green | #30 (low) |
-| A4 Policy runner | 7/7 boxes | `main` green | none |
+| A1 Identity + design system | 6/6 boxes | `main`: axe passes on phone and desktop, light and dark, including the new timing screens. Every visible control on a phone is ≥ 44 px. | #58 (low) |
+| A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run) | none |
+| A3 Share v2 | 8/8 boxes | `main` green; the engine-version e2e cases pass | #30 (low) |
+| A4 Policy runner | 7/7 boxes | `main` green; goldens reproduce in Node and Chromium | none |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
-| A6 Policy share + verify | 4/6 boxes on `main` (box 1 attach a brain (#77), "Check it on this device", remix keeps the brain (#72), Details split). Left: box 2 (owner decision), box 5 (claims for custom brains). | #77 (box 1) merged; re-checked on `main` at 390×844 touch: attach by address → Watch → drives, no console errors, no overflow, every panel control ≥ 44 px. Both earlier low notes are fixed (unit tests for the trailing-dot host and the too-big io.json). Earlier PR review: **pass with notes**. Hugging Face at a fixed commit, any https address, and local files all work. 20+ hostile addresses and downloads were refused in plain words. Notes (low): a `huggingface.co.` host skips the fixed-version rule, and an oversized io.json is called "missing". `main` green. #72 at 390×844: changing the chassis hides Watch, and a polite live region says why. Changing it back offers Watch again, and the brain then drives with the rover in view. A link whose brain was made for another body, or a robot carrying a part, is marked "made for a different body" and the brain is never fetched. Note: the bar still shows the sharer's lap time next to that mark. The check gives "verified" in 2.0 s at 390×844, and a tampered file, a changed claim, an older engine, a pickle address and a cancel each give their honest outcome. The acceptance e2e doesn't yet cover remix → share → reopen; QA ran it by hand and it works. | none (critic #64, #53, #61, #60) |
-| A7 Humanoid showcase | not started | none | none |
-| A8 Offerings | 2/4 boxes (#67). The rover policy entry is a hidden draft until the owner's Hugging Face upload; the humanoid entry waits for A7. | `main` green. On a phone, the gallery and each of its 4 shown entries opened with no console errors, and Back returns to the gallery. Each whole card is a ≥ 44 px tap target. Bad links next to `?offerings` show the broken-link message. | none |
-| A9 Bring your own ingredient | 4/4 boxes (#56 merged) | `main` green | #49 (medium), #50 (low), #58 (low) |
+| A6 Policy share + verify | 5/6 boxes. Box 5 (custom brains) is done via #88. Left: box 2, which is the owner's "on open" vs "on tap" decision. | #88 checked on `main` at 390×844 touch: Time its laps gives "12.26 s … measured on this device" (the A5 claim, exactly) in 1.3 s. The link from it verifies in a fresh page. A world or body change drops the claim. Keyboard: Tab reaches Time its laps, Enter times it, and focus stays put. No console errors, no overflow, no targets under 44 px. Note #92 (low): with a part on, the panel says "Time it again" but there's no button. The exit-test e2e (`policyRemix`, `checkOnDevice`, `ownClaim`) passes. | #92 (low); critic #89 (high), #64, #69, #53, #61, #60 |
+| A7 Humanoid showcase | not started (blocked by critic #75) | none | none |
+| A8 Offerings | 2/4 boxes. The rover policy entry waits for the owner's Hugging Face upload; the humanoid entry waits for A7. | #91 checked: the maze entry's program escapes (22.1 s) on a phone. Its card says what it does. All Offerings e2e and axe tests pass. | critic #79 |
+| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #49 (medium), #50 (low), #58 (low) |
 
-## Checks on `main` (eb4bd22)
+## Checks on `main` (55f84da)
 
-- `npm run check` in system Chrome: typecheck, build OK; unit 698/698; e2e 228 passed, 2 skipped (WebKit hashes), 1 failed in 40.1 min.
-  - The failure: `a11y.spec.ts` desktop dark timed out at its 180 s budget (it was at its last step). QA's own preview server was running at the same time. Two clean reruns passed in 2.7 and 2.8 min. Not filed (one flake), but **headroom is now ~10 %**: #77 added two audited screens. If it times out again, it's a `sev:medium` flake.
-  - Performance budget passed (8.9 s). Hint (5), attach-brain (4) and policy-remix (2) specs all pass.
-- **Determinism:** goldens reproduce in Node; in Chromium the A4 rollout hash, the A5 claim and the A6 on-device check match.
-- **Ground rules:** `@mujoco/mujoco` exactly `3.17.0`. No WebGPU. Network mocked in tests. Since `5f9f025`, `tests/` only gained tests and audit steps (one comment line reworded).
-- **WebKit is still unavailable.** The sandbox proxy blocks Playwright's WebKit download, so every WebKit check is an **(owner)** check.
+- `npm run check` with system Chrome (2 CPUs): typecheck and build OK; unit 711/711; e2e 234 passed, 2 skipped (WebKit hashes), 3 failed, in 21.5 min.
+  - The failures: `code.spec.ts:113`, `blocks.spec.ts:128` and `python.spec.ts:109` (real time while a program drives). The samples swing between about 0.5 and 1.05. Rerun alone with one worker on `55f84da`, all 3 fail; on `eb4bd22`, 2 of 3 fail. The cause is this machine plus critic #80, not this week's merges. Owner: please confirm these pass on the laptop.
+  - The a11y every-screen specs took 1.2 min on desktop (the budget is 180 s), so there's more headroom than last run.
+- **Determinism:** goldens reproduce in Node (unit). In Chromium, the A4 rollout hash, the A5 claim, the A6 check and the A6 box 5 timing (12.26 s, equal to `claim.json`) all match.
+- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`. No WebGPU. The network is mocked in the new tests. Since `eb4bd22`, `tests/` only gained tests and audit steps: one a11y comment line was reworded and duplicate imports were merged in `offerings.test.ts`.
+- **WebKit is still unavailable.** The sandbox blocks Playwright's WebKit download, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
 
-Run in Chromium at 390×844 touch, standing in for WebKit, which is unavailable. Re-run at `eb4bd22` (`policyRemix.spec.ts`) with the same result. `policyRemix.spec.ts` (#72) now covers the full acceptance flow: open → replay → check → verified → remix → share → reopen in a fresh page. The Hugging Face fetch is mocked from the fixture.
+Run in Chromium at 390×844 touch, standing in for WebKit (unavailable), with the Hugging Face fetch mocked from the fixture. The shared-brain flow (`policyRemix`) and the own-brain flow (`ownClaim`: time → share → fresh page → verified) both pass.
 
-1. **Open a shared recipe with a policy and a claim: works.** The claim reads in plain words.
-2. **Weights download and the hash checks out: works, with the network mocked.** Only the one brain file is fetched, after a tap.
-3. **Policy runs, the score matches, and the page says "verified on this device": works.** It takes 2.0 s for 8 runs.
-   - Rough edges (critic #64, still open): after "verified" the lap time leaves the bar, and the hint and Details still say "not checked on this device yet".
-4. **Remix and share their own link: works.** The shared link keeps the brain address, its fingerprint and the claim. Reopened in a fresh browser, it verifies again.
+1. **Open a shared recipe with a policy and a claim: works**, but the first thing it offers is wrong (critic #89, high). On an own-brain link, the primary button is "Run its program", which runs starter code and goes "Off the track!" at 5.4 s, under the lap-time claim.
+2. **Weights download and the hash checks out: works, with the network mocked.**
+3. **Policy runs, the score matches, "verified on this device": works** (critic #64 rough edges remain).
+4. **Remix and share their own link: works.** It now also works for a person's own brain (A6 box 5).
 
-Still blocking: the real Hugging Face upload of the A5 brain, and the same flow on the owner's iPhone (both **(owner)**).
+Still blocking: #89, the real Hugging Face upload of the A5 brain, A6 box 2 (owner decision), and the same flow on the owner's iPhone (all **(owner)** except #89).
 
 ## Open `qa` and `critic` issues
 
-- **High:** none.
+- **High:** critic #89 (core).
 - **Medium:**
   - qa: #49 (ux).
-  - critic: #84 (core, security), #79 (ux), #78 (ux), #75 (core), #69 (core, security), #64 (core), #54 (ux), #53 (core, security), #45 (ux, a11y), #41 (core).
+  - critic: #84 (core, security), #79 (ux), #75 (core), #69 (core, security), #64 (core), #54 (ux), #53 (core, security), #45 (ux, a11y), #41 (core).
 - **Low:**
-  - qa: #58 (ux), #50 (ux), #30 (core).
+  - qa: #92 (core, new), #58 (ux), #50 (ux), #30 (core).
   - critic: #85 (core, security), #80 (core), #70 (core, security), #61 (core), #60 (core, security), #46, #35, #34, #27, #26.
-- New since the last run (critic): #75, #78, #79, #80. Closed since the last run: none.
+- New since the last run: #89 (critic), #92 (qa). Closed since the last run: #78 (fix confirmed).
 
 ## Log
 
+- 2026-11-24:
+  - No open builder PRs. #88 (A6 box 5) and #91 (fix #78) merged unreviewed by QA, so they were checked on `main` 55f84da.
+  - Unit 711; e2e 234 passed + 2 WebKit skips; 3 "program keeps real time" gates fail on this container, at the old `main` too (evidence on #80).
+  - #78 confirmed fixed. #89 (high) reproduces. Filed #92 (low).
 - 2026-11-21 (run 2):
   - No open builder PRs. #82 and #77 merged; `main` eb4bd22 is green: 698 unit, 228 e2e + 2 WebKit skips; one a11y desktop timeout passed on two clean reruns (~10 % headroom).
   - Merge resolution checked at 390×844: own-brain hint shows correctly. #65 confirmed fixed (closed by #82). No new issues.
