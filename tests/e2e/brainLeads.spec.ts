@@ -47,6 +47,8 @@ function watchErrors(page: Page): string[] {
 }
 
 async function openUrl(page: Page, url: string): Promise<void> {
+  // From a blank page, so a new link is a new document (not just a hash change on the old one).
+  await page.goto("about:blank");
   await page.goto(url);
   await page.waitForFunction(() => window.__paiSim?.ready || window.__paiSim?.error, null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.__paiSim.error)).toBeNull();
@@ -79,6 +81,10 @@ async function attachAndShare(page: Page): Promise<ShareState & { link: string }
   await brainPanel(page).getByRole("button", { name: "Add brain" }).tap();
   await expect(brainPanel(page).getByRole("status")).toHaveText("Brain added.");
   await page.getByRole("button", { name: "Close the builder" }).tap();
+  return shareLink(page);
+}
+
+async function shareLink(page: Page): Promise<ShareState & { link: string }> {
   await page.getByRole("button", { name: "Share recipe", exact: true }).tap();
   const dialog = page.getByRole("dialog", { name: "Share recipe" });
   const field = dialog.getByRole("textbox", { name: "Link" });
@@ -138,7 +144,18 @@ test.describe("#89 on a phone", () => {
     await fresh.emulateMedia({ colorScheme: "dark" });
     await fresh.screenshot({ path: `${SHOTS}/brain-leads-phone-check-dark.png` });
     await fresh.emulateMedia({ colorScheme: "light" });
-    await bar(fresh).getByRole("button", { name: "Run its program instead" }).tap();
+
+    // Change the body and the brain no longer fits: it's hidden, so the program leads (without "instead").
+    await fresh.getByRole("button", { name: "Build", exact: true }).tap();
+    const large = builder(fresh).getByRole("radio", { name: /Large chassis/ });
+    await large.scrollIntoViewIfNeeded();
+    await large.check();
+    await expect(bar(fresh).locator(".remix-fit")).toContainText("won't drive this one");
+    await expect.poll(() => actions(fresh)).toEqual(["*Run its program", "Dismiss"]);
+    await fresh.getByRole("button", { name: "Close the builder" }).tap();
+    await fresh.screenshot({ path: `${SHOTS}/brain-leads-phone-other-body.png` });
+    await audit(fresh, "brain hidden, program leads");
+    await bar(fresh).getByRole("button", { name: "Run its program" }).tap();
     await expect.poll(() => fresh.evaluate(() => window.__paiSim.program().state)).toBe("running");
     expect(freshErrors).toEqual([]);
   });
@@ -161,6 +178,23 @@ test.describe("#89 on a desktop", () => {
       await page.emulateMedia({ colorScheme: scheme });
       await audit(page, `desktop, ${scheme}`);
     }
+    expect(errors).toEqual([]);
+  });
+
+  test("the starter blocks, and Code after them, aren't put in links either", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    await openUrl(page, "./?env=line");
+    const code = page.getByRole("complementary", { name: "Program your robot" });
+    const view = (name: "Blocks" | "Code") => code.getByRole("button", { name, exact: true });
+    await page.getByRole("button", { name: "Code", exact: true }).tap();
+    await view("Blocks").tap();
+    await expect(code.locator(".c-blocks .blocklySvg").first()).toBeVisible({ timeout: 60_000 });
+    expect((await shareLink(page)).program).toBeUndefined();
+    // Back to Code: the editor now shows the blocks' code, still untouched.
+    await view("Code").tap();
+    await expect(code.getByRole("textbox", { name: "Program" })).toHaveValue(/Made from your blocks/);
+    expect((await shareLink(page)).program).toBeUndefined();
     expect(errors).toEqual([]);
   });
 });

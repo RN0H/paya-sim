@@ -318,13 +318,6 @@ export class RemixBar {
     this.fits = note === null;
     if (this.watchBtn) this.watchBtn.hidden = !this.fits;
     this.syncCheckHidden();
-    // With the brain hidden, the program is all the bar offers: it leads, without "instead".
-    const run = this.runBtn;
-    if (run && this.runBesideBrain) {
-      const lead = !this.fits;
-      run.className = `${buttonClass(lead ? "primary" : "secondary")} c-run`;
-      run.textContent = runLabel(!lead);
-    }
     const n = this.fitNote;
     // Empty when it fits (CSS takes it out of the layout but keeps it for
     // screen readers); never `hidden` or `display: none`, so a change is announced.
@@ -333,6 +326,14 @@ export class RemixBar {
 
   private syncCheckHidden(): void {
     if (this.checkBtn) this.checkBtn.hidden = !this.fits && this.checkState === "idle";
+    // With the brain hidden (and no check still stopping), the program is all
+    // the bar offers: it leads, without "instead". One primary button at a time.
+    const run = this.runBtn;
+    if (run && this.runBesideBrain) {
+      const lead = !this.fits && this.checkState === "idle";
+      run.className = `${buttonClass(lead ? "primary" : "secondary")} c-run`;
+      run.textContent = runLabel(!lead);
+    }
   }
 
   /** Show whether the shared brain is loading or driving. */

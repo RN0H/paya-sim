@@ -19,6 +19,9 @@ describe("isStarterProgram", () => {
     expect(countStacks(STARTER_BLOCKS)).toBe(1);
     expect(isStarterProgram({ language: "javascript", code: STARTER_BLOCKS_CODE, blocks: STARTER_BLOCKS })).toBe(true);
     expect(isStarterProgram({ language: "javascript", code: STARTER_BLOCKS_CODE, blocks: stripBlockIds(STARTER_BLOCKS) })).toBe(true);
+    // Blocks → back to Code without editing: the editor holds the blocks' code, with no blocks.
+    expect(isStarterProgram({ language: "javascript", code: STARTER_BLOCKS_CODE })).toBe(true);
+    expect(isStarterProgram({ language: "python", code: STARTER_BLOCKS_CODE })).toBe(false);
   });
 
   it("any change makes it the sharer's program", () => {

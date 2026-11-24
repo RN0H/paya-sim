@@ -60,5 +60,6 @@ const same = (a: string, b: string): boolean => a.replace(/\r\n?/g, "\n").trim()
 export function isStarterProgram(p: ProgramLike): boolean {
   if (p.blocks !== undefined) return same(p.code, STARTER_BLOCKS_CODE) && countStacks(p.blocks) === 1;
   if (p.language === "python") return same(p.code, STARTER_PYTHON);
-  return same(p.code, STARTER_CODE);
+  // Opening Blocks and going back to Code leaves the starter blocks' code in the editor.
+  return same(p.code, STARTER_CODE) || same(p.code, STARTER_BLOCKS_CODE);
 }
