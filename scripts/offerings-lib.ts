@@ -45,8 +45,10 @@ export const MAZE_PROGRAM = `// Find the way out of the maze: drive ahead until 
 const TURNS = ["left", "left", "right", "right"];
 const CLOSE = 0.2;      // metres: this close to a wall, it's time to turn
 const QUARTER = 0.76;   // seconds of spinning for a quarter turn
-const SPIN = 0.3;       // how fast it spins
-const SPEED = 0.5;      // how fast it drives
+const SPIN = 0.3;       // how fast it spins (wheel speed, -1 to 1)
+const SPEED = 0.5;      // how fast it drives (wheel speed, -1 to 1)
+// Different robots turn at different speeds, so with another robot
+// change QUARTER until its turns are square.
 let next = 0;           // which turn on the list comes next
 let spinUntil = -1;
 let spinLeft = true;
