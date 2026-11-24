@@ -1451,3 +1451,13 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     `tests/e2e/ownClaim.spec.ts`, axe steps in `a11y.spec.ts` (own tests,
     so the every-screen walk keeps its time budget).
   - Left for A6: box 2 (owner: "on open" vs "on tap"). Then A7.
+- 2026-11-24 (fix #78, experience lane): the maze Offering's program now gets
+  out. It used the generic "Avoid obstacles" example, which never finds the
+  exit. With one forward sensor, a wall-follower escaped at only 6 of 18
+  tunings tried (chaotic), so the entry ships a program that knows the way:
+  drive until a wall is close, then take the next turn on its list
+  (`MAZE_PROGRAM` in `scripts/offerings-lib.ts`; escapes in ~22 s, and still
+  escapes with its quarter-turn time off by ±3%). The card says so in plain
+  words. `tests/unit/offerings.test.ts` now runs every Offering that comes
+  with a program in its environment and requires success; `offerings.spec.ts`
+  taps "Run its program" on a phone and waits for "You escaped the maze!".

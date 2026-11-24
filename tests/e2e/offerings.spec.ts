@@ -140,6 +140,28 @@ for (const [size, device] of [["phone", PHONE], ["desktop", {}]] as const) {
   });
 }
 
+test.describe("phone, the maze entry (#78)", () => {
+  test.use({ ...PHONE, storageState: { cookies: [], origins: [] } });
+
+  test("tapping \"Run its program\" on the maze entry drives the robot out of the maze", async ({ page }) => {
+    // About 22 s of robot time; a software-rendered browser runs at ≥ 80% real time.
+    test.setTimeout(150_000);
+    const errors = watchErrors(page);
+    const asked = await offline(page);
+    await page.goto("./?offerings");
+    await ready(page);
+    const e = LISTED.find((x) => x.id === "maze")!;
+    await Promise.all([page.waitForEvent("load"), gallery(page).getByRole("link", { name: e.title, exact: true }).tap()]);
+    await showsRecipe(page, e.link);
+    await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Run its program" }).tap();
+    await expect.poll(() => page.evaluate(() => window.__paiSim.goal()?.state), { timeout: 100_000, intervals: [1000] }).toBe("success");
+    await expect(page.locator("#goal")).toContainText("You escaped the maze!");
+    await page.screenshot({ path: `${SHOTS}/offerings-maze-escaped-phone.png` });
+    expect(errors).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+});
+
 test.describe("desktop, keyboard only", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

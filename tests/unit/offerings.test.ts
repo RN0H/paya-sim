@@ -6,7 +6,10 @@
  * the list the gallery shows leaves drafts out.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadEngine, Sim, type Mujoco } from "../../src/physics/engine";
+import { Controller, InlineBrain } from "../../src/control/controller";
+import { envScene, GoalTracker, simView, type TrackedStatus } from "../../src/envs";
 import { decodeShare, payloadFromHash } from "../../src/share/link";
 import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
 import { findEnv } from "../../src/envs";
@@ -88,6 +91,55 @@ describe("offerings.json", () => {
       expect({ title: e.title, text: e.text, alt: e.alt, badges: e.badges }).toEqual({ title: r.title, text: r.text, alt: r.alt, badges: r.badges });
     }
   });
+});
+
+/**
+ * #78: a curated recipe that comes with a program must actually work. Each
+ * one is run, headless, in its own environment (the decoded link, exactly
+ * as a visitor gets it) and must meet the goal before time runs out.
+ */
+describe("every Offering that comes with a program does what it says", () => {
+  let mj: Mujoco;
+  const sims: Sim[] = [];
+  beforeAll(async () => {
+    mj = await loadEngine();
+  });
+  afterAll(() => {
+    while (sims.length) sims.pop()!.dispose();
+  });
+
+  const withPrograms = FILE.entries.filter((e) => e.badges.includes("program"));
+  it("there are some", () => {
+    expect(withPrograms.map((e) => e.id)).toEqual(expect.arrayContaining(["line-program", "maze"]));
+  });
+
+  for (const e of withPrograms) {
+    it(`${e.id}: its program meets the goal within the time limit`, async () => {
+      const read = await decodeShare(payloadFromHash(e.link)!);
+      if (!read.ok) throw new Error(read.error);
+      const { robot, env: envId, program } = read.state;
+      expect(robot, e.id).toBeDefined();
+      expect(program?.language, e.id).toBe("javascript");
+      const env = findEnv(envId);
+      const built = envScene(env, robot!);
+      if (!built.ok) throw new Error(built.errors.join(" "));
+      const sim = new Sim(mj, built.xml);
+      sims.push(sim);
+      const brain = new InlineBrain();
+      const ctl = new Controller(sim, program!.code, brain);
+      brain.controller = ctl;
+      const tracker = new GoalTracker(env);
+      let status: TrackedStatus = tracker.status;
+      const steps = Math.round((env.timeLimit + 1) / sim.timestep);
+      for (let i = 0; i < steps && status.state === "running"; i++) {
+        expect(ctl.beforeStep()).toBe(true);
+        sim.step();
+        status = tracker.update(simView(sim));
+      }
+      expect(sim.instabilityCount(), e.id).toBe(0);
+      expect(status.state, `${e.id}: ${status.message}`).toBe("success");
+    }, 60_000);
+  }
 });
 
 describe("offeringsModel", () => {

@@ -31,6 +31,44 @@ function program(id: string) {
   return { language: "javascript" as const, code: ex.code };
 }
 
+/**
+ * The maze entry's program (#78). The generic "Avoid obstacles" example
+ * never finds the exit here, so this one knows the way: drive ahead until
+ * a wall is close, then take the next turn on its list. Spinning on the
+ * spot for QUARTER seconds is a quarter turn for the Sensor bot; the
+ * program still gets out with QUARTER anywhere from 0.74 to 0.78.
+ * tests/unit/offerings.test.ts runs it in the maze and checks it escapes.
+ */
+export const MAZE_PROGRAM = `// Find the way out of the maze: drive ahead until a wall is close,
+// then take the next turn on the list. The list is the way out of
+// this maze; change it (and add turns) to solve a different one.
+const TURNS = ["left", "left", "right", "right"];
+const CLOSE = 0.2;      // metres: this close to a wall, it's time to turn
+const QUARTER = 0.76;   // seconds of spinning for a quarter turn
+const SPIN = 0.3;       // how fast it spins
+const SPEED = 0.5;      // how fast it drives
+let next = 0;           // which turn on the list comes next
+let spinUntil = -1;
+let spinLeft = true;
+
+function loop() {
+  const d = robot.read("distance"); // metres to what's ahead, or -1 if nothing
+  if (robot.time < spinUntil) {
+    // Still turning on the spot.
+    if (spinLeft) robot.setWheels(-SPIN, SPIN);
+    else robot.setWheels(SPIN, -SPIN);
+  } else if (d >= 0 && d < CLOSE && next < TURNS.length) {
+    // A wall ahead: start the next turn on the list.
+    spinLeft = TURNS[next] === "left";
+    next = next + 1;
+    spinUntil = robot.time + QUARTER;
+    robot.setWheels(0, 0);
+  } else {
+    robot.setWheels(SPEED, SPEED);  // the way ahead is clear
+  }
+}
+`;
+
 type Entry = Omit<Offering, "link"> & { recipe: ShareState };
 
 /** The curated entries, in the order the gallery shows them. */
@@ -73,10 +111,10 @@ export function offeringRecipes(policyUrl: string): Entry[] {
     {
       id: "maze",
       title: "Find the way out of a maze",
-      text: "Drive the Sensor bot through the walls yourself, or run its program that steers around them.",
+      text: "Drive the Sensor bot out yourself, or run its program: it follows a list of turns, one at each wall.",
       alt: "The Sensor bot inside a maze of low walls.",
       badges: ["drive", "program"],
-      recipe: { v: 2, robot: templateSpec("sensor-bot"), env: "maze", program: program("avoid") },
+      recipe: { v: 2, robot: templateSpec("sensor-bot"), env: "maze", program: { language: "javascript", code: MAZE_PROGRAM } },
     },
     {
       id: "sumo",
