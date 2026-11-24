@@ -27,6 +27,7 @@ import { isSoftwareRenderer } from "./render/software";
 import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
+import { isStarterProgram, STARTER_CODE, STARTER_PYTHON } from "./control/starters";
 import { claimSummary, deviceDetails, shareDetails } from "./share/details";
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
@@ -1179,9 +1180,6 @@ async function main(): Promise<void> {
       onStop: () => stopProgram("Stopped."),
     });
     if (opened?.program) code.restore(opened.program);
-    // A link without a program opens with the starter program; while that's
-    // untouched, re-sharing leaves it out, so the same recipe gives the same link.
-    const starterProgram = opened && !opened.program ? JSON.stringify(code.program()) : null;
     syncUi();
 
     // ---- Share + remix ---------------------------------------------------------
@@ -1189,7 +1187,10 @@ async function main(): Promise<void> {
     const snapshot = (): ShareCore | string => {
       const p = code.program();
       const extra: Pick<ShareCore, "program" | "policy" | "ingredients" | "result"> = {};
-      if (starterProgram === null || JSON.stringify(p) !== starterProgram) extra.program = p.blocks ? { ...p, blocks: stripBlockIds(p.blocks) } : p;
+      // The editor's untouched starting point isn't the sharer's program (#89):
+      // links leave it out, so the receiver isn't offered "Run its program" for
+      // placeholder code, and the same recipe gives the same link.
+      if (!isStarterProgram(p)) extra.program = p.blocks ? { ...p, blocks: stripBlockIds(p.blocks) } : p;
       // A policy and ingredients from the opened link travel with its robot or
       // scene (nothing here edits them yet), but not to a different scene.
       const sameKind = cur.sceneId === BUILD_SCENE ? !!opened?.robot : cur.sceneId === opened?.scene;
@@ -1253,13 +1254,15 @@ async function main(): Promise<void> {
         url: openedUrl,
         details: shareDetails(shared),
         parent: shared.parent ? { name: coreName(shared.parent), url: await shareUrl(siteUrl(), shared.parent) } : null,
-        run: shared.program
-          ? () => {
-              // Blocks run as blocks: show them (Blockly needs to be on screen to start).
-              if (shared.program?.blocks && !codeOpen) setCodeOpen(true, false);
-              code.run();
-            }
-          : undefined,
+        // Older links carry the starter code too: it isn't "its program" (#89).
+        run:
+          shared.program && !isStarterProgram(shared.program)
+            ? () => {
+                // Blocks run as blocks: show them (Blockly needs to be on screen to start).
+                if (shared.program?.blocks && !codeOpen) setCodeOpen(true, false);
+                code.run();
+              }
+            : undefined,
         watch: policy ? { start: () => void startWatching(policy), stop: () => stopWatching(null) } : undefined,
         // A claim that can't be checked here (its brain doesn't fit this body) isn't headlined.
         claim: linkBrainFits ? claimSummary(shared) : null,
@@ -1687,23 +1690,6 @@ async function main(): Promise<void> {
 
 /** Where the camera looks during the tour's demo drive: the robot starts at the origin and drives up to ~2.5 m along +x. */
 const DEMO_VIEW = { center: [1.2, 0, 0.1], radius: 1.5, from: [0.3, -1, 0.7] } as const;
-
-/** What the code editor starts with. */
-const STARTER_CODE = `// Your robot's program. Pick an example above, or write your own.
-// Top-level code runs once; loop() runs 50 times a second.
-
-function loop() {
-  robot.setWheels(0.5, 0.5); // both wheels half speed forward
-}
-`;
-
-/** What the code editor starts with in Python. */
-const STARTER_PYTHON = `# Your robot's program in Python. Pick an example above, or write your own.
-# Top-level code runs once; loop() runs 50 times a second.
-
-def loop():
-    robot.set_wheels(0.5, 0.5)  # both wheels half speed forward
-`;
 
 function makeCurrent(sim: Sim, sceneId: string, envId: string | null): Current {
   // Only the bundled scene: a user's own file with similar names isn't steered.
