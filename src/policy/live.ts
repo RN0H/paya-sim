@@ -14,7 +14,7 @@ import type { RobotSpec } from "../robot/spec";
 import type { PolicyRef } from "../share/link";
 import { PolicyDriver, TraceHasher } from "./driver";
 import { madeForThisBody } from "./fit";
-import { bindPolicy, type PolicyBinding } from "./io";
+import { bindPolicy, readsCommand, type PolicyBinding, type SteerSource } from "./io";
 import type { Mlp } from "./mlp";
 
 export const OTHER_BODY = "This robot's brain was made for a different body, so we won't run it on this one. Open the original link to watch it.";
@@ -34,6 +34,8 @@ export class LivePolicy {
     private readonly binding: PolicyBinding,
     controlHz: number,
     private readonly traceSteps = LIVE_TRACE_STEPS,
+    /** True when the brain reads a steering command, so the drive pad steers it. */
+    readonly steerable = false,
   ) {
     this.driver = new PolicyDriver(sim, mlp, binding, controlHz);
     this.trace = new TraceHasher(sim);
@@ -71,12 +73,14 @@ export type LiveStart = { ok: true; run: LivePolicy } | { ok: false; errors: str
 /**
  * Start a policy on the robot in `sim` (which must be the scene built from
  * `spec`). Resets the sim first, so the run starts from the beginning.
- * Refuses a policy made for another body.
+ * Refuses a policy made for another body. `steer` (the drive pad) steers a
+ * brain that reads a steering command; once steered, the run is no longer
+ * the shared run itself, so its trace hash can differ from the claim's.
  */
-export function startLivePolicy(sim: Sim, spec: RobotSpec, policy: PolicyRef, mlp: Mlp, traceSteps = LIVE_TRACE_STEPS): LiveStart {
+export function startLivePolicy(sim: Sim, spec: RobotSpec, policy: PolicyRef, mlp: Mlp, traceSteps = LIVE_TRACE_STEPS, steer?: SteerSource): LiveStart {
   if (!madeForThisBody(policy, spec)) return { ok: false, errors: [OTHER_BODY] };
-  const bound = bindPolicy(sim, policy.io, mlp);
+  const bound = bindPolicy(sim, policy.io, mlp, steer);
   if (!bound.ok) return { ok: false, errors: bound.errors };
   sim.reset();
-  return { ok: true, run: new LivePolicy(sim, mlp, bound.binding, policy.io.controlHz, traceSteps) };
+  return { ok: true, run: new LivePolicy(sim, mlp, bound.binding, policy.io.controlHz, traceSteps, readsCommand(policy.io)) };
 }
