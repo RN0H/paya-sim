@@ -19,6 +19,7 @@ export interface ShareDialogOptions {
 import { button, buttonClass, el } from "./components";
 import type { DetailRow } from "../share/details";
 import { remixActions, runLabel, type RemixAction } from "./remixActions";
+import { OFFERING_NEXT } from "./offeringsModel";
 
 /** Links longer than this may be cut by some chat apps and browsers. */
 const LONG_LINK = 2000;
@@ -218,8 +219,14 @@ export interface RemixInfo {
   url: string;
   /** The link that one was remixed from, if any. */
   parent: { name: string; url: string } | null;
-  /** Runs the link's program (absent when it has none). */
-  run?: () => void;
+  /** Runs the link's program, or stops it (absent when it has none). */
+  run?: { start(): void; stop(): void };
+  /**
+   * #79: the page was opened from an Offering in the gallery. The bar then
+   * names what the visitor picked (its title and sentence) and what to do
+   * next, instead of "Remixed from …" (which is for links someone sent).
+   */
+  offering?: { title: string; text: string } | null;
   /** Plays the link's robot driven by its brain (policy), or stops it (absent when it has none). */
   watch?: { start(): void; stop(): void };
   /** "Check it on this device": re-runs the claim here, or cancels (absent when there's no claim to check). */
@@ -262,6 +269,8 @@ export class RemixBar {
   /** "Run its program", and whether it sits beside a brain (then it follows, as "… instead"). */
   private runBtn: HTMLButtonElement | null = null;
   private runBesideBrain = false;
+  private programRunning = false;
+  private textEl: HTMLElement | null = null;
   private checkState: CheckState = "idle";
   private checkStatus: HTMLElement | null = null;
   private detailsEl: HTMLDetailsElement | null = null;
@@ -332,8 +341,26 @@ export class RemixBar {
     if (run && this.runBesideBrain) {
       const lead = !this.fits && this.checkState === "idle";
       run.className = `${buttonClass(lead ? "primary" : "secondary")} c-run`;
-      run.textContent = runLabel(!lead);
+      run.textContent = runLabel(!lead, this.programRunning);
     }
+  }
+
+  /** #79: while the program runs, "Run its program" becomes "Stop the program" (like "Stop watching"). */
+  setProgramRunning(running: boolean): void {
+    if (this.programRunning === running) return;
+    this.programRunning = running;
+    const run = this.runBtn;
+    if (!run) return;
+    const lead = !this.runBesideBrain || (!this.fits && this.checkState === "idle");
+    run.textContent = runLabel(!lead, running);
+  }
+
+  /**
+   * Move focus to the bar's text, so a screen reader reads what opened and
+   * the next Tab reaches its buttons (#79: used when an Offering opens).
+   */
+  focusText(): void {
+    if (!this.root.hidden) this.textEl?.focus();
   }
 
   /** Show whether the shared brain is loading or driving. */
@@ -348,13 +375,18 @@ export class RemixBar {
 
   show(info: RemixInfo): void {
     const link = (name: string, url: string) => el("a", { href: url, target: "_blank", rel: "noopener" }, `“${name}”`);
-    const text = el(
-      "p",
-      { className: "remix-text" },
-      el("strong", {}, "Remixed from ", link(info.name, info.url)),
-      ": you're editing your own copy; that link won't change. Press “Share recipe” for a link to yours.",
-    );
-    if (info.parent) text.append(" ", el("span", { className: "remix-parent" }, "It was itself remixed from ", link(info.parent.name, info.parent.url), "."));
+    // An Offering says what the visitor picked; a link someone sent says where it came from.
+    const text = info.offering
+      ? el("p", { className: "remix-text remix-offering", tabIndex: -1 }, el("strong", {}, `${info.offering.title}.`), ` ${info.offering.text} ${OFFERING_NEXT}`)
+      : el(
+          "p",
+          { className: "remix-text", tabIndex: -1 },
+          el("strong", {}, "Remixed from ", link(info.name, info.url)),
+          ": you're editing your own copy; that link won't change. Press “Share recipe” for a link to yours.",
+        );
+    if (info.parent && !info.offering) text.append(" ", el("span", { className: "remix-parent" }, "It was itself remixed from ", link(info.parent.name, info.parent.url), "."));
+    this.textEl = text;
+    this.programRunning = false;
     const buttons = el("div", { className: "remix-buttons" });
     // When there's a brain it leads; a program that came along follows (#89).
     this.runBtn = null;
@@ -363,7 +395,7 @@ export class RemixBar {
       run: (primary) => {
         const run = info.run!;
         const runBtn = (this.runBtn = button(runLabel(!!info.watch), { variant: primary ? "primary" : "secondary", className: "c-run" }));
-        runBtn.addEventListener("click", () => run());
+        runBtn.addEventListener("click", () => (this.programRunning ? run.stop() : run.start()));
         return runBtn;
       },
       watch: (primary) => {

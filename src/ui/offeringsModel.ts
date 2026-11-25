@@ -86,3 +86,30 @@ export function previewPath(id: string): string {
 export function badgeLabel(b: Badge): string {
   return BADGES[b];
 }
+
+/**
+ * #79: the address parameter that says which Offering a page was opened
+ * from, so the page can greet the visitor with what they picked instead of
+ * "Remixed from …".
+ */
+export const OFFERING_PARAM = "offering";
+
+/** What to do next, under an opened Offering's title and sentence. */
+export const OFFERING_NEXT = "Change anything you like, then press “Share recipe” to share your version.";
+
+/** The address that opens entry `e` from the gallery: `site`, then `?offering=<id>`, then its recipe. */
+export function offeringUrl(site: string, e: Pick<Offering, "id" | "link">): string {
+  return `${site}?${OFFERING_PARAM}=${encodeURIComponent(e.id)}${e.link}`;
+}
+
+/**
+ * The listed entry an address names (`id`, from `?offering=`), only when its
+ * recipe is exactly the page's link (`hash`). Anything else (no id, an
+ * unknown id, a draft, a different recipe) gives null, so a hand-made address
+ * can't put an Offering's title on someone else's recipe: that page gets the
+ * ordinary "Remixed from …" bar.
+ */
+export function offeringFor(file: OfferingsFile, id: string | null, hash: string): Offering | null {
+  if (!id) return null;
+  return listed(file).find((e) => e.id === id && e.link === hash) ?? null;
+}

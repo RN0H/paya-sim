@@ -2373,3 +2373,8 @@ a {
 .brain-status:empty {
   display: none;
 }
+
+/* #79: the bar's text takes focus when an Offering opens (for screen readers); no ring needed, like a dialog's heading. */
+.remix-text:focus {
+  outline: none;
+}
