@@ -1072,6 +1072,7 @@ async function main(): Promise<void> {
     const startChecking = async (shared: ShareState, policy: PolicyRef, claim: ClaimedResult) => {
       checking?.abort();
       const ctl = (checking = new AbortController());
+      const env = shared.env ?? DEFAULT_ENV_ID;
       checkVerdict = null;
       remixBar?.setChecking("running", "Getting the robot's brain file and checking its fingerprint…");
       remixBar?.setDeviceDetails([]);
@@ -1079,14 +1080,19 @@ async function main(): Promise<void> {
       let run: import("./policy/verify").CheckRun | null;
       try {
         mod = watchMod ??= await import("./policy/watch");
-        const brain = live && liveMlp && !liveOwn ? ({ ok: true, mlp: liveMlp } as const) : await mod.loadSharedBrain(policy, ctl.signal);
-        if (ctl.signal.aborted) run = null;
+        // A claim not measured from the world's standard starts is never run or fetched (critic #95).
+        const brain = mod.unstandardClaim(env, claim)
+          ? null
+          : live && liveMlp && !liveOwn
+            ? ({ ok: true, mlp: liveMlp } as const)
+            : await mod.loadSharedBrain(policy, ctl.signal);
+        if (ctl.signal.aborted || brain === null) run = null;
         else if (!brain.ok) run = { ok: false, error: brain.error };
         else {
           const total = claim.seeds.length;
           remixBar?.setChecking("running", `Running it here: 0 of ${total} runs done…`);
           run = await mod.checkOnDevice(
-            { spec: shared.robot!, env: shared.env ?? DEFAULT_ENV_ID, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
+            { spec: shared.robot!, env, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
             {
               wasmUrl,
               signal: ctl.signal,
@@ -1101,7 +1107,7 @@ async function main(): Promise<void> {
       if (checking !== ctl) return; // replaced by a newer check
       checking = null;
       const outcome = mod
-        ? mod.checkOutcome(claim, run)
+        ? mod.checkOutcome(claim, run, env)
         : run === null
           ? ({ kind: "didnt-finish", message: "Didn't finish on this device, so the result wasn't checked." } as const)
           : ({ kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${WATCH_FAILED}` } as const);
