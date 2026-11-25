@@ -5,7 +5,7 @@
  * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
  * error, a toast, a shared recipe's Details, A6's check verdict and A6's "Give it a brain", with its lap time) on desktop and on a 390×844 touch phone, in light and
- * dark mode: zero serious or critical violations. Each state is
+ * dark mode: zero serious or critical violations. A recipe opened from Offerings (#79) has its own test. Each state is
  * screenshotted for a by-eye check. Separate checks: light/dark follow the
  * device setting (page and 3D sky), and reduced motion stops animations and
  * camera gliding.
@@ -442,6 +442,31 @@ for (const scheme of ["light", "dark"] as const) {
       });
     });
   });
+}
+
+// #79: a recipe opened from Offerings names what was picked; its bar, with its program running.
+for (const scheme of ["light", "dark"] as const) {
+  for (const [size, device] of [["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ["desktop", {}]] as const) {
+    test.describe(`an opened Offering, ${size}, ${scheme}`, () => {
+      test.use({ ...device, colorScheme: scheme });
+      test(`an Offering's bar passes the accessibility check (${size}, ${scheme})`, async ({ page }) => {
+        const errors = watchErrors(page);
+        const offerings = JSON.parse(readFileSync(new URL("../../src/ui/offerings.json", import.meta.url), "utf8")) as { entries: { id: string; link: string; title: string }[] };
+        const e = offerings.entries.find((x) => x.id === "line-program")!;
+        await open(page, `./?offering=${e.id}${e.link}`);
+        const bar = page.getByRole("region", { name: "Remix" });
+        await expect(bar).toContainText(e.title);
+        await audit(page, "an opened Offering");
+        await page.screenshot({ path: `${SHOTS}/a11y-offering-opened-${size}-${scheme}.png` });
+        await bar.getByRole("button", { name: "Run its program" }).click();
+        await expect(bar.getByRole("button", { name: "Stop the program" })).toBeVisible();
+        await audit(page, "an opened Offering, its program running");
+        await bar.getByRole("button", { name: "Stop the program" }).click();
+        await expect(bar.getByRole("button", { name: "Run its program" })).toBeVisible();
+        expect(errors).toEqual([]);
+      });
+    });
+  }
 }
 
 test.describe("on a phone", () => {

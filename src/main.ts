@@ -48,7 +48,8 @@ import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import { Guide, Welcome } from "./ui/firstRun";
 import { createHint } from "./ui/hint";
-import { Offerings } from "./ui/offerings";
+import { findOffering, Offerings } from "./ui/offerings";
+import { OFFERING_PARAM, offeringUrl } from "./ui/offeringsModel";
 import {
   applyChoice,
   choiceOf,
@@ -628,6 +629,7 @@ async function main(): Promise<void> {
       banner.show(cur.envId ? findEnv(cur.envId) : null, cur.envId ? builtSpec : null);
       if (goal) banner.update(goal.status);
       const hasDrive = cur.drive !== null;
+      remixBar?.setProgramRunning(program !== null);
       // A brain that reads a steering command is steered with the pad (A7); others drive alone.
       // A robot without wheels (a walker) shows it only for a brain that reads steering.
       pad.hidden = program !== null || (live !== null ? !live.steerable : !hasDrive);
@@ -684,6 +686,7 @@ async function main(): Promise<void> {
       else url.searchParams.delete("env");
       // The sim isn't the link's any more: a reload keeps what's showing.
       url.hash = "";
+      url.searchParams.delete(OFFERING_PARAM);
       history.replaceState(null, "", url);
     };
 
@@ -1275,6 +1278,7 @@ async function main(): Promise<void> {
       const offStandard =
         !!shared.result && standardSeeds(claimEnv) !== null && !isStandardClaim(claimEnv, shared.result.seeds) && compareEngine(shared.result.engine) === "same";
       originalFits = !!(policy && shared.parent?.robot && madeForThisBody(policy, shared.parent.robot));
+      const fromOffering = await findOffering(params.get(OFFERING_PARAM), new URL(openedUrl).hash);
       (remixBar = new RemixBar($("#remix"))).show({
         name: coreName(shared),
         url: openedUrl,
@@ -1283,12 +1287,17 @@ async function main(): Promise<void> {
         // Older links carry the starter code too: it isn't "its program" (#89).
         run:
           shared.program && !isStarterProgram(shared.program)
-            ? () => {
-                // Blocks run as blocks: show them (Blockly needs to be on screen to start).
-                if (shared.program?.blocks && !codeOpen) setCodeOpen(true, false);
-                code.run();
+            ? {
+                start: () => {
+                  // Blocks run as blocks: show them (Blockly needs to be on screen to start).
+                  if (shared.program?.blocks && !codeOpen) setCodeOpen(true, false);
+                  code.run();
+                },
+                stop: () => stopProgram("Stopped."),
               }
             : undefined,
+        // #79: opened from the gallery: greet with what was picked (only if the address's entry is exactly this recipe).
+        offering: fromOffering ? { title: fromOffering.title, text: fromOffering.text } : null,
         watch: policy ? { start: () => void startWatching(policy), stop: () => stopWatching(null) } : undefined,
         // A claim that can't be checked here (its brain doesn't fit this body) isn't headlined; one not
         // measured from the world's standard starts (same version, so that's the only reason) says so instead (#95).
@@ -1302,6 +1311,8 @@ async function main(): Promise<void> {
         afterDismiss: $<HTMLButtonElement>("#share-toggle"),
       });
       refreshPolicyFit();
+      // #79: keyboard and screen-reader users land on what they opened, not back at the top of the page.
+      if (fromOffering) remixBar.focusText();
     }
 
     picker.addEventListener("change", () => {
@@ -1626,11 +1637,13 @@ async function main(): Promise<void> {
       guide.showPick();
     };
     /** Open a recipe's `#s=…` part on this site (links work from whatever site serves the page). */
-    const openRecipe = (hash: string) => {
+    /** Open a recipe link's `#s=…` part as a fresh page; `offeringId` when it was picked in the gallery (#79). */
+    const openRecipe = (hash: string, offeringId?: string) => {
       markFirstRun(storage, "skipped");
+      const target = offeringId ? offeringUrl(siteUrl(), { id: offeringId, link: hash }) : siteUrl() + hash;
       // The same link as the one open doesn't change the address: reload it instead.
-      if (location.hash === hash) location.reload();
-      else location.assign(siteUrl() + hash);
+      if (offeringId ? location.href === target : location.hash === hash) location.reload();
+      else location.assign(target);
     };
     const welcome = new Welcome({
       background: [$(".bar"), $("#remix"), $(".workspace")],
@@ -1665,14 +1678,14 @@ async function main(): Promise<void> {
     };
     const offerings = new Offerings({
       background: [$(".bar"), $("#remix"), $(".workspace")],
-      onOpen: (hash) => {
+      onOpen: (hash, id) => {
         // Back from the recipe comes back to the gallery.
         try {
           history.replaceState(history.state, "", offeringsAddress(true));
         } catch {
           // Not allowed here (rare): Back goes to the plain site instead.
         }
-        openRecipe(hash);
+        openRecipe(hash, id);
       },
       onClose: () => {
         if (params.has("offerings")) {
