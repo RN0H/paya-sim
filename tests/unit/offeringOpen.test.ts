@@ -47,8 +47,9 @@ describe("opening an Offering (#79)", () => {
     expect(offeringFor(file, e.id, e.link)).toBeNull();
   });
 
-  it("the next step is plain words and points at the Share recipe button", () => {
-    expect(OFFERING_NEXT).toContain("Share recipe");
+  it("the next step is plain words and points at the share button (phones show only its icon, so not by its label)", () => {
+    expect(OFFERING_NEXT).toContain("share button at the top");
+    expect(OFFERING_NEXT).not.toContain("Share recipe");
     expect(OFFERING_NEXT).not.toMatch(/remix|policy|MJCF|hash/i);
   });
 

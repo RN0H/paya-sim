@@ -94,8 +94,11 @@ export function badgeLabel(b: Badge): string {
  */
 export const OFFERING_PARAM = "offering";
 
-/** What to do next, under an opened Offering's title and sentence. */
-export const OFFERING_NEXT = "Change anything you like, then press “Share recipe” to share your version.";
+/**
+ * What to do next, under an opened Offering's title and sentence. It names
+ * the share button by where it is, since phones show only its icon.
+ */
+export const OFFERING_NEXT = "Change anything you like, then use the share button at the top to share your version.";
 
 /** The address that opens entry `e` from the gallery: `site`, then `?offering=<id>`, then its recipe. */
 export function offeringUrl(site: string, e: Pick<Offering, "id" | "link">): string {

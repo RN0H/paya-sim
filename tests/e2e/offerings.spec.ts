@@ -320,7 +320,7 @@ test.describe("phone, an opened entry says what was picked (#79)", () => {
     // What the visitor picked, in the card's own words, and what to do next. No "Remixed from".
     await expect(bar(page)).toContainText(e.title);
     await expect(bar(page)).toContainText(e.text);
-    await expect(bar(page)).toContainText("Share recipe");
+    await expect(bar(page)).toContainText("share button at the top");
     await expect(bar(page)).not.toContainText("Remixed from");
     // Focus is on the bar's text (read out by screen readers), not lost on the page.
     await expect(bar(page).locator(".remix-text")).toBeFocused();
