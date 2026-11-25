@@ -29,6 +29,11 @@ import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
 import { isStarterProgram, STARTER_CODE, STARTER_PYTHON } from "./control/starters";
 import { claimSummary, deviceDetails, shareDetails } from "./share/details";
+import { isStandardClaim, standardSeeds } from "./policy/score";
+import { compareEngine } from "./share/version";
+
+/** The remix bar's line for a claim not measured from the world's standard starts (#95). */
+const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measured from the world's standard starting spots, so it can't be checked.";
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
@@ -1075,6 +1080,7 @@ async function main(): Promise<void> {
     const startChecking = async (shared: ShareState, policy: PolicyRef, claim: ClaimedResult) => {
       checking?.abort();
       const ctl = (checking = new AbortController());
+      const env = shared.env ?? DEFAULT_ENV_ID;
       checkVerdict = null;
       remixBar?.setChecking("running", "Getting the robot's brain file and checking its fingerprint…");
       remixBar?.setDeviceDetails([]);
@@ -1082,14 +1088,19 @@ async function main(): Promise<void> {
       let run: import("./policy/verify").CheckRun | null;
       try {
         mod = watchMod ??= await import("./policy/watch");
-        const brain = live && liveMlp && !liveOwn ? ({ ok: true, mlp: liveMlp } as const) : await mod.loadSharedBrain(policy, ctl.signal);
-        if (ctl.signal.aborted) run = null;
+        // A claim not measured from the world's standard starts is never run or fetched (critic #95).
+        const brain = mod.unstandardClaim(env, claim)
+          ? null
+          : live && liveMlp && !liveOwn
+            ? ({ ok: true, mlp: liveMlp } as const)
+            : await mod.loadSharedBrain(policy, ctl.signal);
+        if (ctl.signal.aborted || brain === null) run = null;
         else if (!brain.ok) run = { ok: false, error: brain.error };
         else {
           const total = claim.seeds.length;
           remixBar?.setChecking("running", `Running it here: 0 of ${total} runs done…`);
           run = await mod.checkOnDevice(
-            { spec: shared.robot!, env: shared.env ?? DEFAULT_ENV_ID, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
+            { spec: shared.robot!, env, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
             {
               wasmUrl,
               signal: ctl.signal,
@@ -1104,7 +1115,7 @@ async function main(): Promise<void> {
       if (checking !== ctl) return; // replaced by a newer check
       checking = null;
       const outcome = mod
-        ? mod.checkOutcome(claim, run)
+        ? mod.checkOutcome(claim, run, env)
         : run === null
           ? ({ kind: "didnt-finish", message: "Didn't finish on this device, so the result wasn't checked." } as const)
           : ({ kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${WATCH_FAILED}` } as const);
@@ -1251,6 +1262,10 @@ async function main(): Promise<void> {
       // travels on); refreshPolicyFit() marks it and hides Watch until the body fits.
       const policy = shared.robot ? shared.policy : undefined;
       linkBrainFits = !policy || madeForThisBody(policy, shared.robot!);
+      // A claim over anything but the world's standard starts, made with this same version (#95).
+      const claimEnv = shared.env ?? DEFAULT_ENV_ID;
+      const offStandard =
+        !!shared.result && standardSeeds(claimEnv) !== null && !isStandardClaim(claimEnv, shared.result.seeds) && compareEngine(shared.result.engine) === "same";
       originalFits = !!(policy && shared.parent?.robot && madeForThisBody(policy, shared.parent.robot));
       const fromOffering = await findOffering(params.get(OFFERING_PARAM), new URL(openedUrl).hash);
       (remixBar = new RemixBar($("#remix"))).show({
@@ -1273,11 +1288,13 @@ async function main(): Promise<void> {
         // #79: opened from the gallery: greet with what was picked (only if the address's entry is exactly this recipe).
         offering: fromOffering ? { title: fromOffering.title, text: fromOffering.text } : null,
         watch: policy ? { start: () => void startWatching(policy), stop: () => stopWatching(null) } : undefined,
-        // A claim that can't be checked here (its brain doesn't fit this body) isn't headlined.
-        claim: linkBrainFits ? claimSummary(shared) : null,
-        // A claim whose brain doesn't fit its own robot can't be checked (it would only say "couldn't verify").
+        // A claim that can't be checked here (its brain doesn't fit this body) isn't headlined; one not
+        // measured from the world's standard starts (same version, so that's the only reason) says so instead (#95).
+        claim: !linkBrainFits ? null : offStandard ? NOT_STANDARD_HEADLINE : claimSummary(shared),
+        // A claim whose brain doesn't fit its own robot, or that wasn't measured from the standard starts,
+        // can't be checked (it would only say "couldn't verify").
         check:
-          policy && shared.result && linkBrainFits
+          policy && shared.result && linkBrainFits && !offStandard
             ? { start: () => void startChecking(shared, policy, shared.result!), stop: () => checking?.abort() }
             : undefined,
         afterDismiss: $<HTMLButtonElement>("#share-toggle"),

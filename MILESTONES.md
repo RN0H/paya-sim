@@ -1483,3 +1483,4 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   say "Remixed from". `tests/unit/offeringOpen.test.ts`, new tests in
   `offerings.spec.ts`, and an axe step in `a11y.spec.ts` (phone + desktop,
   light + dark). A8 box 1 still waits on A7 and the owner's upload.
+- 2026-11-24 (share lane): Fix #95 (critic, security): a claim's seeds now belong to the world (`CLAIM_SCORES.line.seeds` = 0..7). A link that repeats one start or lists only some starts is never "verified": the remix bar says it can't be checked and offers no check; `checkOutcome` refuses repeated starts or a list without seed 0 on every path. If a world's standard starts ever change, bump `CLAIM_FORMAT`.

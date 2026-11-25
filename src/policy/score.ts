@@ -75,12 +75,30 @@ export interface ScoreKind {
   label: string;
   unit: "s";
   better: "lower" | "higher";
+  /**
+   * The world's standard starts (seeds) a claim is measured over, in order.
+   * They belong to the world, not the sharer: a claim over any other list
+   * (one lucky start repeated, or only the starts that worked) can't be
+   * verified (critic #95). Seed 0 is the start "Watch it drive itself" plays.
+   */
+  seeds: readonly number[];
 }
 
 /** Environments that can carry a claimed score, and what it means there. */
 export const CLAIM_SCORES: Readonly<Record<string, ScoreKind>> = {
-  line: { watcher: lineLapWatcher, label: "Average lap time", unit: "s", better: "lower" },
+  line: { watcher: lineLapWatcher, label: "Average lap time", unit: "s", better: "lower", seeds: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]) },
 };
+
+/** The world's standard claim seeds, or null when the world has no claim score. */
+export function standardSeeds(env: string | null | undefined): readonly number[] | null {
+  return env && Object.prototype.hasOwnProperty.call(CLAIM_SCORES, env) ? CLAIM_SCORES[env]!.seeds : null;
+}
+
+/** Whether a claim's seeds are exactly the world's standard ones, in order (no repeats, none left out). */
+export function isStandardClaim(env: string | null | undefined, seeds: readonly number[]): boolean {
+  const std = standardSeeds(env);
+  return !!std && seeds.length === std.length && seeds.every((s, i) => s === std[i]);
+}
 
 /**
  * A claim's score in plain words, rounded for reading ("Average lap time:
