@@ -27,13 +27,14 @@ import { writeSafetensors } from "../src/policy/safetensors";
 import { lineLapWatcher } from "../src/policy/score";
 import { ROBOT_BODY } from "../src/robot/compile";
 import { templateSpec } from "../src/robot/templates";
+import { CLAIM_SCORES } from "../src/policy/score";
 import { hashRobotSpec, sha256Hex } from "../src/share/hash";
 import type { ClaimedResult, PolicyIO, PolicyRef } from "../src/share/link";
 
 export const TEMPLATE = "sensor-bot";
 export const ENV: Environment = LINE_TRACK;
 /** The seeds the claim is measured over (and A6 re-runs). */
-export const CLAIM_SEEDS = [0, 1, 2, 3, 4, 5, 6, 7];
+export const CLAIM_SEEDS: number[] = [...CLAIM_SCORES.line!.seeds];
 export const LICENSE = "MIT";
 /** Where the checked-in files live (also the layout of the Hugging Face repo). */
 export const FILES = {

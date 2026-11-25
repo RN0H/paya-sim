@@ -3,9 +3,10 @@
  * repeats one lucky start ([7×8]) or lists only the starts that worked
  * ([6, 7]) is never "Verified on this device". The claims are honest
  * measurements of the A5 brain over those seeds (made in this page with the
- * test hook), so they'd reproduce exactly; the check refuses them because
- * they weren't measured from the line track's standard starts, without
- * downloading or running anything. The honest A5 claim over the standard
+ * test hook), so they'd reproduce exactly. The score isn't headlined, there's
+ * no "Check it on this device" to tap, the bar says plainly why, and
+ * nothing is downloaded. (The verdict logic itself, including a claim that
+ * also names another version, is in tests/unit/standardSeeds.test.ts.) The honest A5 claim over the standard
  * starts is covered in checkOnDevice.spec.ts.
  */
 import { readFileSync } from "node:fs";
@@ -21,7 +22,7 @@ const weights = readFileSync(new URL("model.safetensors", DIR));
 const io = JSON.parse(readFileSync(new URL("io.json", DIR), "utf8")) as PolicyIO;
 const a5 = JSON.parse(readFileSync(new URL("claim.json", DIR), "utf8")) as ClaimedResult;
 const HF = "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567";
-const NOT_STANDARD = "Couldn't verify on this device: this score wasn't measured from the world's standard starting spots, so it can't be checked.";
+const HEADLINE = "This recipe claims a score, but it wasn't measured from the world's standard starting spots, so it can't be checked.";
 
 function recipe(result: ClaimedResult): ShareState {
   const robot = templateSpec("sensor-bot");
@@ -103,11 +104,14 @@ test.describe("claims not from the standard starts (phone)", () => {
       await page.goto("about:blank");
       await page.goto(`./#s=${await encodeShare(recipe(claim))}`);
       await ready(page);
-      await bar(page).getByRole("button", { name: "Check it on this device" }).tap();
-      await expect.poll(async () => (await check(page)).verdict, { timeout: 60_000 }).not.toBeNull();
-      expect((await check(page)).verdict).toEqual({ kind: "couldnt-verify", reason: "not-standard", message: NOT_STANDARD });
-      await expect(status(page)).toHaveText(NOT_STANDARD);
+      // The lucky score isn't headlined, and there's nothing to check: the bar says why, in plain words.
+      await expect(status(page)).toHaveText(HEADLINE);
       await expect(bar(page)).not.toContainText("Verified");
+      await expect(bar(page)).not.toContainText("over 8 runs");
+      await expect(bar(page).getByRole("button", { name: "Check it on this device" })).toHaveCount(0);
+      expect((await check(page)).verdict).toBeNull();
+      // Watching still works (it plays the standard start everyone sees).
+      await expect(bar(page).getByRole("button", { name: "Watch it drive itself" })).toBeVisible();
       // Nothing was downloaded or run for it.
       expect(fetched).toEqual([]);
 

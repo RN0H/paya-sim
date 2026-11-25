@@ -29,6 +29,11 @@ import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
 import { isStarterProgram, STARTER_CODE, STARTER_PYTHON } from "./control/starters";
 import { claimSummary, deviceDetails, shareDetails } from "./share/details";
+import { isStandardClaim, standardSeeds } from "./policy/score";
+import { compareEngine } from "./share/version";
+
+/** The remix bar's line for a claim not measured from the world's standard starts (#95). */
+const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measured from the world's standard starting spots, so it can't be checked.";
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
@@ -1254,6 +1259,10 @@ async function main(): Promise<void> {
       // travels on); refreshPolicyFit() marks it and hides Watch until the body fits.
       const policy = shared.robot ? shared.policy : undefined;
       linkBrainFits = !policy || madeForThisBody(policy, shared.robot!);
+      // A claim over anything but the world's standard starts, made with this same version (#95).
+      const claimEnv = shared.env ?? DEFAULT_ENV_ID;
+      const offStandard =
+        !!shared.result && standardSeeds(claimEnv) !== null && !isStandardClaim(claimEnv, shared.result.seeds) && compareEngine(shared.result.engine) === "same";
       originalFits = !!(policy && shared.parent?.robot && madeForThisBody(policy, shared.parent.robot));
       (remixBar = new RemixBar($("#remix"))).show({
         name: coreName(shared),
@@ -1270,11 +1279,13 @@ async function main(): Promise<void> {
               }
             : undefined,
         watch: policy ? { start: () => void startWatching(policy), stop: () => stopWatching(null) } : undefined,
-        // A claim that can't be checked here (its brain doesn't fit this body) isn't headlined.
-        claim: linkBrainFits ? claimSummary(shared) : null,
-        // A claim whose brain doesn't fit its own robot can't be checked (it would only say "couldn't verify").
+        // A claim that can't be checked here (its brain doesn't fit this body) isn't headlined; one not
+        // measured from the world's standard starts (same version, so that's the only reason) says so instead (#95).
+        claim: !linkBrainFits ? null : offStandard ? NOT_STANDARD_HEADLINE : claimSummary(shared),
+        // A claim whose brain doesn't fit its own robot, or that wasn't measured from the standard starts,
+        // can't be checked (it would only say "couldn't verify").
         check:
-          policy && shared.result && linkBrainFits
+          policy && shared.result && linkBrainFits && !offStandard
             ? { start: () => void startChecking(shared, policy, shared.result!), stop: () => checking?.abort() }
             : undefined,
         afterDismiss: $<HTMLButtonElement>("#share-toggle"),

@@ -84,14 +84,21 @@ export const NOT_STANDARD =
  * itself refuses). The seeds belong to the world, not the sharer: a link
  * that repeats one lucky start, or lists only the starts that worked, would
  * otherwise reproduce exactly and read as "verified" (critic #95). A claim
- * from another version of Paya Sim gets the version message instead, since
- * that version may have used other standard starts.
+ * that also names another version of Paya Sim gets the version message
+ * instead, like any mismatch in `verifyOutcome()` (either way, never
+ * verified). If a world's standard starts ever change, bump `CLAIM_FORMAT`
+ * (claim.ts): the engine label alone doesn't record them.
  */
 export function unstandardClaim(env: string | null | undefined, claim: ClaimedResult): VerifyOutcome | null {
   if (standardSeeds(env) === null || isStandardClaim(env, claim.seeds)) return null;
   const note = engineNote(compareEngine(claim.engine));
   if (note) return { kind: "couldnt-verify", reason: "version", message: `Couldn't verify on this device. ${note}` };
   return { kind: "couldnt-verify", reason: "not-standard", message: `Couldn't verify on this device: ${NOT_STANDARD}` };
+}
+
+/** No start listed twice, and seed 0 (the start "Watch it drive itself" plays) included. */
+export function seedsLookHonest(seeds: readonly number[]): boolean {
+  return seeds.includes(0) && new Set(seeds).size === seeds.length;
 }
 
 /**
@@ -109,6 +116,11 @@ export function checkOutcome(claim: ClaimedResult, run: CheckRun | null, env?: s
   if (run === null) return verifyOutcome(claim, { traceHash: null, deterministic: true, usesPolicy: true });
   if (!run.ok) {
     return { kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${ownReason(run.error)}` };
+  }
+  // Belt and braces for callers that don't name the world: a repeated start, or a list without the
+  // start everyone watches (seed 0), is never verified.
+  if (!seedsLookHonest(claim.seeds)) {
+    return { kind: "couldnt-verify", reason: "not-standard", message: `Couldn't verify on this device: ${NOT_STANDARD}` };
   }
   return verifyOutcome(claim, { traceHash: run.traceHash, deterministic: true, usesPolicy: true, score: run.score });
 }

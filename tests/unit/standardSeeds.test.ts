@@ -12,7 +12,7 @@ import { loadPolicyWeights } from "../../src/policy/load";
 import type { Mlp } from "../../src/policy/mlp";
 import { OWN_CLAIM_SEEDS } from "../../src/policy/ownClaim";
 import { CLAIM_SCORES, isStandardClaim, standardSeeds } from "../../src/policy/score";
-import { checkClaim, checkOutcome, NOT_STANDARD, unstandardClaim, type CheckRequest } from "../../src/policy/verify";
+import { checkClaim, checkOutcome, NOT_STANDARD, seedsLookHonest, unstandardClaim, type CheckRequest } from "../../src/policy/verify";
 import { templateSpec } from "../../src/robot/templates";
 import { shareDetails } from "../../src/share/details";
 import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
@@ -72,7 +72,7 @@ describe("the world's standard starts (critic #95)", () => {
     const robot = templateSpec("sensor-bot");
     const state = (seeds: number[]): ShareState => ({ v: 2, robot, env: "line", result: claimOver(seeds) });
     const row = (s: ShareState) => shareDetails(s).find((r) => r.term === "From the standard starts");
-    expect(row(state(STANDARD))).toMatchObject({ value: "yes, the world's standard starting spots", group: "sharer" });
+    expect(row(state(STANDARD))).toMatchObject({ value: "yes", group: "sharer" });
     expect(row(state(LUCKY))?.value).toBe("no, so this score can't be checked on this device");
     expect(row({ v: 2, robot, env: "playground", result: claimOver(LUCKY) })).toBeUndefined();
   });
@@ -90,14 +90,13 @@ describe("an honest re-run of a non-standard claim is never verified (critic #95
   const spec = templateSpec("sensor-bot");
   const req = (seeds: number[]): CheckRequest => ({ spec, env: "line", io, mlp, policyRobot: hashRobotSpec(spec), seeds });
 
-  it("[7, 7] reproduces bit-for-bit here, yet with the world given it is not verified", () => {
+  it("[7, 7] reproduces bit-for-bit here, yet it is not verified", () => {
     const run = checkClaim(mj, req([7, 7]));
     if (!run.ok) throw new Error(run.error);
     const claim = claimOver([7, 7], { traceHash: run.traceHash, score: run.score! });
-    // Without the world, the bare hash comparison matches: this is the attack.
-    expect(checkOutcome(claim, run).kind).toBe("verified");
-    // The page always passes the world, and then it is refused.
+    // The hashes match exactly (this is the attack), yet it is refused, with or without the world named.
     expect(checkOutcome(claim, run, "line")).toEqual({ kind: "couldnt-verify", reason: "not-standard", message: NOT_STANDARD_MSG });
+    expect(checkOutcome(claim, run)).toEqual({ kind: "couldnt-verify", reason: "not-standard", message: NOT_STANDARD_MSG });
   });
 
   it("[7×8] and [6, 7] are refused whatever this device measured", () => {
@@ -109,7 +108,19 @@ describe("an honest re-run of a non-standard claim is never verified (critic #95
     }
   });
 
-  it("the honest A5 claim over the standard starts still verifies with the world given", () => {
+  it("without the world named, repeated starts or a list without seed 0 are still never verified", () => {
+    for (const seeds of [LUCKY, CHERRY, [0, 0], [1], [0, 3, 3]]) {
+      const claim = claimOver(seeds);
+      const matching = { ok: true as const, traceHash: claim.traceHash, score: claim.score, runs: seeds.length };
+      expect(checkOutcome(claim, matching)).toMatchObject({ kind: "couldnt-verify", reason: "not-standard" });
+    }
+    expect(seedsLookHonest(STANDARD)).toBe(true);
+    expect(seedsLookHonest([0])).toBe(true);
+    expect(seedsLookHonest([7, 7])).toBe(false);
+    expect(seedsLookHonest([6, 7])).toBe(false);
+  });
+
+    it("the honest A5 claim over the standard starts still verifies with the world given", () => {
     const run = checkClaim(mj, req(a5.seeds));
     expect(checkOutcome(a5, run, "line")).toEqual({ kind: "verified", message: "Verified on this device: it did exactly what was claimed." });
   });

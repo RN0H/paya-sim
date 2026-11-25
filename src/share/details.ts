@@ -84,7 +84,7 @@ export function shareDetails(state: ShareState): DetailRow[] {
       rows.push({
         term: "From the standard starts",
         value: isStandardClaim(state.env, r.seeds)
-          ? "yes, the world's standard starting spots"
+          ? "yes"
           : "no, so this score can't be checked on this device",
       });
     }
