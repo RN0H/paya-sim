@@ -19,8 +19,8 @@ import { currentEngine } from "../share/version";
 import { CLAIM_SCORES, formatClaimScore } from "./score";
 import { ownReason, type CheckRun } from "./verify";
 
-/** The seeds a home-made claim is measured over (the same as A5's line rover). */
-export const OWN_CLAIM_SEEDS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
+/** The seeds a home-made claim is measured over: the line track's standard starts (the same as A5's line rover). */
+export const OWN_CLAIM_SEEDS: readonly number[] = CLAIM_SCORES.line!.seeds;
 
 export const TIMING_ONLY_LINE = "Lap times can only be measured on the line track for now. Pick “Line track” as the world first.";
 export const NOT_A_CLEAN_LAP = "It didn't finish a clean lap on every run, so links won't claim a lap time.";

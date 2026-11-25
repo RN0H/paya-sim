@@ -13,13 +13,14 @@ import type { Mujoco } from "../physics/engine";
 import type { RobotSpec } from "../robot/spec";
 import { hashRobotSpec } from "../share/hash";
 import type { ClaimedResult, PolicyIO } from "../share/link";
-import { verifyOutcome, type VerifyOutcome } from "../share/version";
+import { compareEngine, engineNote, verifyOutcome, type VerifyOutcome } from "../share/version";
 import { measureClaim, type SeedRun } from "./claim";
 import { DOWNLOAD_CANCELLED, DOWNLOAD_FAILED, HASH_MISMATCH, NOT_HTTPS, PRIVATE_ADDRESS } from "./fetch";
 import { TOO_BIG } from "./limits";
 import { PICKLE_REFUSED } from "./load";
 import { OTHER_BODY } from "./live";
 import { checkMlp, type Mlp } from "./mlp";
+import { isStandardClaim, standardSeeds } from "./score";
 
 export interface CheckRequest {
   /** The recipe's own robot (not whatever is on screen now). */
@@ -72,15 +73,54 @@ export function ownReason(error: string): string {
   return CANT_RUN;
 }
 
+/** Why a claim over anything but the world's standard starts isn't checked (critic #95). */
+export const NOT_STANDARD =
+  "this score wasn't measured from the world's standard starting spots, so it can't be checked.";
+
+/**
+ * The verdict for a claim that can't be checked because of the seeds it
+ * lists, decided before anything is fetched or run; null when its seeds are
+ * the world's standard ones (or the world has no claim score, which the run
+ * itself refuses). The seeds belong to the world, not the sharer: a link
+ * that repeats one lucky start, or lists only the starts that worked, would
+ * otherwise reproduce exactly and read as "verified" (critic #95). A claim
+ * that also names another version of Paya Sim gets the version message
+ * instead, like any mismatch in `verifyOutcome()` (either way, never
+ * verified). If a world's standard starts ever change, bump `CLAIM_FORMAT`
+ * (claim.ts): the engine label alone doesn't record them.
+ */
+export function unstandardClaim(env: string | null | undefined, claim: ClaimedResult): VerifyOutcome | null {
+  if (standardSeeds(env) === null || isStandardClaim(env, claim.seeds)) return null;
+  const note = engineNote(compareEngine(claim.engine));
+  if (note) return { kind: "couldnt-verify", reason: "version", message: `Couldn't verify on this device. ${note}` };
+  return { kind: "couldnt-verify", reason: "not-standard", message: `Couldn't verify on this device: ${NOT_STANDARD}` };
+}
+
+/** No start listed twice, and seed 0 (the start "Watch it drive itself" plays) included. */
+export function seedsLookHonest(seeds: readonly number[]): boolean {
+  return seeds.includes(0) && new Set(seeds).size === seeds.length;
+}
+
 /**
  * The verdict for a check: `null` means it didn't finish (cancelled or too
  * slow). Our runner (A4) is the deterministic one, whatever the link says,
- * so a match on it is a real match.
+ * so a match on it is a real match. Pass the recipe's world (`env`) so a
+ * claim that wasn't measured from its standard starts is never "verified"
+ * (`unstandardClaim()`); the page always does.
  */
-export function checkOutcome(claim: ClaimedResult, run: CheckRun | null): VerifyOutcome {
+export function checkOutcome(claim: ClaimedResult, run: CheckRun | null, env?: string | null): VerifyOutcome {
+  if (env !== undefined) {
+    const off = unstandardClaim(env, claim);
+    if (off) return off;
+  }
   if (run === null) return verifyOutcome(claim, { traceHash: null, deterministic: true, usesPolicy: true });
   if (!run.ok) {
     return { kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${ownReason(run.error)}` };
+  }
+  // Belt and braces for callers that don't name the world: a repeated start, or a list without the
+  // start everyone watches (seed 0), is never verified.
+  if (!seedsLookHonest(claim.seeds)) {
+    return { kind: "couldnt-verify", reason: "not-standard", message: `Couldn't verify on this device: ${NOT_STANDARD}` };
   }
   return verifyOutcome(claim, { traceHash: run.traceHash, deterministic: true, usesPolicy: true, score: run.score });
 }

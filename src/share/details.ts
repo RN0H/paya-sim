@@ -9,7 +9,7 @@
  * only `deviceDetails()`, from values this device measured, is "Checked on
  * this device". Nothing a link supplies can land in that group.
  */
-import { formatClaimScore } from "../policy/score";
+import { formatClaimScore, isStandardClaim, standardSeeds } from "../policy/score";
 import { compareEngine, engineNote, type VerifyOutcome } from "./version";
 import { hashRobotSpec } from "./hash";
 import type { ShareState } from "./link";
@@ -80,6 +80,14 @@ export function shareDetails(state: ShareState): DetailRow[] {
     rows.push({ term: "Claimed score", value: `${formatClaimScore(state.env, r.score, r.seeds.length)} (not checked on this device yet)` });
     rows.push({ term: "Exact claimed value", value: String(r.score), code: true });
     rows.push({ term: "Measured over", value: `${r.seeds.length} ${r.seeds.length === 1 ? "run" : "runs"} (seeds ${r.seeds.join(", ")})` });
+    if (standardSeeds(state.env) !== null) {
+      rows.push({
+        term: "From the standard starts",
+        value: isStandardClaim(state.env, r.seeds)
+          ? "yes"
+          : "no, so this score can't be checked on this device",
+      });
+    }
     rows.push({ term: "Run fingerprint (trace hash)", value: r.traceHash, code: true });
     rows.push({ term: "Engine", value: `MuJoCo ${versionLabel(r.engine.mujoco)}, runner ${versionLabel(r.engine.runner)}` });
     const note = engineNote(compareEngine(r.engine, undefined, !!state.policy));
