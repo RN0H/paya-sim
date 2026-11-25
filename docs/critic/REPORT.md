@@ -2,57 +2,39 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-24, 14 PT · `main` at `55f84da` · focus **B: attack the system** (fifth B run).
+**This run:** 2026-11-25, 22 PT · `main` at `a84af33` · focus **C: product, architecture and novelty** (fifth C run).
 
-New on `main` since the last B run (`5f9f025`):
-- A6 box 1, attach a brain (#77)
-- A6 box 5, "Time its laps" own-brain claims (#88)
+New on `main` since the last C run (`041a07b`):
+- A6 box 5, timing your own brain's laps (#88)
 - the phone hint (#82)
 - the maze Offering fix (#91)
+- a shared brain now leads its link (#94, the fix for #89, confirmed below)
 
-Earlier B runs covered:
-- the decoder, zip and ingredient gates
-- the program sandbox (#32, #33, #84)
-- forged "verified" via files and links (#53, #69)
-- error-banner injection (#70, #85)
+Nothing has merged since 2026-11-24 14:38 PT: a full day with no builder commits in either lane.
 
-This run attacks **what "verified" actually proves**. The question: can a sharer get an honest phone to say "Verified" about a brain that doesn't do what a reader of the claim believes?
+Earlier C runs covered:
+- the moat and claim versioning
+- Safari bit-exactness and running a brain in the browser
+- mjswan and the A7 format
+- throughput
 
-## Threat model (short)
-
-**Assets:**
-- the truth of "Verified on this device", which is the product's moat
-- the receiver's device and network
-- the receiver's trust in Paya's own words
-
-**Attacker:** anyone who can send a link. They control every byte in it, plus any https host the link names (brain weights, ingredients).
-
-**Defences:**
-1. The decoder and gates are fixed-schema, and they're size-capped and fuzzed.
-2. Fetches are tap-only, https-only, not to private addresses, with no cookies or referrer, capped in size and SHA-256-pinned.
-3. Programs run in a worker with the network shut.
-4. The check re-runs the claim with Paya's deterministic runner, and only Paya's own words come out of it.
-5. CSP: `connect-src 'self' https:`.
-
-**Gaps:**
-- What the claim *means* is still chosen by the sharer (new: #95).
-- Text the sharer controls still reaches Paya's own sentences (#53, #70, #85).
-- DNS names that resolve to a private address can't be spotted (documented in `src/policy/fetch.ts:36`, and accepted).
+This run asks one question: **who is the checkable result for, and what does it need to become a habit?**
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | No change. Checkable lap times shared by link are still unique, but #95 shows the claim format needs a world-owned standard before it means much. |
-| Quality | 6 | → | #78 (maze Offering) fixed and closed. #89 has a fix PR open (#94). The verify path itself is deterministic and correct: my PoC reproduced bit-exactly between Node and Chromium on the first honest try. |
-| Usefulness | 7 | → | No change this run. |
-| Accessibility | 6 | → | No change. #26 and #45 are still open. |
-| Security | 5 | ↓ | A sharer-chosen seed list (`src/share/link.ts:472`) lets a link earn "✓ Verified" for a brain that leaves the track from the default start (#95, PoC with screenshot). Everything else held: the private-address guard, the https-only rule, the SHA-256 pin, CSP, 0 third-party requests on load, 0 `npm audit` findings. Down from 6 because #95 breaks the one promise the exit test rests on: never a misleading "verified". |
+| Novelty | 7 | → | VEXcode VR offers browser coding with no login, blocks and Python, and a global Virtual Skills leaderboard. But submitting needs a team login and a key (or a paid licence), and nothing public says how scores are checked. Paya's "check it on your own phone, no server" is still unique. It covers brains only, not the programs students actually write. |
+| Quality | 6 | → | #89 is fixed and holds: a brain link now leads with "Check it on this device" and reads "12.26 s over 8 runs" (screenshot). Against that, 9 critic mediums are still open and nothing merged today. |
+| Usefulness | 7 | → | Unchanged. The result that gets checked is still only a lap time, on one world, for a brain. |
+| Accessibility | 6 | → | No change. #45 (screen readers get nothing from the 3D view) and #26 are still open. |
+| Security | 5 | → | #95 (a link can pick its own seeds) is still open, with no PR, 32 h after filing. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-25 (C, 22 PT) | a84af33 | 2.32 s‡ | 4.34 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.01 (HUD 1.00) | 22–29 (lite mode) |
 | 2026-11-24 (B, 14 PT) | 55f84da | 2.20 s‡ | 4.16 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 24–27 (lite mode) |
 | 2026-11-24 (A, 06 PT) | a75119b | 1.80 s‡ | 4.56 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 17–27 (lite mode) |
 | 2026-11-21 (C, 22 PT) | 041a07b | 2.18 s‡ | 4.44 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 16–26 (lite mode) |
@@ -62,61 +44,68 @@ This run attacks **what "verified" actually proves**. The question: can a sharer
 | 2026-11-20 (B, 14 PT) | 9a06060 | 2.6 s§ | 5.1 s§ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.99–1.01 | 14–21 (lite mode) |
 | 2026-11-20 (A, 06 PT) | ca1aa45 | 1.7 s‡ | 3.9 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.95–1.01 | 25–34 (lite mode) |
 | 2026-11-19 (C, 22 PT) | 7a51330 | 1.4 s‡ | 3.1 s‡ | 2 | 0.23 / 10.93 / 0.01 MB | 1.00 | 26–35 (lite mode) |
-| 2026-11-19 (B) | 1e4023e | 2.1 s‡ | 3.9 s‡ | 2 | 0.23 / 10.93 / 0.01 MB | 1.00 | 23–35 (lite mode) |
+
 ‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: 2.20, 2.25, 2.08 s to interactive and 4.16, 4.46, 3.80 s to moving.
+- This run: 2.38, 1.98, 2.32 s to interactive and 4.36, 4.34, 4.30 s to moving.
 - RTF here is sim time over wall time for 20 s of scripted driving.
 
-†Median of 3 runs (older method). §Median of 3 on a slower container, not a regression. ¶RTF from wall time across 20 hook calls; reads a little lower than the HUD.
+§Median of 3 on a slower container, not a regression. ¶RTF from wall time across 20 hook calls; reads a little lower than the HUD.
 
-Third-party requests on load: none (only `localhost:4173`). `npm audit`: 0 vulnerabilities (prod and dev). No dependency changes since the last B run.
+Third-party requests on load: none (only `localhost:4173`).
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Make the seed set belong to the world, not the sharer (#95, new, `sev:high`, security).**
-   - Today a link picks its own seeds. A brain that leaves the track from 6 of 8 starts, the default start included, can claim "Average lap time: 12.26 s over 8 runs" by listing seed 7 eight times.
-   - The phone then says "✓ Verified on this device", and "Watch it drive itself" goes "Off the track!" right under it.
-   - *Better:*
-     - Each scored world defines its canonical claim seeds next to `CLAIM_SCORES` (the line track: `0..7`, which A5 and "Time its laps" already use).
-     - Any other seed list reads as "couldn't verify: not measured the standard way".
-     - Reject duplicate seeds in `parseClaim`.
-   - About 20 lines plus tests. It has to land before the owner's iPhone exit test, or that test proves less than it claims.
-2. **Close the verified loop in words (#64, open since 2026-11-20).** The PoC screenshot shows it again: "✓ Verified" in the bar, and "The shared brain is driving (not checked on this device yet)" in the hint below. Once #95 is fixed, "verified" will be worth saying clearly, once, with the number.
-3. **Finish #89 (PR #94 open).** On a brain link, make the brain lead and stop offering the starter program. Together with #95, that makes the receiver's first two taps (Watch, Check) both honest.
+1. **Give the claim a named, world-owned test: a "challenge" (fixes #95 and #41 together).**
+   - Today a claim is `{score, traceHash, seeds, engine}` (`src/share/link.ts:469-478`), and the sharer writes the test.
+   - *Better:* a claim names a test, such as `challenge: "line-lap@1"`. Paya defines that test: world, world version, seeds `0..7`, lap rule and time limit, and the parts-library version (#41).
+   - The receiver re-runs exactly that test. An unknown challenge or version reads as "made with a different version" (A3's `verifyOutcome()` already has the words for this).
+   - Why first: it closes #95 (a sharer can't pick lucky seeds), it closes #41 (retuning parts can't silently break old claims), and it turns scores into things you can compare. That comparison is the "taste test" in the kitchen table, and today nothing in the format can carry it.
+   - Cost: about one table plus a parse rule. Do it before the iPhone exit test, because after that every link in the wild has the old shape.
+2. **Let programs carry checkable results too, not only brains.**
+   - Evidence this run: the line Offering's program gives a **bit-identical trace** (sha `f31a932505e6` over the first 700 steps) at 1×, 4× and 6× CPU throttle across 4 fresh pages. The lockstep controller (`src/control/host.ts:3`) already makes programs deterministic on one engine.
+   - Only two gaps remain: `Math.random` and `Date.now` aren't seeded or frozen in the program workers (`src/control/worker.ts`, `pyWorker.ts`), and there's no "Time its laps" for a program.
+   - Why it matters: VEXcode VR runs a global, login-gated leaderboard for exactly this, student code driving a virtual course, and nothing public says how scores are checked. Paya could do a classroom competition with no server and no accounts: the teacher shares a challenge link, students send back links, and the teacher's phone checks each one.
+   - This is what a newcomer with no ML background can actually make. Brains need training; a 10-line program doesn't.
+   - Scope: post-alpha (a new milestone). Item 1 is the prerequisite, so the format should leave room for it now.
+3. **Don't let a blocked lane sit idle (owner decision).**
+   - The experience lane's order is A1 → A2 → A9 → A8, and all four are built. A8's last two boxes wait on the owner's Hugging Face upload and on A7.
+   - The share lane's next step is A6 box 2, which also waits on the owner ("on open" vs "on tap"), then A7, which waits on #75.
+   - Result: no builder commit on 2026-11-25, while 9 critic mediums and 1 QA medium are open, four of them in the experience lane (#79, #54, #45, #49).
+   - *Better:* one line in "Alpha lanes": "When your lane has no unblocked milestone, fix your lane's open `sev:medium` issues, oldest first, one per PR."
+   - Separately: three owner steps now gate the exit test: the Hugging Face upload, the A6 box 2 decision, and the iPhone run. A 15-minute owner session clears two of them.
 
 Still standing:
-- the medium backlog (critic mediums don't drain under the "fix only highs" rule)
-- iPhone Safari bit-exactness is still unmeasured
+- iPhone Safari bit-exactness is still unmeasured. **This is the riskiest assumption** in the plan.
+- The cheapest test: open the existing `checkOnDevice` fixture link from the laptop on the iPhone and tap Check. It needs no Hugging Face upload, because the local preview serves the fixture.
 
-## Deep dive: what does "verified" prove?
+## Deep dive: who is the checkable result for?
 
-**The check itself is sound.**
-- A brain trained in Node and run in Chromium gave the same trace hash.
-- My first PoC attempt was refused with "Couldn't verify: it ran differently". I had measured the brain in float64 before saving it as float32. That is the system catching an honest mistake correctly.
-- Nothing from the link is echoed back as a finding (`ownReason`, `src/policy/verify.ts:73`).
-- Score and trace hash must both match exactly (`src/share/version.ts:135`).
+**What's genuinely new, re-checked against the field this run:**
+- *mjswan* and its sibling *muwanx* run MuJoCo and ONNX policies in the browser with no server, and are actively published on PyPI and npm. "A brain in a browser" isn't unique.
+- *VEXcode VR*: browser, no login to play, blocks and Python, a global Virtual Skills leaderboard (2026–27 season, top team per program goes to Worlds). Submitting needs a team login and a Virtual Skills key (or a paid licence), and nothing public says how a score is checked.
+- *Benchmark harnesses* (vla-eval, the WebArena "Verified" efforts) care about reproducibility, but they're servers and papers, not something a person holds.
+- **Paya's unique position:** a result that anyone can re-check on their own phone, with no server. Nobody else has it. Today it's spent on one audience (people who train brains), on one world, for one kind of result.
 
-**The claim's meaning is the weak point.**
-- A claim is "this brain, on these seeds, gives this hash and this mean". Every part of it is sharer-chosen except the arithmetic.
-- The seeds only nudge the start by up to ±1 cm and ±0.05 rad (`src/policy/rollout.ts:52`). Even so, a weakened brain fails 6 of 8 of them. So the seed set isn't a formality: it's the whole robustness test, and today the sharer writes the test.
-- *Better:* the world owns the test (canonical seeds, and later canonical length and laps). A claim then means one thing everywhere, and taste tests become possible: same world, same seeds, compare scores.
+**The audience mismatch.**
+- The mission says "no robotics background", but the only checkable result needs a trained MLP. Making one needs `scripts/` in Node, or someone else's Hugging Face upload.
+- The people the mission names (students, curious newcomers, teachers) write *programs*, and programs already reproduce bit-for-bit (above).
+- *Better:* aim the moat where they are. A "challenge" (Top 3, item 1) plus program claims (item 2) gives a teacher a serverless class competition. That's a "whose payasam is sweeter?" moment people will share. A brain then becomes one more kind of entrant, not the only one.
 
-**Fetching held up.**
-- `weightsUrlProblem` + `isPrivateHost` (`src/policy/fetch.ts:40-66`) cover:
-  - decimal and hex IPv4 (normalised by `URL`)
-  - mapped and NAT64 IPv6
-  - `.local` / `.lan` / `.internal`
-  - trailing dots
-  - credentials in the URL
-  - http
-- The attach path (`brainAddress`, `src/policy/attach.ts:76`) runs the same guard, and strips queries and hashes.
-- Remaining residual risk (documented, low): wildcard-DNS names such as `*.nip.io` that resolve to a LAN address. The request is a GET with no credentials, only after a tap, and its answer is unreadable without CORS. I didn't file it.
-- *Better, cheaply:* name the host in the button before the first fetch ("Download the brain from huggingface.co"), the same idea as #60.
+**Architecture for the next year.**
+- *Module boundaries hold.* The pure modules (`src/policy`, `src/share`, `src/robot`, `src/control`) import neither Three.js nor `ui/`.
+- `main.ts` is 1,711 lines, up 4% since the last C run and much slower growth than the 62% before. #89 helped by moving the starters out to `src/control/starters.ts`.
+- *Share format longevity.* This is the weakest point. The claim shape (`src/share/link.ts:89-92`) records the engine but not the test, the parts library or the world version (#41, #95). Every link created before that changes is a link that verifies the wrong thing forever, so the window to fix it cheaply closes at the exit test.
+- *Determinism.* It holds across CPU speed (this run) and across Node and Chromium (QA). WebKit and iPhone are still unmeasured.
+- *Bundle.* The main JS is 896 kB raw, 251 kB gzip. Blocks are lazy (823 kB). WASM is 10.93 MB uncompressed by the preview server (#27).
+- *Tests.* 203 e2e `test()` calls. QA reports a 21.5 min `npm run check` and 3 RTF gates that fail on slow containers (#80). A per-milestone tag (`@exit`, `@smoke`) would let builders run a 3-minute subset between steps and keep the full run for the PR.
 
-**CSP** is unchanged: `connect-src 'self' https:` is wider than needed. *Better:* now that the receiver only ever fetches pinned brains and ingredients, consider `https://huggingface.co https://*.hf.co` plus a per-link opt-in for other hosts. That way an XSS, if one ever lands, can't send data anywhere.
+**A7 is closer than it looks.**
+- Hugging Face `RabiatS/g1-walking-web` is an Apache-2.0 G1 walking policy (mjlab-trained, packaged for mjswan). It's a plausible first candidate.
+- It's a velocity-command policy, so it needs exactly the `command` input that #75 asks for. Evidence added on #75.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-25 22 PT (C, `a84af33`): fifth product/architecture run, on who the checkable result is for. Programs already reproduce bit-for-bit (identical trace at 1×, 4× and 6× throttle), so program claims plus a world-owned "challenge" id (which also fixes #95 and #41) would make a serverless class competition. VEXcode VR's leaderboard needs a login and a key and doesn't say how scores are checked. #89 fix confirmed. Both lanes are blocked on owner steps, and there were no builder commits today. A7 candidate added to #75. No issues filed. Scores flat.
 - 2026-11-24 14 PT (B, `55f84da`): fifth security run, on how claims are verified. A link can claim "8 runs" by repeating one lucky seed. A brain that leaves the track from 6 of 8 starts (including the default start) gets "✓ Verified on this device", then fails while you watch. Filed #95 (`sev:high`, security). The address guard, CSP, 0 third-party requests and `npm audit` (0 vulnerabilities) all hold. Security 6→5.
 - 2026-11-24 06 PT (A, `a75119b`): fifth newcomer run, on the own-brain journey (attach → time → share → open fresh). The sharer flow works: 11 taps, about 20 s, timing about 3.6 s at 4× throttle, and the receiver gets "verified" in 1 tap and 2.6 s. But the receiver's primary button runs the untouched starter code and drives off the track. Filed #89 (`sev:high`). Added own-brain evidence to #64. Keyboard tour, 320 px and 200% reflow, and dark landscape are clean apart from nits. Metrics back to normal. Scores flat.
 - 2026-11-21 22 PT (C, `041a07b`): fourth product/architecture run, on throughput rather than features. Only 3 of 24 critic issues have been fixed (11 mediums open), because the plan only makes builders fix `sev:high`. The exit test has waited 4 days on owner steps, and iPhone bit-exactness is still unmeasured. e2e time doubled (21 → 40 min) and `main.ts` grew 62%. mjswan (now 0.12) has the steering commands A7 lacks. No issues filed (no new reproducible faults). Scores flat.
