@@ -9,6 +9,10 @@
  *   screen when it was opened from there.
  * - Keyboard only on desktop: Tab reaches the cards, Enter opens one.
  * - axe: zero serious/critical in light and dark, phone and desktop.
+ * - #79: an opened entry's bar names what was picked (its title and
+ *   sentence, not "Remixed from"), takes keyboard focus, and its "Run its
+ *   program" becomes "Stop the program" while it runs. A hand-made address
+ *   naming one entry on another's recipe gets the ordinary bar.
  *
  * Nothing touches the network: every off-site request is refused.
  */
@@ -296,3 +300,85 @@ for (const scheme of ["light", "dark"] as const) {
     });
   }
 }
+
+/** The Remix bar. */
+const bar = (page: Page) => page.getByRole("region", { name: "Remix" });
+
+test.describe("phone, an opened entry says what was picked (#79)", () => {
+  test.use({ ...PHONE, storageState: { cookies: [], origins: [] } });
+
+  test("the bar shows the card's title and sentence, and Run becomes Stop while it runs", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    const asked = await offline(page);
+    await page.goto("./?offerings");
+    await ready(page);
+    const e = LISTED.find((x) => x.id === "line-program")!;
+    await Promise.all([page.waitForEvent("load"), gallery(page).getByRole("link", { name: e.title, exact: true }).tap()]);
+    await showsRecipe(page, e.link);
+    expect(new URL(page.url()).searchParams.get("offering")).toBe(e.id);
+    // What the visitor picked, in the card's own words, and what to do next. No "Remixed from".
+    await expect(bar(page)).toContainText(e.title);
+    await expect(bar(page)).toContainText(e.text);
+    await expect(bar(page)).toContainText("share button at the top");
+    await expect(bar(page)).not.toContainText("Remixed from");
+    // Focus is on the bar's text (read out by screen readers), not lost on the page.
+    await expect(bar(page).locator(".remix-text")).toBeFocused();
+    // The bar doesn't push the robot off a phone screen.
+    expect((await bar(page).boundingBox())!.height).toBeLessThan(844 / 3);
+    await page.screenshot({ path: `${SHOTS}/offerings-opened-bar-phone.png` });
+    // Run its program → Stop the program → Run its program.
+    await bar(page).getByRole("button", { name: "Run its program" }).tap();
+    await expect.poll(() => page.evaluate(() => window.__paiSim.program().state)).toBe("running");
+    const stop = bar(page).getByRole("button", { name: "Stop the program" });
+    await expect(stop).toBeVisible();
+    expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    await page.screenshot({ path: `${SHOTS}/offerings-opened-running-phone.png` });
+    await stop.tap();
+    await expect.poll(() => page.evaluate(() => window.__paiSim.program().state)).toBe("none");
+    await expect(bar(page).getByRole("button", { name: "Run its program" })).toBeVisible();
+    expect(errors).toEqual([]);
+    expect(asked).toEqual([]);
+  });
+
+  test("a hand-made address can't put an entry's title on another recipe", async ({ page }) => {
+    await offline(page);
+    const [a, b] = [LISTED.find((x) => x.id === "line-program")!, LISTED.find((x) => x.id === "sumo")!];
+    await page.goto(`./?offering=${a.id}${b.link}`);
+    await showsRecipe(page, b.link);
+    await expect(bar(page)).toContainText("Remixed from");
+    await expect(bar(page)).not.toContainText(a.title);
+    await expect(bar(page).locator(".remix-text")).not.toBeFocused();
+  });
+
+  test("a link someone sent still says \"Remixed from\"", async ({ page }) => {
+    await offline(page);
+    const e = LISTED.find((x) => x.id === "line-program")!;
+    await page.goto(`./${e.link}`);
+    await showsRecipe(page, e.link);
+    await expect(bar(page)).toContainText("Remixed from");
+    await expect(bar(page)).not.toContainText(e.title);
+  });
+});
+
+test.describe("desktop, keyboard only, an opened entry keeps focus (#79)", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("after Enter opens a card, focus is on the bar and the next Tab reaches its first button", async ({ page }) => {
+    const errors = watchErrors(page);
+    await offline(page);
+    await page.goto("./?offerings");
+    await ready(page);
+    await expect(gallery(page).getByRole("link")).toHaveCount(LISTED.length);
+    const e = LISTED.find((x) => x.id === "line-program")!;
+    await gallery(page).getByRole("link", { name: e.title, exact: true }).focus();
+    await Promise.all([page.waitForEvent("load"), page.keyboard.press("Enter")]);
+    await showsRecipe(page, e.link);
+    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+    await expect(bar(page).locator(".remix-text")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(bar(page).getByRole("button", { name: "Run its program" })).toBeFocused();
+    await page.screenshot({ path: `${SHOTS}/offerings-opened-bar-desktop.png` });
+    expect(errors).toEqual([]);
+  });
+});

@@ -18,6 +18,8 @@ export interface RemixActionButton {
 export const RUN_LABEL = "Run its program";
 /** The run button's label beside a brain: the program isn't what the link is about. */
 export const RUN_INSTEAD_LABEL = "Run its program instead";
+/** The run button's label while the program runs (#79): it stops it, like "Stop watching". */
+export const STOP_RUN_LABEL = "Stop the program";
 
 /** The actions to show, leading one first. */
 export function remixActions(has: { run: boolean; watch: boolean; check: boolean }): RemixActionButton[] {
@@ -27,6 +29,7 @@ export function remixActions(has: { run: boolean; watch: boolean; check: boolean
 }
 
 /** The run button's label. */
-export function runLabel(hasBrain: boolean): string {
+export function runLabel(hasBrain: boolean, running = false): string {
+  if (running) return STOP_RUN_LABEL;
   return hasBrain ? RUN_INSTEAD_LABEL : RUN_LABEL;
 }

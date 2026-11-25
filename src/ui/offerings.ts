@@ -8,23 +8,42 @@
  * link to its recipe; opening one opens that recipe on this site.
  */
 import { button, el } from "./components";
-import { badgeLabel, listed, offeringsProblems, previewPath, type Offering, type OfferingsFile } from "./offeringsModel";
+import { badgeLabel, listed, offeringFor, offeringsProblems, previewPath, type Offering, type OfferingsFile } from "./offeringsModel";
 
 export interface OfferingsOptions {
-  /** Open a recipe (its `#s=…` part) on this site. */
-  onOpen(link: string): void;
+  /** Open entry `id`'s recipe (its `#s=…` part) on this site. */
+  onOpen(link: string, id: string): void;
   /** The gallery closed without opening anything. */
   onClose(): void;
   /** Elements made inert while the gallery shows (the rest of the page). */
   background: HTMLElement[];
 }
 
-/** Load the list (a separate chunk, fetched on first open). */
-async function loadOfferings(): Promise<Offering[]> {
+/** Load the file (a separate chunk, fetched on first use). */
+async function loadFile(): Promise<OfferingsFile> {
   const data: unknown = (await import("./offerings.json")).default;
   const problems = offeringsProblems(data);
   if (problems.length) throw new Error(`offerings.json: ${problems.join("; ")}`);
-  return listed(data as OfferingsFile);
+  return data as OfferingsFile;
+}
+
+/** Load the list (a separate chunk, fetched on first open). */
+async function loadOfferings(): Promise<Offering[]> {
+  return listed(await loadFile());
+}
+
+/**
+ * #79: the Offering this page was opened from (`id` from `?offering=`), when
+ * its recipe is exactly `hash`; otherwise (or if the list can't load) null.
+ */
+export async function findOffering(id: string | null, hash: string): Promise<Offering | null> {
+  if (!id) return null;
+  try {
+    return offeringFor(await loadFile(), id, hash);
+  } catch (err) {
+    console.warn(err);
+    return null;
+  }
 }
 
 export class Offerings {
@@ -123,7 +142,7 @@ export class Offerings {
       ev.preventDefault();
       this.root.hidden = true;
       for (const b of this.opts.background) b.inert = false;
-      this.opts.onOpen(e.link);
+      this.opts.onOpen(e.link, e.id);
     });
     return el("li", { className: "off-card" }, img, el("span", { className: "off-body" }, el("strong", { className: "off-title" }, a), text, badges));
   }

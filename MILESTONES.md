@@ -1472,4 +1472,15 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   leads again while the brain is hidden because the body changed.
   `tests/unit/starters.test.ts`, `tests/e2e/brainLeads.spec.ts` (with axe,
   phone + desktop, light + dark).
+- 2026-11-25 (fix #79, experience lane): opening an Offering says what was
+  picked. The gallery opens a card at `?offering=<id>#s=…`; the page shows
+  that entry's title, sentence and a next step in the bar instead of
+  "Remixed from …", but only when the entry is listed and its recipe is
+  exactly the page's link (`offeringFor()` in `offeringsModel.ts`, pure), so
+  a hand-made address can't put a curated title on another recipe. Focus
+  moves to the bar's text (no more focus on `<body>`), and "Run its program"
+  reads "Stop the program" while a program runs. Links someone sent still
+  say "Remixed from". `tests/unit/offeringOpen.test.ts`, new tests in
+  `offerings.spec.ts`, and an axe step in `a11y.spec.ts` (phone + desktop,
+  light + dark). A8 box 1 still waits on A7 and the owner's upload.
 - 2026-11-24 (share lane): Fix #95 (critic, security): a claim's seeds now belong to the world (`CLAIM_SCORES.line.seeds` = 0..7). A link that repeats one start or lists only some starts is never "verified": the remix bar says it can't be checked and offers no check; `checkOutcome` refuses repeated starts or a list without seed 0 on every path. If a world's standard starts ever change, bump `CLAIM_FORMAT`.
