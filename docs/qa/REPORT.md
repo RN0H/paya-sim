@@ -2,10 +2,10 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-11-24. `main` is at `55f84da`: #88 (A6 box 5, time your own brain's laps) and #91 (fix #78, the maze program) merged. Both merged before QA could review them, so this run checked them on `main`.
+**Last run:** 2026-11-24 (run 2). `main` is at `a84af33`. #94 (the fix for critic #89: a shared brain leads its link) merged before QA could review it, so this run checked it on `main`.
 - No open builder PRs.
-- **`main`: unit and every feature e2e pass; 3 real-time gates fail on this machine.** Unit 711/711; e2e 234 passed, 2 skipped (WebKit), 3 failed. The 3 failures are the "a running program keeps real time" gates (code, blocks, python), with a median real-time factor of 0.49–0.64 against a minimum of 0.8. They fail the same way at `eb4bd22` (the last green `main`), each run alone with one worker, so they're **not a regression**: this container is slower, and it's the same cause as critic #80 (evidence added there). The performance budget passes.
-- #78 is confirmed fixed: the maze program escapes in 22.1 s at 390×844. Critic #89 (`sev:high`) still reproduces on the exit-test path (evidence added). Filed #92 (low).
+- **`main`: unit and every feature e2e pass. 2 real-time gates fail on this machine.** Unit 720/720. e2e: 238 passed, 2 skipped (WebKit), 2 failed. The failures are the "a running program keeps real time" gates for code and blocks, with medians of 0.56 and 0.72 against a minimum of 0.8. The Python gate passed this time. This is the same machine-speed cause as last run and critic #80, not a regression. The performance budget passes.
+- #89 is confirmed fixed and closed: on a timed-brain link, "Check it on this device" leads, and there's no starter "Run its program". New `sev:high` on the exit-test path: critic #95 (a link can repeat one lucky seed and still get "Verified").
 
 ## Milestones
 
@@ -16,44 +16,49 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 | A3 Share v2 | 8/8 boxes | `main` green; the engine-version e2e cases pass | #30 (low) |
 | A4 Policy runner | 7/7 boxes | `main` green; goldens reproduce in Node and Chromium | none |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
-| A6 Policy share + verify | 5/6 boxes. Box 5 (custom brains) is done via #88. Left: box 2, which is the owner's "on open" vs "on tap" decision. | #88 checked on `main` at 390×844 touch: Time its laps gives "12.26 s … measured on this device" (the A5 claim, exactly) in 1.3 s. The link from it verifies in a fresh page. A world or body change drops the claim. Keyboard: Tab reaches Time its laps, Enter times it, and focus stays put. No console errors, no overflow, no targets under 44 px. Note #92 (low): with a part on, the panel says "Time it again" but there's no button. The exit-test e2e (`policyRemix`, `checkOnDevice`, `ownClaim`) passes. | #92 (low); critic #89 (high), #64, #69, #53, #61, #60 |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | #94 (fix #89) checked on `main` at 390×844 touch. An own-brain link leads with **Check it on this device**; Watch is secondary, and there's no Run button for the starter. Check gives verified. Watch drives the lap with no "Off the track". Once the code is edited, "Run its program instead" is added as a secondary button. All targets are 44 px, with no overflow and no console errors. `brainLeads.spec` (with axe) passes. | #92 (low); critic #95 (high), #64, #69, #53, #61, #60 |
 | A7 Humanoid showcase | not started (blocked by critic #75) | none | none |
 | A8 Offerings | 2/4 boxes. The rover policy entry waits for the owner's Hugging Face upload; the humanoid entry waits for A7. | #91 checked: the maze entry's program escapes (22.1 s) on a phone. Its card says what it does. All Offerings e2e and axe tests pass. | critic #79 |
 | A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #49 (medium), #50 (low), #58 (low) |
 
-## Checks on `main` (55f84da)
+## Checks on `main` (a84af33)
 
-- `npm run check` with system Chrome (2 CPUs): typecheck and build OK; unit 711/711; e2e 234 passed, 2 skipped (WebKit hashes), 3 failed, in 21.5 min.
-  - The failures: `code.spec.ts:113`, `blocks.spec.ts:128` and `python.spec.ts:109` (real time while a program drives). The samples swing between about 0.5 and 1.05. Rerun alone with one worker on `55f84da`, all 3 fail; on `eb4bd22`, 2 of 3 fail. The cause is this machine plus critic #80, not this week's merges. Owner: please confirm these pass on the laptop.
-  - The a11y every-screen specs took 1.2 min on desktop (the budget is 180 s), so there's more headroom than last run.
-- **Determinism:** goldens reproduce in Node (unit). In Chromium, the A4 rollout hash, the A5 claim, the A6 check and the A6 box 5 timing (12.26 s, equal to `claim.json`) all match.
-- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`. No WebGPU. The network is mocked in the new tests. Since `eb4bd22`, `tests/` only gained tests and audit steps: one a11y comment line was reworded and duplicate imports were merged in `offerings.test.ts`.
-- **WebKit is still unavailable.** The sandbox blocks Playwright's WebKit download, so every WebKit check is an **(owner)** check.
+- `npm run check` ran with system Chrome on 2 CPUs. Typecheck and build are OK. Unit is 720/720. e2e: 238 passed, 2 skipped (WebKit hashes), 2 failed, in 22.9 min.
+  - The 2 failures are `code.spec.ts:113` and `blocks.spec.ts:128`: real time while a program drives (samples 0.54–1.05). Same cause as last run. Owner: please confirm these pass on the laptop.
+- **Determinism:** the goldens reproduce in Node (unit). In Chromium, a link from a brain timed on the device (12.26 s, equal to `claim.json`) verifies in a fresh page.
+- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`. There's no WebGPU. The new tests mock the network. Since `55f84da`, `tests/` only gained tests (`brainLeads.spec.ts`, `starters.test.ts`).
+- **WebKit is still unavailable.** The sandbox blocks Playwright's browser download (`cdn.playwright.dev` returns 403), so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
 
 Run in Chromium at 390×844 touch, standing in for WebKit (unavailable), with the Hugging Face fetch mocked from the fixture. The shared-brain flow (`policyRemix`) and the own-brain flow (`ownClaim`: time → share → fresh page → verified) both pass.
 
-1. **Open a shared recipe with a policy and a claim: works**, but the first thing it offers is wrong (critic #89, high). On an own-brain link, the primary button is "Run its program", which runs starter code and goes "Off the track!" at 5.4 s, under the lap-time claim.
+1. **Open a shared recipe with a policy and a claim: works.** The brain now leads (#89 fixed): the first button is "Check it on this device".
 2. **Weights download and the hash checks out: works, with the network mocked.**
-3. **Policy runs, the score matches, "verified on this device": works** (critic #64 rough edges remain).
+3. **Policy runs, the score matches, "verified on this device": works.** Two problems remain:
+   - The rough edges from critic #64: after "verified", the hint still says "not checked on this device yet".
+   - **Critic #95 (high):** a sharer can pick the seeds, so a link that repeats one lucky seed still gets "Verified".
 4. **Remix and share their own link: works.** It now also works for a person's own brain (A6 box 5).
 
-Still blocking: #89, the real Hugging Face upload of the A5 brain, A6 box 2 (owner decision), and the same flow on the owner's iPhone (all **(owner)** except #89).
+Still blocking: critic #95, the real Hugging Face upload of the A5 brain, A6 box 2 (owner decision), and the same flow on the owner's iPhone (all **(owner)** except #95).
 
 ## Open `qa` and `critic` issues
 
-- **High:** critic #89 (core).
+- **High:** critic #95 (core, security, new).
 - **Medium:**
   - qa: #49 (ux).
   - critic: #84 (core, security), #79 (ux), #75 (core), #69 (core, security), #64 (core), #54 (ux), #53 (core, security), #45 (ux, a11y), #41 (core).
 - **Low:**
-  - qa: #92 (core, new), #58 (ux), #50 (ux), #30 (core).
+  - qa: #92 (core), #58 (ux), #50 (ux), #30 (core).
   - critic: #85 (core, security), #80 (core), #70 (core, security), #61 (core), #60 (core, security), #46, #35, #34, #27, #26.
-- New since the last run: #89 (critic), #92 (qa). Closed since the last run: #78 (fix confirmed).
+- New since the last run: #95 (critic). Closed since the last run: #89 (fix confirmed).
 
 ## Log
 
+- 2026-11-24 (run 2):
+  - No open builder PRs. #94 (fix #89) merged unreviewed by QA, so it was checked on `main` a84af33.
+  - Unit 720; e2e 238 passed + 2 WebKit skips; 2 "program keeps real time" gates fail on this container (same cause as #80).
+  - #89 confirmed fixed at 390×844 (evidence on the issue). No new QA issues; critic #95 (high) is open.
 - 2026-11-24:
   - No open builder PRs. #88 (A6 box 5) and #91 (fix #78) merged unreviewed by QA, so they were checked on `main` 55f84da.
   - Unit 711; e2e 234 passed + 2 WebKit skips; 3 "program keeps real time" gates fail on this container, at the old `main` too (evidence on #80).
