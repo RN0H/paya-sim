@@ -1472,3 +1472,4 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   leads again while the brain is hidden because the body changed.
   `tests/unit/starters.test.ts`, `tests/e2e/brainLeads.spec.ts` (with axe,
   phone + desktop, light + dark).
+- 2026-11-24 (share lane): Fix #95 (critic, security): a claim's seeds now belong to the world (`CLAIM_SCORES.line.seeds` = 0..7). A link that repeats one start or lists only some starts is never "verified": the remix bar says it can't be checked and offers no check; `checkOutcome` refuses repeated starts or a list without seed 0 on every path. If a world's standard starts ever change, bump `CLAIM_FORMAT`.

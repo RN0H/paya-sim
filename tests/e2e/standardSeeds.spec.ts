@@ -6,8 +6,8 @@
  * test hook), so they'd reproduce exactly. The score isn't headlined, there's
  * no "Check it on this device" to tap, the bar says plainly why, and
  * nothing is downloaded. (The verdict logic itself, including a claim that
- * also names another version, is in tests/unit/standardSeeds.test.ts.) The honest A5 claim over the standard
- * starts is covered in checkOnDevice.spec.ts.
+ * also names another version, is in tests/unit/standardSeeds.test.ts.)
+ * The honest A5 claim over the standard starts is in checkOnDevice.spec.ts.
  */
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
@@ -107,7 +107,8 @@ test.describe("claims not from the standard starts (phone)", () => {
       // The lucky score isn't headlined, and there's nothing to check: the bar says why, in plain words.
       await expect(status(page)).toHaveText(HEADLINE);
       await expect(bar(page)).not.toContainText("Verified");
-      await expect(bar(page)).not.toContainText("over 8 runs");
+      // (The sharer's own numbers stay behind Details, under "The sharer says".)
+      await expect(bar(page).getByText(/over \d+ runs?/)).toBeHidden();
       await expect(bar(page).getByRole("button", { name: "Check it on this device" })).toHaveCount(0);
       expect((await check(page)).verdict).toBeNull();
       // Watching still works (it plays the standard start everyone sees).
