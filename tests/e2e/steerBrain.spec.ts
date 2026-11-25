@@ -112,6 +112,7 @@ test.describe("on a phone", () => {
     const pad = page.locator("#drive-pad");
     await expect(pad).toBeVisible();
     await expect(page.locator("#hint")).toContainText("The shared brain is driving (not checked on this device yet) · steer it with the arrow pad");
+    await expect(page.locator(".ui-toast")).toHaveText("Its brain is driving. Steer it with the arrows; left alone, this is the shared run. It hasn't been checked on this device yet.");
 
     // Not steered: this brain sits still.
     const start = await pos(page);
@@ -142,6 +143,11 @@ test.describe("on a phone", () => {
       await audit(page, `steerable brain driving, ${scheme}`);
     }
     await page.screenshot({ path: `${SHOTS}/steer-brain-phone-dark.png` });
+    // Stop watching: the pad goes back to driving the rover by hand.
+    await remixBar(page).getByRole("button", { name: "Stop watching" }).tap();
+    await expect.poll(async () => (await page.evaluate(() => window.__paiSim.policy())).state).not.toBe("running");
+    await expect(pad).toBeVisible();
+    await expect(page.locator("#hint")).not.toContainText("steer it");
     expect(errors).toEqual([]);
   });
 });
