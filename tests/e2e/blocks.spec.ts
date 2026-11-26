@@ -346,7 +346,10 @@ test.describe("on a phone on its side", () => {
     const run = (await panel(page).getByRole("button", { name: "Run" }).boundingBox())!;
     expect(run.y + run.height).toBeLessThanOrEqual(390);
     // Nothing of Blockly's is drawn over it: a tap on Run reaches Run.
-    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest(".c-run") !== null, [run.x + run.width / 2, run.y + run.height / 2]);
+    const hit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest(".c-run") != null,
+      { x: run.x + run.width / 2, y: run.y + run.height / 2 },
+    );
     expect(hit).toBe(true);
     // A five-character number still fits the 16px field editor.
     await workspace(page).getByRole("button", { name: "Edit number: 0.5" }).first().tap();
