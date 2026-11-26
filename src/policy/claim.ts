@@ -9,6 +9,8 @@
  * - each seed runs `rollout()` from `seedPose(start, seed)` until the
  *   environment's watcher (`CLAIM_SCORES`, score.ts, arithmetic only) says the lap is done or the robot
  *   left the track, or the environment's time limit;
+ * - nobody steers: a brain that reads a steering command (`command`, io.ts)
+ *   reads zeros for the whole run, on every device;
  * - the claim's trace hash is SHA-256 of `paya/claim v1\n` followed by one
  *   line per seed, in the claim's order: `<seed> <trace hash>\n`;
  * - the score is the mean lap time in seconds (sum of the runs' final

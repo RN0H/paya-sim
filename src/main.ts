@@ -518,6 +518,10 @@ async function main(): Promise<void> {
     let checkVerdict: { kind: string; reason?: string; message: string } | null = null;
     /** The check's time limit (tests shorten it with `__paiSim.setCheckTimeout`). */
     let checkTimeoutMs: number | undefined;
+    /** For a brain that reads a steering command: how to steer it, for the hint. */
+    const steerHint = (run: LivePolicy, touch: boolean) => (!run.steerable ? "" : touch ? " · steer it with the arrow pad" : " · steer it with the arrow keys");
+    /** Steering for brains that read a command: the pad (or a test's override). */
+    const steerFromPad = () => override ?? drive.cmd;
     const WATCH_FAILED = "We couldn't start the robot's brain. Check your connection and try again.";
     /** See TestHooks.programTrace. */
     let trace: number[][] = [];
@@ -626,7 +630,9 @@ async function main(): Promise<void> {
       if (goal) banner.update(goal.status);
       const hasDrive = cur.drive !== null;
       remixBar?.setProgramRunning(program !== null);
-      pad.hidden = !hasDrive || program !== null || live !== null;
+      // A brain that reads a steering command is steered with the pad (A7); others drive alone.
+      // A robot without wheels (a walker) shows it only for a brain that reads steering.
+      pad.hidden = program !== null || (live !== null ? !live.steerable : !hasDrive);
       // Touch screens (phones, tablets) get touch wording.
       const touch = window.matchMedia("(pointer: coarse)").matches;
       const view = touch ? "drag to look around · pinch to zoom" : "drag to look around · scroll to zoom";
@@ -635,8 +641,8 @@ async function main(): Promise<void> {
       hint.set(
         live
         ? liveOwn
-          ? `Your robot's brain is driving · ${view}`
-          : `The shared brain is driving (not checked on this device yet) · ${view}`
+          ? `Your robot's brain is driving${steerHint(live, touch)} · ${view}`
+          : `The shared brain is driving (not checked on this device yet)${steerHint(live, touch)} · ${view}`
         : program
         ? `Your program is driving · ${view}`
         : cur.reach
@@ -949,7 +955,7 @@ async function main(): Promise<void> {
       if (!watchMod) return stopWatching(WATCH_FAILED);
       const away = notItsWorld();
       if (away) return stopWatching(away);
-      const started = watchMod.startLivePolicy(cur.sim, builtSpec, policy, mlp);
+      const started = watchMod.startLivePolicy(cur.sim, builtSpec, policy, mlp, undefined, steerFromPad);
       if (!started.ok) return stopWatching(started.errors.join(" "));
       live = started.run;
       liveOwn = false;
@@ -962,7 +968,12 @@ async function main(): Promise<void> {
         banner.update(goal.status);
       }
       remixBar?.setWatching("running");
-      if (announce) toast("Its brain is driving. This is the shared run; it hasn't been checked on this device yet.");
+      if (announce)
+        toast(
+          live.steerable
+            ? "Its brain is driving. Steer it with the arrows; left alone, this is the shared run. It hasn't been checked on this device yet."
+            : "Its brain is driving. This is the shared run; it hasn't been checked on this device yet.",
+        );
       syncUi();
     };
 
@@ -995,7 +1006,7 @@ async function main(): Promise<void> {
       const brain = ownBrain;
       stopWatching(null);
       if (cur.sceneId !== BUILD_SCENE) return stopWatching("Show your robot (My robot) to watch its brain drive it.");
-      const started = watchMod.startLivePolicy(cur.sim, builtSpec, brain.brain.policy, brain.mlp);
+      const started = watchMod.startLivePolicy(cur.sim, builtSpec, brain.brain.policy, brain.mlp, undefined, steerFromPad);
       if (!started.ok) return stopWatching(started.errors[0] === watchMod.OTHER_BODY ? otherBodyNote("attached") : started.errors.join(" "));
       live = started.run;
       liveOwn = true;

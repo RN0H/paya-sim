@@ -67,6 +67,13 @@ export interface PolicyIO {
   action: { actuators: string[]; scale: number[]; offset?: number[] };
   /** Policy steps per simulated second. */
   controlHz: number;
+  /**
+   * For brains that read a steering command (the `command` source): the
+   * command at full stick, per axis, in the fixed order forward speed (m/s),
+   * sideways speed (m/s), turning speed (rad/s, left positive). One entry
+   * per number the brain reads (1 to 3). Leaving it out means 1 per axis.
+   */
+  command?: { max: number[] };
 }
 
 /** A trained policy (a robot's "brain file") a recipe runs. */
@@ -131,6 +138,10 @@ export const MAX_URL_CHARS = 2048;
 export const MAX_LICENSE_CHARS = 64;
 export const MAX_OBSERVATION_PARTS = 64;
 export const MAX_IO_NUMBERS = 1024;
+/** A steering command has at most 3 axes: forward, sideways, turning. */
+export const MAX_COMMAND_AXES = 3;
+/** Largest full-stick command per axis (m/s or rad/s). */
+export const MAX_COMMAND = 10;
 export const MAX_SEEDS = 64;
 export const MAX_INGREDIENTS = 32;
 export const MAX_CONTROL_HZ = 1000;
@@ -458,6 +469,13 @@ function parseIO(x: unknown): PolicyIO | null {
     const std = own(normalization, "std");
     if (!isNumberArray(mean, inputs) || !isNumberArray(std, inputs) || !std.every((s) => s > 0)) return null;
     io.normalization = { mean, std };
+  }
+  const command = own(x, "command");
+  if (command !== undefined) {
+    if (!isObject(command)) return null;
+    const max = own(command, "max");
+    if (!Array.isArray(max) || max.length < 1 || max.length > MAX_COMMAND_AXES || !isNumberArray(max, max.length) || !max.every((m) => m > 0 && m <= MAX_COMMAND)) return null;
+    io.command = { max };
   }
   return io;
 }

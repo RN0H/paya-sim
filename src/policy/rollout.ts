@@ -22,7 +22,7 @@ import { ROBOT_BODY, type Pose } from "../robot/compile";
 import type { RobotSpec } from "../robot/spec";
 import type { PolicyIO } from "../share/link";
 import { PolicyDriver, TraceHasher } from "./driver";
-import { bindPolicy } from "./io";
+import { bindPolicy, type SteerSource } from "./io";
 import type { Mlp } from "./mlp";
 
 /** Largest seed (seeds are whole numbers 0..2^32-1). */
@@ -77,6 +77,8 @@ export interface RolloutOptions {
    * lap watcher in score.ts), unlike `stopWhenDone`.
    */
   stopWhen?(sim: Sim): boolean;
+  /** Steering for brains that read a command (default: none, so zeros; claims never steer). */
+  steer?: SteerSource;
 }
 
 export interface RolloutResult {
@@ -104,7 +106,7 @@ export function rollout(mj: Mujoco, opts: RolloutOptions): RolloutOutcome {
   if (!built.ok) return { ok: false, errors: built.errors };
   const sim = new Sim(mj, built.xml);
   try {
-    const bound = bindPolicy(sim, opts.io, opts.mlp);
+    const bound = bindPolicy(sim, opts.io, opts.mlp, opts.steer);
     if (!bound.ok) return { ok: false, errors: bound.errors };
     const driver = new PolicyDriver(sim, opts.mlp, bound.binding, opts.io.controlHz);
     const trace = new TraceHasher(sim);
