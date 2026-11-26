@@ -1484,3 +1484,12 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   `offerings.spec.ts`, and an axe step in `a11y.spec.ts` (phone + desktop,
   light + dark). A8 box 1 still waits on A7 and the owner's upload.
 - 2026-11-24 (share lane): Fix #95 (critic, security): a claim's seeds now belong to the world (`CLAIM_SCORES.line.seeds` = 0..7). A link that repeats one start or lists only some starts is never "verified": the remix bar says it can't be checked and offers no check; `checkOutcome` refuses repeated starts or a list without seed 0 on every path. If a world's standard starts ever change, bump `CLAIM_FORMAT`.
+- 2026-11-25 (fix #100, experience lane): Blocks work on a phone. Touch
+  screens start the blocks at 0.9 (was 0.7) with taller fields (about
+  27 px, was 11 px) and a 16 px field editor (no iOS zoom). On phones,
+  upright or on their side, Run and Stop are pinned at the bottom of the
+  panel; in the Blocks view the sheet grows to 64% so the workspace fills
+  the space above Run. The editor's workspace, categories and flyout come
+  from tokens (`--color-blocks-*`) and follow dark mode. "How blocks work"
+  is collapsed below Run. Left for the owner: the categories as a top row
+  instead of a column. A8 box 1 still waits on A7 and the owner's upload.
