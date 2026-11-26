@@ -1522,3 +1522,17 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     - Robots: a humanoid isn't parts-built. It needs to come in as an MJCF
       ingredient (A9) or a bundled model, and the body fingerprint must
       cover it.
+- 2026-11-26 (fix #45, experience lane): the 3D view in words, for screen
+  readers. No milestone box was open in this lane (A8 box 1 waits on A7 and
+  the owner's upload) and no `sev:high` issue was open, so this fixes the
+  oldest `sev:medium` one. The canvas is a labelled image ("3D view: Scout,
+  1.2 m ahead of where it started, …", updated at most once a second).
+  "Describe the scene" is visually hidden until a keyboard or screen-reader
+  user reaches it (right before the drive pad), and speaks where the robot
+  is, the challenge, and how it's moved right now. When a person lets go of
+  the drive controls, one polite sentence says what the drive did
+  ("Stopped. Moved 1.4 m forward."); programs and brains driving are silent.
+  Wording is pure (`src/ui/sceneWords.ts`, `tests/unit/sceneWords.test.ts`,
+  including a real MuJoCo rover check that forward is said as forward);
+  `tests/e2e/describeScene.spec.ts`; a step in `a11y.spec.ts`. Left: nearest
+  obstacle ahead (the distance sensor) in the description.
