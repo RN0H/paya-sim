@@ -59,6 +59,7 @@ export class CodePanel {
   private readonly codeParts: HTMLElement[];
   private readonly blocksParts: HTMLElement[];
   private readonly blocksBox: HTMLElement;
+  private readonly root: HTMLElement;
   private blocks: BlocksEditor | null = null;
   private blocksLoading: Promise<BlocksEditor | null> | null = null;
   /** The code the blocks last generated (what the textarea held then). */
@@ -136,16 +137,22 @@ export class CodePanel {
         this.runBtn.click();
       }
     });
+    // Below Run, collapsed: on a phone the blocks and Run come first (#100).
     const blocksHelp = el(
-      "p",
-      { className: "b-detail c-help" },
-      "Drag blocks from the categories. Blocks inside ",
+      "details",
+      { className: "c-more" },
+      el("summary", {}, "How blocks work"),
+      el(
+        "p",
+        { className: "b-detail c-help" },
+        "Drag blocks from the categories. Blocks inside ",
       el("strong", {}, "every tick"),
       " run 50 times a second. Blocks outside ",
       el("strong", {}, "when the program starts"),
       " or ",
       el("strong", {}, "every tick"),
-      " don't run (they turn grey). Press Code to see the program they make.",
+        " don't run (they turn grey). Press Code to see the program they make.",
+      ),
     );
 
     // ---- Language (Code view) ---------------------------------------------------
@@ -226,12 +233,13 @@ export class CodePanel {
       this.editor,
       help,
       this.blocksBox,
-      blocksHelp,
       buttons,
       this.status,
+      blocksHelp,
       this.errorBox,
       this.output,
     );
+    this.root = root;
   }
 
   /**
@@ -504,6 +512,8 @@ export class CodePanel {
     for (const p of this.blocksParts) p.hidden = !blocks;
     this.viewButtons.blocks.setAttribute("aria-pressed", String(blocks));
     this.viewButtons.code.setAttribute("aria-pressed", String(!blocks));
+    // On a phone the sheet grows for the blocks so they and Run fit (style.css).
+    (this.root.closest(".code-panel") ?? this.root).classList.toggle("c-blocks-view", blocks);
   }
 
   private confirmReplace(what: "code" | "blocks"): boolean {

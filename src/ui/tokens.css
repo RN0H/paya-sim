@@ -35,8 +35,11 @@
   --color-code-ink: #f6ead8;
   --color-scene: #efe3cf; /* the 3D sky (read by the renderer) */
   --color-floor: #f3ebdd; /* tints the stock floor grid (read by the renderer) */
-  --color-blocks-bg: #fffdf8; /* the blocks editor stays light (Blockly's own theme) */
-  --color-blocks-ink: #2b1d14;
+  --color-blocks-bg: #fffdf8; /* the blocks editor's workspace (read by src/ui/blocksEditor.ts) */
+  --color-blocks-ink: #2b1d14; /* its toolbox and flyout text */
+  --color-blocks-toolbox: #f5ecdc;
+  --color-blocks-flyout: #ede1cd;
+  --color-blocks-scrollbar: #8c735e;
   --shadow-color: 43 29 20; /* jaggery, as r g b for rgb(… / alpha) */
 
   /* ---- Type ---- */
@@ -96,8 +99,11 @@
     --color-code-ink: #f6ead8;
     --color-scene: #3a2e27;
     --color-floor: #6b5a4c;
-    --color-blocks-bg: #fffdf8;
-    --color-blocks-ink: #2b1d14;
+    --color-blocks-bg: #1f1814;
+    --color-blocks-ink: #f6ead8;
+    --color-blocks-toolbox: #33271f;
+    --color-blocks-flyout: #3a2e27;
+    --color-blocks-scrollbar: #a08a76;
     --shadow-color: 0 0 0;
   }
 }

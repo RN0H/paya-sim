@@ -21,9 +21,49 @@ export interface BlocksEditorOptions {
   onChange(code: string): void;
 }
 
+/**
+ * Touch screens (#100): blocks start at 0.9 (was 0.7), so block text is
+ * about 14 px, and the number and text fields you tap are 30 px at 1×, so
+ * about 27 px on screen (Blockly's 16 px at 0.7 was 11 px), above WCAG
+ * 2.5.8's 24 px minimum. 0.9 rather than 1 leaves room for a whole
+ * example's width beside the categories on a 390 px phone; pinch or the
+ * + button zooms in.
+ */
+export const TOUCH_SCALE = 0.9;
+const TOUCH_FIELD_HEIGHT = 30;
+
+/** Read a colour token from src/ui/tokens.css (the only place colours live). */
+function token(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+/**
+ * Blockly's Classic theme with its surroundings (workspace, toolbox, flyout,
+ * scrollbars) taken from the design tokens, so the editor follows light and
+ * dark mode. Block colours stay Classic's.
+ */
+function makeTheme(dark: boolean): Blockly.Theme {
+  return Blockly.Theme.defineTheme(dark ? "paya-dark" : "paya-light", {
+    name: dark ? "paya-dark" : "paya-light",
+    base: Blockly.Themes.Classic,
+    componentStyles: {
+      workspaceBackgroundColour: token("--color-blocks-bg"),
+      toolboxBackgroundColour: token("--color-blocks-toolbox"),
+      toolboxForegroundColour: token("--color-blocks-ink"),
+      flyoutBackgroundColour: token("--color-blocks-flyout"),
+      flyoutForegroundColour: token("--color-blocks-ink"),
+      flyoutOpacity: 1,
+      scrollbarColour: token("--color-blocks-scrollbar"),
+      scrollbarOpacity: 1, // the contrast test checks the token at full strength
+    },
+  });
+}
+
 export class BlocksEditor {
   private readonly ws: Blockly.WorkspaceSvg;
   private readonly resizer: ResizeObserver | null;
+  private readonly darkQuery: MediaQueryList;
+  private readonly onScheme = () => this.ws.setTheme(makeTheme(this.darkQuery.matches));
   /** The user changed the blocks since they were last loaded. */
   edited = false;
 
@@ -33,6 +73,7 @@ export class BlocksEditor {
   ) {
     registerRobotBlocks();
     const coarse = window.matchMedia("(pointer: coarse)").matches;
+    this.darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
     this.ws = Blockly.inject(container, {
       toolbox: TOOLBOX,
       // Served with the site: Blockly would otherwise fetch them from a CDN.
@@ -40,8 +81,17 @@ export class BlocksEditor {
       sounds: false,
       trashcan: true,
       renderer: "geras",
-      theme: Blockly.Themes.Classic,
-      zoom: { controls: true, wheel: false, pinch: true, startScale: coarse ? 0.7 : 0.8, maxScale: 2, minScale: 0.4 },
+      theme: makeTheme(this.darkQuery.matches),
+      ...(coarse
+        ? {
+            rendererOverrides: {
+              FIELD_BORDER_RECT_HEIGHT: TOUCH_FIELD_HEIGHT,
+              FIELD_DROPDOWN_BORDER_RECT_HEIGHT: TOUCH_FIELD_HEIGHT,
+              FIELD_BORDER_RECT_X_PADDING: 8,
+            },
+          }
+        : {}),
+      zoom: { controls: true, wheel: false, pinch: true, startScale: coarse ? TOUCH_SCALE : 0.8, maxScale: 2, minScale: 0.4 },
       move: { scrollbars: true, drag: true, wheel: true },
     });
     // Blockly puts its menus (dropdowns, text fields) at the end of <body>:
@@ -61,6 +111,7 @@ export class BlocksEditor {
     // Blockly sizes itself once; follow the panel as it opens, closes and resizes.
     this.resizer = typeof ResizeObserver === "function" ? new ResizeObserver(() => this.resize()) : null;
     this.resizer?.observe(container);
+    this.darkQuery.addEventListener("change", this.onScheme);
   }
 
   /** Replace the blocks (an example or a fresh start). Not counted as an edit. */
@@ -121,6 +172,7 @@ export class BlocksEditor {
 
   dispose(): void {
     this.resizer?.disconnect();
+    this.darkQuery.removeEventListener("change", this.onScheme);
     this.ws.dispose();
   }
 

@@ -203,6 +203,10 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(code.locator(".blocklySvg").first()).toBeVisible({ timeout: 20_000 });
   await audit(page, "the blocks editor");
   await shot("blocks");
+  // #100: "How blocks work", opened.
+  await code.getByText("How blocks work").click();
+  await expect(code.getByText("run 50 times a second")).toBeVisible();
+  await audit(page, "the blocks editor's help");
   await code.getByRole("button", { name: "Close the code panel" }).click();
 
   // Share dialog.
