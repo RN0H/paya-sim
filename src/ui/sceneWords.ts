@@ -38,8 +38,8 @@ export function distanceWords(d: number): string {
   return `${(Math.round(Math.abs(d) * 10) / 10).toFixed(1)} m`;
 }
 
-/** Shorter moves than this count as "didn't move" (2 cm). */
-const STILL_DISTANCE = 0.02;
+/** Shorter moves than this count as "didn't move" (5 cm: a robot's middle drifts a little while it spins). */
+const STILL_DISTANCE = 0.05;
 /** Smaller turns than this count as "facing the same way" (10°). */
 const STILL_TURN = (10 * Math.PI) / 180;
 
@@ -71,14 +71,18 @@ function turnWords(turn: number): string | null {
   return `turned ${deg} degrees ${turn > 0 ? "left" : "right"}`;
 }
 
-/** What happened during one drive: "Stopped. Moved 1.4 m forward and turned 30 degrees left." */
-export function describeMove(from: FloorPose, to: FloorPose): string {
+/**
+ * What happened during one drive: "Stopped. Moved 1.4 m forward and turned 30 degrees left."
+ * With `stillMoving` (it kept rolling after the driver let go): "Still moving. So far it moved …".
+ */
+export function describeMove(from: FloorPose, to: FloorPose, stillMoving = false): string {
   const m = relativeMove(from, to);
   const dist = Math.hypot(m.ahead, m.left);
   const turn = turnWords(m.turn);
-  if (dist < STILL_DISTANCE) return turn ? `Stopped. It ${turn} on the spot.` : "Stopped. It didn't move.";
-  const moved = `Moved ${distanceWords(dist)} ${directionWords(m.ahead, m.left)}`;
-  return `Stopped. ${moved}${turn ? ` and ${turn}` : ""}.`;
+  const lead = stillMoving ? "Still moving. So far it" : "Stopped. It";
+  if (dist < STILL_DISTANCE) return turn ? `${lead} ${turn} on the spot.` : stillMoving ? "Still moving, near where it was." : "Stopped. It didn't move.";
+  const moved = `${stillMoving ? "Still moving. So far it moved" : "Stopped. Moved"} ${distanceWords(dist)} ${directionWords(m.ahead, m.left)}`;
+  return `${moved}${turn ? ` and ${turn}` : ""}.`;
 }
 
 /** Where the robot is now compared with where it started: "1.4 m ahead of where it started, turned 30 degrees left". */
@@ -104,6 +108,8 @@ export interface SceneFacts {
   now: FloorPose | null;
   /** The challenge the robot is in, if any: its name and its goal sentence. */
   challenge?: { name: string; goal: string } | null;
+  /** How the robot is moved right now, one sentence ("Drive it with the arrow pad."), or null when nothing moves it. */
+  howTo?: string | null;
 }
 
 /** The 3D view's label (kept short; screen readers read it when someone reaches the view). */
@@ -115,10 +121,10 @@ export function viewLabel(f: SceneFacts): string {
 /** The fuller summary "Describe the scene" speaks. */
 export function describeScene(f: SceneFacts): string {
   const parts: string[] = [];
-  if (!f.start || !f.now) parts.push(`${f.name}. There's no robot to drive in this scene.`);
+  if (!f.start || !f.now) parts.push(f.howTo ? `${f.name}.` : `${f.name}. There's no robot to drive in this scene.`);
   else parts.push(`${f.name} is ${whereWords(f.start, f.now)}.`);
   if (f.challenge) parts.push(`Challenge: ${f.challenge.name}. ${f.challenge.goal}`);
-  else if (f.start) parts.push("Drive it with the arrow keys or the drive buttons.");
+  if (f.howTo) parts.push(f.howTo);
   return parts.join(" ");
 }
 
@@ -185,7 +191,7 @@ export class MoveWatcher {
     else this.stillSince = null;
     const settled = this.stillSince !== null && t - this.stillSince >= STOP_HOLD;
     if (!settled && t - this.letGoAt < STOP_GIVE_UP) return null;
-    const said = describeMove(this.driveFrom, pose);
+    const said = describeMove(this.driveFrom, pose, !settled);
     this.cancel();
     return said;
   }

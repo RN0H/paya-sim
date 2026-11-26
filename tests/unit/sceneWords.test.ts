@@ -53,7 +53,8 @@ describe("distances and directions", () => {
     expect(describeMove(at(0, 0), at(0.1, -1))).toBe("Stopped. Moved 1.0 m to the right.");
     expect(describeMove(at(1, 1, 10), at(1, 1, -80))).toBe("Stopped. It turned 90 degrees right on the spot.");
     expect(describeMove(at(0, 0, 170), at(0, 0, -10))).toBe("Stopped. It turned around on the spot.");
-    expect(describeMove(at(0, 0), at(0.005, 0, 3))).toBe("Stopped. It didn't move.");
+    expect(describeMove(at(0, 0), at(0.03, 0, 3))).toBe("Stopped. It didn't move.");
+    expect(describeMove(at(0, 0), at(0.6, 0), true)).toBe("Still moving. So far it moved 60 cm forward.");
   });
 
   it("wraps turns the short way round", () => {
@@ -77,8 +78,15 @@ describe("the view's label and the scene description", () => {
   });
 
   it("says how to drive, or what the challenge is", () => {
-    expect(describeScene({ name: "Scout", start: at(0, 0), now: at(0, 0) })).toBe(
+    const keys = "Drive it with the arrow keys or the drive buttons.";
+    expect(describeScene({ name: "Scout", start: at(0, 0), now: at(0, 0), howTo: keys })).toBe(
       "Scout is at its starting spot, facing the way it started. Drive it with the arrow keys or the drive buttons.",
+    );
+    expect(describeScene({ name: "Scout", start: at(0, 0), now: at(0, 0), howTo: "A program is driving it." })).toBe(
+      "Scout is at its starting spot, facing the way it started. A program is driving it.",
+    );
+    expect(describeScene({ name: "Reaching arm", start: null, now: null, howTo: "Drag a finger to move the arm's hand." })).toBe(
+      "Reaching arm. Drag a finger to move the arm's hand.",
     );
     expect(describeScene({ name: "Scout", start: at(0, 0), now: at(1, 0), challenge: { name: "Follow the line", goal: "Follow the line to the end." } })).toBe(
       "Scout is 1.0 m ahead of where it started, facing the way it started. Challenge: Follow the line. Follow the line to the end.",
@@ -132,7 +140,7 @@ describe("MoveWatcher: one sentence after each drive", () => {
     }
     expect(t).toBeGreaterThanOrEqual(3.1 - 1e-9);
     expect(t).toBeLessThan(3.3);
-    expect(said).toMatch(/^Stopped\. Moved .* forward\.$/);
+    expect(said, "honest: it hasn't stopped").toMatch(/^Still moving\. So far it moved .* forward\.$/);
   });
 
   it("waits while paused, and starts over after a reset", () => {
@@ -202,6 +210,6 @@ describe("on a real rover in MuJoCo", () => {
   });
 
   it("turning left on the spot is said as a left turn", () => {
-    expect(drive({ forward: 0, turn: 1 }, 0.5)).toMatch(/turned \d+ degrees left|turned around/);
+    expect(drive({ forward: 0, turn: 1 }, 0.5)).toMatch(/^Stopped\. It (turned \d+ degrees left|turned around) on the spot\.$/);
   });
 });

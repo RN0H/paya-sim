@@ -404,12 +404,30 @@ async function main(): Promise<void> {
       const i = followBody;
       return { x: p[3 * i]!, y: p[3 * i + 1]!, yaw: yawOf(q[4 * i]!, q[4 * i + 1]!, q[4 * i + 2]!, q[4 * i + 3]!) };
     };
+    // Called only from frames and clicks, which come after main() has set up
+    // `builtSpec`, `program` and `live` below (no await before they're declared).
     const sceneFacts = (): SceneFacts => {
       const name =
         cur.sceneId === BUILD_SCENE ? builtSpec.name : cur.sceneId === "custom" ? cur.sim.modelName || "Your robot" : findScene(cur.sceneId).name;
       const env = cur.envId ? findEnv(cur.envId) : null;
       const now = robotPose();
-      return { name, start: now ? moves.start : null, now, challenge: env ? { name: env.name, goal: env.goal } : null };
+      // Same cases as the hint (syncUi), as one plain sentence.
+      const touch = matchMedia("(pointer: coarse)").matches;
+      const howTo = live
+        ? "Its brain is driving it."
+        : program
+          ? "A program is driving it."
+          : cur.reach
+            ? touch
+              ? "Drag a finger to move the arm's hand."
+              : "Point, or use the arrow keys, to move the arm's hand."
+            : cur.drive
+              ? touch
+                ? "Drive it with the arrow pad."
+                : "Drive it with the arrow keys or the drive buttons."
+              : null;
+      // Before the first frame, where it is now is where it started.
+      return { name, start: now ? (moves.start ?? now) : null, now, challenge: env ? { name: env.name, goal: env.goal } : null, howTo };
     };
     /** Speak a sentence politely (cleared first, so the same sentence twice is spoken twice). */
     const say = (text: string) => {
@@ -616,8 +634,10 @@ async function main(): Promise<void> {
       (s) => {
         view.sync(s);
         if (!cur.reach) {
+          // Only a person driving the wheels counts: a program or a brain keeps the robot moving on its own.
           const cmd = override ?? drive.cmd;
-          const stopped = moves.update(s.time, robotPose(), cmd.forward !== 0 || cmd.turn !== 0);
+          const driving = !program && !live && cur.drive !== null && (cmd.forward !== 0 || cmd.turn !== 0);
+          const stopped = moves.update(s.time, robotPose(), driving);
           if (stopped) say(stopped);
         }
         updateViewLabel();

@@ -87,6 +87,28 @@ test("Reset starts over: the robot is back at its starting spot", async ({ page 
   expect(errors).toEqual([]);
 });
 
+test("while a program drives, arrow keys don't trigger a false \"Stopped\"", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = await openSim(page, "./?env=line");
+  await page.getByRole("button", { name: "Code", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Program your robot" });
+  await panel.getByRole("button", { name: "Run" }).click();
+  await expect.poll(() => page.evaluate(() => window.__paiSim.program().state)).toBe("running");
+  await page.getByRole("button", { name: "Close the code panel" }).click();
+  // Someone presses the arrow keys anyway; the program keeps the robot moving.
+  await page.evaluate(() => window.__paiSim.setDrive(1, 1));
+  const t0 = await page.evaluate(() => window.__paiSim.time());
+  await expect.poll(() => page.evaluate(() => window.__paiSim.time()), { timeout: 20_000 }).toBeGreaterThan(t0 + 0.5);
+  await page.evaluate(() => window.__paiSim.setDrive(0, 0));
+  const t1 = await page.evaluate(() => window.__paiSim.time());
+  await expect.poll(() => page.evaluate(() => window.__paiSim.time()), { timeout: 30_000 }).toBeGreaterThan(t1 + 4);
+  await expect(live(page)).toHaveText("");
+  await page.locator("#describe").focus();
+  await page.keyboard.press("Enter");
+  await expect(live(page)).toHaveText(/A program is driving it\.$/);
+  expect(errors).toEqual([]);
+});
+
 test("a challenge is named in the description", async ({ page }) => {
   const errors = await openSim(page, "./?env=line");
   await page.locator("#describe").focus();
