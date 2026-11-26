@@ -1536,3 +1536,37 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   including a real MuJoCo rover check that forward is said as forward);
   `tests/e2e/describeScene.spec.ts`; a step in `a11y.spec.ts`. Left: nearest
   obstacle ahead (the distance sensor) in the description.
+- 2026-11-26 (A7 part 2, share & policy lane): a world with a walking
+  score, and the steering its claims use (the rest of critic #75 apart from
+  ONNX `Sub`/`Div`). No A7 box is ticked yet.
+  - The walkway (`src/envs/walk.ts`, id `walk`, last in the picker): a
+    straight lane with a finish line 3 m ahead. Falling over (the body's
+    centre below half its height at the first step) or leaving the lane
+    (more than 0.75 m to either side) fails. Wheeled robots can race it too.
+  - Its claim score is the time to the finish line (`walkWatcher`,
+    `CLAIM_SCORES.walk`, score.ts, arithmetic only), lower is better, over
+    the standard starts 0..7. It is a time, not "distance in 20 s", so the
+    number matches the page's goal, as the lap time does on the line track.
+    A walker that never reaches the line has no claim.
+  - Each world owns its claim command (`claimCommand()`): zeros on the line
+    track, so line claims and their golden hashes don't change. On the
+    walkway it is full speed ahead. Claims and checks always use it.
+    "Watch it drive itself" uses it too until the person touches the pad,
+    so a run left alone is the shared run; once they steer, the pad is
+    theirs. If a world's command ever changes, bump `CLAIM_FORMAT`.
+  - Timing a home-made brain ("Time its laps") stays line-only.
+  - The page's goal gets an optional `beforeStart(view)` hook
+    (`src/envs/types.ts`): the walkway uses it to note the starting height
+    at the first step, as the claim does.
+  - Tests: `tests/unit/walkway.test.ts` (golden walkway claim) and
+    `tests/e2e/walkway.spec.ts`. In the browser, "Check it on this device"
+    verifies the claim Node measured. There is also a step in `a11y.spec.ts`.
+  - Left for A7:
+    - The humanoid model and its policy. From this sandbox Hugging Face
+      still can't be reached. `ttktjmt/mjswan` on GitHub (Apache-2.0)
+      carries only obs and termination graphs, not policy weights; its G1
+      checkpoints live on Hugging Face. The owner needs to fetch a candidate
+      `.onnx` (critic #75: `RabiatS/g1-walking-web`).
+    - ONNX `Sub`/`Div` folding, if that candidate needs it.
+    - A bundled MJCF humanoid named so the body fingerprint and
+      `ROBOT_BODY` cover it.

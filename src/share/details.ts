@@ -9,7 +9,7 @@
  * only `deviceDetails()`, from values this device measured, is "Checked on
  * this device". Nothing a link supplies can land in that group.
  */
-import { formatClaimScore, isStandardClaim, standardSeeds } from "../policy/score";
+import { formatClaimScore, isStandardClaim, standardSeeds, unfinishedWords } from "../policy/score";
 import { compareEngine, engineNote, type VerifyOutcome } from "./version";
 import { hashRobotSpec } from "./hash";
 import type { ShareState } from "./link";
@@ -117,7 +117,7 @@ export function deviceDetails(check: DeviceCheck): DetailRow[] {
   if (check.score) {
     rows.push({
       term: "Measured here",
-      value: check.score.value === null ? "no score (not every run finished a clean lap)" : formatClaimScore(check.score.env, check.score.value, check.score.runs),
+      value: check.score.value === null ? `no score (${unfinishedWords(check.score.env)})` : formatClaimScore(check.score.env, check.score.value, check.score.runs),
     });
     if (check.score.value !== null) rows.push({ term: "Exact value measured here", value: String(check.score.value), code: true });
   }

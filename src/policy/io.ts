@@ -15,7 +15,8 @@
  * - `command` (1 to 3 numbers): the steering command, in the fixed order
  *   forward speed, sideways speed, turning speed (left positive), the first
  *   `size` of them. It comes from the caller's `steer()` (the drive pad
- *   when a person watches; none, so zeros, in claims and checks), scaled by
+ *   when a person steers; in claims and checks, the world's fixed command,
+ *   `claimCommand()` in score.ts: zeros on the line track), scaled by
  *   the contract's `command.max` (1 per axis by default). The pad has no
  *   sideways axis, so that one is always 0;
  * - `phase:<period>` (2 numbers): a gait clock, `[sin 2πφ, cos 2πφ]` with

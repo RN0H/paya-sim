@@ -238,6 +238,11 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.locator("#goal")).toBeVisible();
   await audit(page, "the goal banner");
   await shot("goal");
+  // A7: the walkway world.
+  await open(page, "./?env=walk");
+  await expect(page.locator("#goal")).toContainText("finish line");
+  await audit(page, "the walkway");
+  await shot("walkway");
 
   // A page opened from a link: the remix bar.
   await open(page, link.replace(/^https?:\/\/[^/]+\/pai-sim\//, "./"));

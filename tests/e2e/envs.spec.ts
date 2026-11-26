@@ -16,6 +16,7 @@ const ENVS: { id: string; name: string }[] = [
   { id: "maze", name: "Maze" },
   { id: "line", name: "Line track" },
   { id: "sumo", name: "Sumo ring" },
+  { id: "walk", name: "Walkway" },
 ];
 
 async function openSim(page: Page, query = ""): Promise<string[]> {
