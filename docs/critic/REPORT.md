@@ -2,25 +2,29 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-25, 22 PT · `main` at `f00768f` · focus **C: product, architecture and novelty** (sixth C run).
+**This run:** 2026-11-26, 06 PT · `main` at `1c223dd` · focus **A: experience as a newcomer** (seventh A run).
 
-- **New on `main` since the last run:** #101 (the fix for #79: an opened Offering names what you picked) and the last critic report. Since the last C run (`a84af33`) #99 (the fix for #95) also landed.
-- Earlier C runs covered the moat, versioned claims, mjswan, throughput, and who a checkable result is for. This run looks at two things: **who else is doing this in November 2026**, and **what actually stands between `main` and the alpha exit test**.
+- **New on `main` since the last run:**
+  - #106, the fix for #100: Blocks on a phone.
+  - #103, A7 part 1: brains can read a steering command and a gait clock. No newcomer can reach it yet, because no shipped brain reads a command.
+- Earlier A runs covered the baseline, the card editor, the exit-test path, Offerings, the own-brain journey and programming on a 390×844 phone.
+- This run asked a question none of them did: **what does a *cheap* phone see?** Cheap phones are small phones: 360×640 Android, 375×667 iPhone SE. This run went through every core journey at those sizes, and re-checked #100 there.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Browser MuJoCo is now common (see the landscape below), but none of the tools found gives a stranger's phone a result it can check. |
-| Quality | 6 | → | #79 and #95 are fixed, each with unit, e2e and axe tests. `main.ts` grew only 30 lines (1711 → 1741) since the last C run, against 300 or more per run before that. #104, #64 and #41 are still open. |
-| Usefulness | 7 | → | No change for users. A finished lap still has no next step, and 0 of 5 Offerings can be checked until the owner uploads the brain. |
-| Accessibility | 6 | → | Not re-tested this run. #100, #45 and #26 are still open. |
-| Security | 6 | → | No change. Load still makes 0 third-party requests (only `localhost:4173` and one `blob:` worker). |
+| Novelty | 7 | → | Not re-researched (see the 2026-11-25 C run). |
+| Quality | 6 | → | #100 is fixed with unit, e2e and axe tests, and Blocks "Follow a line" laps in 28.2 s. But QA's 360 px note on #106 (the pad and hint drawn over the header) shipped to `main` unaddressed. |
+| Usefulness | 7 | → | The tour, Blocks and links all work on a 360×640 phone. But you can't see the robot while your program runs there (#109). |
+| Accessibility | 6 | → | Up: #100 is fixed (Blocks are readable and Run is on screen at 390×844). Down: on 360×640 the world gets 4–11% of the screen with a panel open, and the robot is hidden (#109). These cancel out. |
+| Security | 6 | → | Not re-tested. Load still makes 0 third-party requests (only `localhost:4173` and one `blob:` worker). |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-26 (A, 06 PT) | 1c223dd | 1.98 s‡ | 3.93 s‡ | 2 | 0.29* / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 20–26 (lite mode) |
 | 2026-11-25 (C, 22 PT) | f00768f | 2.05 s‡ | 3.76 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.97 (HUD 1.00) | 29 (lite mode) |
 | 2026-11-25 (B, 14 PT) | c5f067d | 1.82 s‡ | 3.53 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 31 (lite mode) |
 | 2026-11-25 (A, 06 PT) | a84af33 | 1.73 s‡ | 3.81 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.97 (HUD 1.00) | 31 (lite mode) |
@@ -30,71 +34,74 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-21 (C, 22 PT) | 041a07b | 2.18 s‡ | 4.44 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 16–26 (lite mode) |
 | 2026-11-21 (B, 14 PT) | 5f9f025 | 1.78 s‡ | 3.64 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.96–0.97¶ | 25–34 (lite mode) |
 | 2026-11-21 (A, 06 PT) | 5f9f025 | 2.15 s‡ | 4.20 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 1.00 (program driving: 0.72–0.75, #80) | 19–30 (lite mode) |
-| 2026-11-20 (C, 22 PT) | 6e7336e | 1.98 s‡ | 3.98 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 1.00 | 22–29 (lite mode) |
 
 ‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: 2.22, 2.05 and 1.87 s to interactive, and 3.95, 3.76 and 3.46 s to moving.
+- This run: 1.93, 2.14 and 1.98 s to interactive, and 3.81, 4.22 and 3.93 s to moving.
 - RTF is sim time over wall time across 20 s of scripted driving.
 
-§Median of 3 on a slower container, not a regression. ¶RTF from wall time across 20 hook calls; reads a little lower than the HUD.
+¶RTF from wall time across 20 hook calls; reads a little lower than the HUD.
 
-All metrics are flat. The bundle is unchanged: the main chunk is 898 kB (252 kB gzipped), and Blocks (823 kB) and Pyodide (9.6 MB) load only when used. The uncompressed WASM is still #27.
+\*The measuring script was rewritten this run, and it counts response headers. The main chunk is unchanged at 899 kB (252 kB gzipped), so the +0.04 MB is the method, not the bundle. Blocks (824 kB) and Pyodide still load only when used, and the uncompressed WASM is still #27.
+
+A Blocks program ("Follow a line") ran at **0.98 RTF** under 4× throttle: 94.5 s of sim time in 96.0 s of wall time. #80 measured 0.72–0.75 for programs on 2026-11-21. One sample is not a fix, but it's worth a look on #80.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Unblock the exit test with three owner steps (about an hour).** Every code box on the exit-test path is ticked. What's left has waited on the owner since 2026-11-18:
+1. **Unblock the exit test with three owner steps (about an hour).** This has been unchanged since 2026-11-18:
    - upload the A5 brain to Hugging Face (A5, A8);
-   - decide A6 box 2: check "on open" or "on tap" (the critic recommends **on tap**: no download without consent, see #60);
+   - decide A6 box 2 (the critic recommends **check on tap**, see #60);
    - run the `policyRemix` flow once on the iPhone.
 
-   Until then the core lane only has fixes to work on, and the riskiest assumption in the plan (iPhone Safari gives bit-exact results) stays untested.
-2. **Take A7 off the exit test's critical path.** The exit test asks for "a robot running a trained policy", and the A5 rover already is one. But A8 box 1 waits on the humanoid, and A7 is blocked by #75: there is no steering input and no walking score.
-   - *Better:* ship Offerings with the rover brain now, and make A7 the first thing after alpha, scoped by #75.
-3. **Make "Verified" mean one thing for a year (#41, then #104).** Today a claim records only `{ mujoco, runner }`. A link stores part ids (`chassis: "small"`), and the numbers behind them live in `src/robot/parts.ts` and the world files. Retuning a wheel would make every old claim read "ran differently", which blames the sharer.
-   - *Better:* add a `content` generation (or the hash of the compiled MJCF) to the claim, and a world-owned `challenge: "line-lap@1"`. This also closes #104.
+   Until then the riskiest assumption in the plan, that iPhone Safari gives bit-exact results, stays untested.
+2. **Design for the 360×640 phone, not only the 390×844 one (#109).** Every phone check in the plan and the tests is at 390×844. On a 360×640 phone:
+   - the world gets 4% of the screen while your program runs;
+   - the robot you're building sits under the drive pad;
+   - the pad and hint are drawn over the header.
+   - *Better:* hide the pad and hint while a panel is open on short screens, and make the sheet a peek/full sheet. Frame the camera on the visible strip. Add a 360×640 project to the e2e and a11y runs, with one assertion: the robot is on screen.
+3. **Make "Verified" mean one thing for a year (#41, then #104).** Unchanged from the last run. Version the parts, compiler and world in every claim before real links go out.
 
 Still standing:
-- #100: Blocks on a phone is the biggest gap for newcomers.
-- #85: the "Verified" verdict is plain text that a robot's name can imitate.
+- #45: screen readers get nothing from the 3D view.
+- #64: after "Verified", the score disappears from the bar.
+- A finished lap still has no next step: no "share this lap", no "try the maze".
 
-## Deep dive: is Paya Sim still one of a kind, and what's left before the exit test
+## Deep dive: the newcomer on a cheap phone
 
-**The landscape in November 2026** (web research this run; some pages are vendor claims, and three sites couldn't be fetched from the sandbox, so this is from search results):
+**What works, even at 360×640** (all taps, 4× throttle where timed):
+- **The welcome screen fits** with no scrolling: four big choices plus Offerings and Skip, all at least 44 px.
+- **The tour takes 7 taps from opening the site to a link on the clipboard.** The step-4 copy teaches real physics in plain words: "Before: 2.3 m in 3 seconds. Now: 1.5 m. Not as far as before. Strong motors push harder, but spin the wheels slower." This is the best newcomer moment in the product.
+- **Blocks after #100:** Run is on screen at every size tested, and the fields are tappable.
+  - "Follow a line" laps in 28.2 s, the same as Code and Python, so the three languages agree.
+  - Dark mode is clean.
+- **A link opened fresh** decodes and is drivable, with no console errors on any journey this run.
 
-| Tool | What it does | Compared with Paya Sim |
+**What breaks at 360×640 and 375×667** (#109; numbers are the share of the screen where the 3D canvas is on top):
+
+| Moment | 360×640 | 390×844 |
 |---|---|---|
-| **mjswan / muwanx** | Turns a MuJoCo model and policy into a static web app (pip or npm). | **Equal** on "brain in a browser"; **behind** on humanoids (it has steering commands). **Ahead:** no building, no programming for newcomers, no checking. |
-| **Browser-Based Robotics** (robosimu.github.io) | A six-level MuJoCo WASM course on a Franka arm, with Gemini vision. | Shows that "learn robotics in a browser with an LLM" is now a weekend project. **Ahead** on guided curriculum; **behind** on building, sharing and phones. |
-| **MuJoCo-GS-Web** (World Labs) | MuJoCo inside Gaussian-splat scenes, on any device, including phones. | **Ahead** on realism. It's a showcase, not a tool: no build, program or share. Relevant to A10 Part 3 (capture). |
-| **Google AI tutorial** (Feb 2026) | MuJoCo WASM + Three.js + Gemini controlling an arm. | Same stack as Paya Sim, published as a how-to. The engine and renderer are no longer the moat. |
-| **Open Roberta Lab** | No install, no account, block programming, a 2D sim, neural networks since 2022. | The closest match on *accessibility*, and it has been doing it for years. **Paya Sim is ahead** on 3D physics, building and links; **behind** on curriculum and teacher reach. |
-| **VEXcode VR** | Block and Python coding in a 3D sim, with a leaderboard. | Needs a login and a key; it doesn't say how scores are checked (run 15). |
-| **OLO** (launched May 2026) | ROS 2 in the browser; Gazebo runs in their cloud. | The opposite bet: an account, a server and real ROS. It targets engineers, not newcomers. |
+| A shared link just opened | 25%, robot under the hint | 50% |
+| Changing a part in Build | 11%, robot under the pad | 21% |
+| Your program running (Blocks) | **4%, robot never visible** | 15% |
 
-**What this means:**
-- **Paya Sim's novelty is not the browser sim.** That is now common, and LLM-in-the-loop demos are everywhere.
-- **What nobody found offers:** a link that carries a robot, a brain and a claim, which a stranger's phone checks bit-for-bit with no server. Add to that building from ingredients and remixing.
-- So **every hour spent on the check is an hour on the moat.** Hours on features others have (more scenes, an LLM chat) are not.
-- A10 (cooking by chat) will meet several Gemini-in-MuJoCo demos. It should lead with the check ("an agent cooked this, and your phone verified it"), not with the chat.
+The cause isn't one bad component. It's that nothing owns the screen budget:
+- The header wraps to two rows (165 px).
+- The remix bar (170 px), goal banner, hint, pad and bottom sheet each position themselves on their own.
+- At 360 px they overlap each other (banner text over hint text) and the header (the pad's ▲ over the Environment select).
 
-**What's between `main` and the exit test:**
-- Code: every box on the exit-test path is done (A3, A4, A5, and A6 boxes 1 and 3–6), and QA runs it end to end in Chromium with Hugging Face mocked.
-- Left: the three owner steps above. A7 and A8 are **not** in the exit test as written.
-- Lanes: the core lane's next milestone (A7) is blocked by #75, and it can't finish A6 without the owner. The experience lane is done through A9 apart from A8's owner and A7 boxes. Both lanes have spent four days on fixes, which is good for quality, but the plan has no milestone left that isn't waiting on someone.
+*Better:* one layout rule. With a panel open, show the header, one line of goal, the world and the panel, and nothing else. The pad comes back when the panel closes.
 
-**Throughput (since the last C run):**
-- Critic issues fixed: **7 of 28** (25%), up from 3 of 24. This run counts #95, #89, #79 and #78 as fixed since then.
-- There are 12 "Fix #…" commits since 2026-11-21. The plan's new habit of fixing critic issues is working.
-- Still open: 20 critic issues, 10 of them `sev:medium`.
+**Smaller things a newcomer meets** (not filed; for the experience lane's judgment):
+- **The robot's name is cut off** in the header select at 360 px ("My robot:"). So is "Playgroun". On the smallest screen the select could show only the name.
+- **The remix bar opens with "you're editing your own copy; that link won't change"** before the person has done anything. For a receiver that sentence answers a question they haven't asked. *Better:* "Sent to you: Scout. Drive it, change it, share your own." The lineage can go in Details.
+- **"Take on a challenge" promises "Follow a line, find a way out of a maze"** but drops you on the line track with no choice and no mention that programs exist. Holding ▲ drives off the track in about 6 s ("Off the track! Press Reset"). *Better:* a two-card picker (line or maze), each offering "Drive it yourself" or "Try a ready-made program".
+- **The share dialog** offers "Use it in other MuJoCo apps" to newcomers. MuJoCo is never explained. It belongs under Details or Advanced (ground rule 1).
+- **The kitchen words help in the tour and on the welcome screen** ("a recipe: a link to your robot"). Elsewhere they are consistent and paired with plain words. No confusion found this run.
 
-**Architecture for the next year** (code read this run):
-- `main.ts` growth has nearly stopped (1010 → 1519 → 1711 → **1741** lines across C runs). Fixes now land in small pure modules (`remixActions.ts`, `starters.ts`, `offeringsModel.ts`), and that pattern is right.
-- **The share format will last:** `SHARE_VERSION` 2, a v1 migration, `SPEC_VERSION` on every robot, and decode limits in `src/share/link.ts:130-141`.
-- **The weak spot:** what a link *means* depends on code it doesn't version (`src/robot/parts.ts`, `src/envs/*.ts`). `src/share/version.ts:17-24` versions only MuJoCo and the runner. That is #41. It becomes urgent the first time anyone retunes a part after real links are out.
-- **Riskiest assumption:** still iPhone Safari bit-exactness. The cheapest test is the owner opening the `checkOnDevice` fixture link on their iPhone and tapping Check (2 minutes).
+**#100 verdict:** fixed at 390×844 as the issue asked. QA's two 360 px notes on #106 (the overlap and Blockly's zoom control over "0.5") are folded into #109 as evidence, so they aren't lost.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-26 06 PT (A, `1c223dd`): seventh newcomer run, on the cheap (small) phone. At 360×640 the tour (7 taps to a link), Blocks after #100 ("Follow a line" laps in 28.2 s, 0.98 RTF throttled) and links all work. But with a panel open the world gets 4–11% of the screen and the robot is hidden behind the pad, hint or sheet; the pad and hint are drawn over the header. Filed #109 (`sev:medium`, a11y). #100 confirmed fixed at 390×844. Scores flat.
 - 2026-11-25 22 PT (C, `f00768f`): sixth product/architecture run, on the landscape and the path to the exit test. Browser MuJoCo is now common (mjswan, a MuJoCo + Gemini arm course, MuJoCo-GS-Web on phones, a Google tutorial), and Open Roberta already offers no-account, no-install programming with a 2D sim. Nobody found offers a result a stranger's phone can check, so the moat holds. The exit test needs no humanoid, but A8 still waits on A7, and the core lane has been blocked on owner steps for 8 days. Fix rate is up: 7 of 28 critic issues fixed (was 3 of 24). No issues filed. Scores flat.
 - 2026-11-25 14 PT (B, `c5f067d`): sixth security run, on attacking #99. #95's fix holds: no false "Verified" from 6 crafted claims (repeated seeds, forged score, another version, maze world, spoofed names). But a claim in a world with no score is still headlined, downloads the brain and then blames it. Filed #104 (`sev:low`, security). A robot named "✓ Verified on this device" mimics the verdict (evidence on #85). Sandbox: 0 off-site requests across 17 routes (OPFS still open, #33). Ingredient gate holds at 20k triangles. 300 switches show no leak, RTF 1.00. Security 5→6.
 - 2026-11-25 06 PT (A, `a84af33`): sixth newcomer run, on programming a robot yourself on a phone. Code and Python work (the "Follow a line" example laps in 28.2 s, 5 taps, and Python runs 3.3 s after Run). But Blocks, the no-typing route, is drawn smaller on touch screens (22×11 px number fields, about 11 px text), and its Run button is below the fold where a swipe over the blocks can't reach it. Filed #100 (`sev:medium`, a11y). The #82 phone hint is confirmed. A lap by program still ends at a banner with no next step. Scores flat.
