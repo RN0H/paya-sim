@@ -108,3 +108,48 @@ export function fsigmoid(x: number): number {
 export function felu(x: number, alpha = 1): number {
   return x > 0 ? x : alpha * fexpm1(x);
 }
+
+/** 1/n!, n = 0..21 (as above, by division only). */
+const INV_FACT_TRIG: number[] = (() => {
+  const out = [1];
+  for (let n = 1; n <= 21; n++) out.push(out[n - 1]! / n);
+  return out;
+})();
+
+/** π/2 as the nearest double (fdlibm's pio2). */
+const HALF_PI = 1.5707963267948966;
+
+/** sin r and cos r for |r| <= π/4, by their Taylor series to r^21 / r^20 (truncation < 1e-22). */
+function sinCosSmall(r: number): [number, number] {
+  const r2 = r * r;
+  let s = INV_FACT_TRIG[21]!;
+  for (let n = 19; n >= 1; n -= 2) s = INV_FACT_TRIG[n]! - s * r2;
+  let c = INV_FACT_TRIG[20]!;
+  for (let n = 18; n >= 0; n -= 2) c = INV_FACT_TRIG[n]! - c * r2;
+  return [s * r, c];
+}
+
+/**
+ * `[sin 2πf, cos 2πf]` for a fraction of a turn `f` (any finite number; only
+ * its fractional part matters): a gait clock. Exact quarter turns give exact
+ * values (f = 0.25 → [1, 0]). Accuracy: within 1e-15 absolute of `Math.sin`
+ * / `Math.cos` (tests/unit/walkInputs.test.ts). Non-finite `f` gives NaNs.
+ */
+export function fsincos2pi(f: number): [number, number] {
+  if (!Number.isFinite(f)) return [NaN, NaN];
+  const frac = f - Math.floor(f); // exact: [0, 1)
+  const u = frac * 4; // exact (a power of two)
+  const k = Math.round(u); // 0..4: the nearest quarter turn
+  const [s, c] = sinCosSmall((u - k) * HALF_PI); // u - k is exact
+  // `+ 0` turns -0 into +0, so half turns read [0, -1] rather than [-0, -1].
+  switch (k & 3) {
+    case 0:
+      return [s + 0, c + 0];
+    case 1:
+      return [c + 0, -s + 0];
+    case 2:
+      return [-s + 0, -c + 0];
+    default:
+      return [-c + 0, s + 0];
+  }
+}

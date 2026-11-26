@@ -11,7 +11,16 @@
  *   Numbered from the robot's root (its free joint), so props in the
  *   environment (sumo's box) never shift them;
  * - `prev_action`: the network's previous raw output (zeros at the start);
- * - `time`: simulated seconds since the run started.
+ * - `time`: simulated seconds since the run started;
+ * - `command` (1 to 3 numbers): the steering command, in the fixed order
+ *   forward speed, sideways speed, turning speed (left positive), the first
+ *   `size` of them. It comes from the caller's `steer()` (the drive pad
+ *   when a person watches; none, so zeros, in claims and checks), scaled by
+ *   the contract's `command.max` (1 per axis by default). The pad has no
+ *   sideways axis, so that one is always 0;
+ * - `phase:<period>` (2 numbers): a gait clock, `[sin 2πφ, cos 2πφ]` with
+ *   φ = simulated time / period (seconds, 0.05 to 60), from the fixed
+ *   `fsincos2pi` (fmath.ts) so every browser reads the same bits.
  *
  * Then `(x - mean) / std` if the contract has normalisation. Actions:
  * `ctrl[actuators[i]] = out[i] * scale[i] + offset[i]` (MuJoCo clamps to
@@ -21,9 +30,33 @@
 import type { Sim } from "../physics/engine";
 import { ROBOT_BODY } from "../robot/compile";
 import type { PolicyIO } from "../share/link";
+import { fsincos2pi } from "./fmath";
 import { inputSize, outputSize, type Mlp } from "./mlp";
 
-export const OBSERVATION_SOURCES = ["sensor:<name>", "qpos:<a>-<b>", "qvel:<a>-<b>", "prev_action", "time"] as const;
+export const OBSERVATION_SOURCES = ["sensor:<name>", "qpos:<a>-<b>", "qvel:<a>-<b>", "prev_action", "time", "command", "phase:<seconds>"] as const;
+
+/** Steering from a person: forward and turn (left positive), each -1 to 1 (the drive pad's `DriveCommand`). */
+export interface Steering {
+  forward: number;
+  turn: number;
+}
+
+/** Where a running brain's steering command comes from; null or leaving it out means no steering (zeros). */
+export type SteerSource = (() => Steering) | null | undefined;
+
+/** Shortest and longest gait clock period, in seconds. */
+export const PHASE_PERIOD = { min: 0.05, max: 60 } as const;
+
+/** Whether a contract reads a steering command (so the drive pad steers it). */
+export function readsCommand(io: PolicyIO): boolean {
+  return io.observation.some((o) => o.source === "command");
+}
+
+/** `x` limited to -1..1; anything that isn't a number reads 0. */
+function unit(x: number): number {
+  if (!(x === x)) return 0;
+  return x > 1 ? 1 : x < -1 ? -1 : x;
+}
 
 type Reader = (sim: Sim, prev: Float64Array, out: Float64Array, at: number) => void;
 
@@ -40,8 +73,12 @@ export interface PolicyBinding {
 
 export type BindResult = { ok: true; binding: PolicyBinding } | { ok: false; errors: string[] };
 
-/** Check a contract against a robot and a network; bind them if everything fits. */
-export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp): BindResult {
+/**
+ * Check a contract against a robot and a network; bind them if everything
+ * fits. `steer` feeds the `command` source (see above); it's read once per
+ * policy step.
+ */
+export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp, steer?: SteerSource): BindResult {
   const errors: string[] = [];
   const readers: { read: Reader; size: number }[] = [];
   const nIn = inputSize(mlp);
@@ -81,6 +118,32 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp): BindResult {
     } else if (source === "time") {
       if (size !== 1) errors.push(`"time" is 1 number, but the brain's contract says ${size}.`);
       readers.push({ size, read: (s, _p, out, at) => { out[at] = s.data.time; } });
+    } else if (source === "command") {
+      const max = io.command?.max ?? [1, 1, 1];
+      if (size < 1 || size > 3) errors.push(`"command" is 1 to 3 numbers (forward, sideways, turning speed), but the brain's contract says ${size}.`);
+      else if (io.command && max.length !== size) errors.push(`The brain reads ${size} steering number${size === 1 ? "" : "s"}, but its contract gives a top speed for ${max.length}.`);
+      readers.push({
+        size,
+        read: (_s, _p, out, at) => {
+          const st = steer ? steer() : null;
+          const axes = [st ? unit(st.forward) : 0, 0, st ? unit(st.turn) : 0];
+          // `+ 0`: a still pad reads +0, never -0 (bit-identical inputs).
+          for (let i = 0; i < size; i++) out[at + i] = axes[i]! * (max[i] ?? 1) + 0;
+        },
+      });
+    } else if (source.startsWith("phase:")) {
+      const text = source.slice(6);
+      const period = /^\d{1,2}(\.\d{1,6})?$/.test(text) ? Number(text) : NaN;
+      if (!(period >= PHASE_PERIOD.min && period <= PHASE_PERIOD.max)) errors.push(`"${source.slice(0, 40)}" needs a period in seconds from ${PHASE_PERIOD.min} to ${PHASE_PERIOD.max}, like "phase:0.8".`);
+      else if (size !== 2) errors.push(`"${source}" is 2 numbers (a sine and a cosine), but the brain's contract says ${size}.`);
+      readers.push({
+        size,
+        read: (s, _p, out, at) => {
+          const [sin, cos] = fsincos2pi(s.data.time / period);
+          out[at] = sin;
+          out[at + 1] = cos;
+        },
+      });
     } else {
       errors.push(`The brain wants to read "${source.slice(0, 40)}", which we don't know how to provide. We provide: ${OBSERVATION_SOURCES.join(", ")}.`);
     }
@@ -101,6 +164,7 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp): BindResult {
   const scale = io.action.scale;
   const offset = io.action.offset ?? new Array<number>(actions).fill(0);
   if (scale.length !== actions || offset.length !== actions || !scale.every(Number.isFinite) || !offset.every(Number.isFinite)) errors.push("The brain's output scaling doesn't match its motors.");
+  if (io.command && !readsCommand(io)) errors.push("The brain's contract gives steering top speeds, but the brain doesn't read a steering command.");
   if (errors.length) return { ok: false, errors };
 
   const binding: PolicyBinding = {

@@ -1484,3 +1484,41 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   `offerings.spec.ts`, and an axe step in `a11y.spec.ts` (phone + desktop,
   light + dark). A8 box 1 still waits on A7 and the owner's upload.
 - 2026-11-24 (share lane): Fix #95 (critic, security): a claim's seeds now belong to the world (`CLAIM_SCORES.line.seeds` = 0..7). A link that repeats one start or lists only some starts is never "verified": the remix bar says it can't be checked and offers no check; `checkOutcome` refuses repeated starts or a list without seed 0 on every path. If a world's standard starts ever change, bump `CLAIM_FORMAT`.
+- 2026-11-25 (A7 part 1, share & policy lane): brains can read the inputs
+  walking policies use (critic #75, first half). No A7 box is ticked yet.
+  - The brain contract (`io.json` / links) has two new observation sources
+    (`src/policy/io.ts`):
+    - `command` (1 to 3 numbers): forward, sideways and turning speed, in
+      that fixed order, from the drive pad (keyboard or arrow pad). The
+      optional `io.command.max` sets full-stick values (default 1). The pad
+      has no sideways axis, so that one is always 0.
+    - `phase:<seconds>` (2 numbers): a gait clock, [sin, cos] of
+      time / period, from `fsincos2pi` (`fmath.ts`, + - * / only). Its exact
+      bits are locked by a golden hash in `walkInputs.test.ts`.
+  - Claims and checks never steer: the command reads zeros on every device
+    (`measureClaim` passes no steering).
+  - While a brain that reads a command drives, the pad stays up, also on a
+    robot without wheels. The hint says how to steer it, and the toast
+    says a steered run isn't the shared run.
+  - `tests/unit/walkInputs.test.ts`, `tests/e2e/steerBrain.spec.ts`, plus
+    steering steps in `a11y.spec.ts`.
+  - Left for A7:
+    - The rest of #75:
+      - a walking score (for example "distance walked in 20 s while
+        upright") and the world it belongs to;
+      - a fixed command schedule for that world's claims. With zero
+        steering, a velocity policy only stands, so the world should own
+        its command, as it owns its seeds;
+      - optionally, folding `Sub`/`Div` normalisation in ONNX graphs.
+    - The humanoid model and its policy. From this sandbox:
+      - Hugging Face can't be reached.
+      - The pretrained humanoid policies that can be fetched from GitHub
+        (`unitree_rl_gym` `deploy/pre_train/g1/motion.pt`, BSD-3) are
+        TorchScript, which is pickle, so we never load them. The G1 one is
+        also recurrent (LSTM).
+      - An MLP checkpoint as `.onnx` or `.safetensors` is needed. The owner
+        may need to pick one, or export one from a pickle on their own
+        machine (see the PR).
+    - Robots: a humanoid isn't parts-built. It needs to come in as an MJCF
+      ingredient (A9) or a bundled model, and the body fingerprint must
+      cover it.

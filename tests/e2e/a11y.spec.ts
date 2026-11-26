@@ -17,6 +17,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { encodeShare, type ShareState } from "../../src/share/link";
 import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
 import { templateSpec } from "../../src/robot/templates";
+import { writeSafetensors } from "../../src/policy/safetensors";
 
 const SHOTS = "test-results/screenshots";
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
@@ -352,6 +353,45 @@ async function timingScreens(page: Page, tag: string): Promise<void> {
   await page.screenshot({ path: `${SHOTS}/a11y-brain-timed-${tag}.png` });
 }
 
+/**
+ * A7 part 1: a shared brain that reads a steering command is driving, and
+ * the drive pad (and its hint) stay up to steer it. Its own test, like
+ * timing, so the every-screen walk keeps its time budget.
+ */
+async function steerScreens(page: Page, tag: string): Promise<void> {
+  const hub = "https://huggingface.co/paya/steer-rover/resolve/0123456789abcdef0123456789abcdef01234567";
+  const weights = Buffer.from(
+    writeSafetensors({ layers: [{ inSize: 5, outSize: 2, weight: Float64Array.from([8, 0, -3, 0, 0, 8, 0, 3, 0, 0]), bias: new Float64Array(2), activation: "linear" }] }),
+  );
+  await page.route(`${hub}/model.safetensors`, (route) => route.fulfill({ status: 200, body: weights, headers: { "access-control-allow-origin": "*" } }));
+  const robot = templateSpec("sensor-bot");
+  const state: ShareState = {
+    v: 2,
+    robot,
+    env: "playground",
+    policy: {
+      weights: { sha256: sha256Hex(new Uint8Array(weights)), url: `${hub}/model.safetensors`, format: "safetensors" },
+      robot: hashRobotSpec(robot),
+      io: {
+        observation: [
+          { source: "command", size: 3 },
+          { source: "phase:0.8", size: 2 },
+        ],
+        action: { actuators: ["left", "right"], scale: [1, 1] },
+        controlHz: 50,
+      },
+      license: "MIT",
+      deterministic: true,
+    },
+  };
+  await open(page, `./#s=${await encodeShare(state)}`);
+  await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Watch it drive itself" }).click();
+  await expect.poll(async () => (await page.evaluate(() => window.__paiSim.policy())).state, { timeout: 30_000 }).toBe("running");
+  await expect(page.locator("#drive-pad")).toBeVisible();
+  await audit(page, "a steerable brain driving, with the pad");
+  await page.screenshot({ path: `${SHOTS}/a11y-brain-steer-${tag}.png` });
+}
+
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode`, () => {
     test.use({ colorScheme: scheme });
@@ -370,6 +410,13 @@ for (const scheme of ["light", "dark"] as const) {
       expect(errors).toEqual([]);
     });
 
+    test(`desktop: steering a brain passes the accessibility check (${scheme})`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const errors = watchErrors(page);
+      await steerScreens(page, `desktop-${scheme}`);
+      expect(errors).toEqual([]);
+    });
+
     test.describe("on a phone", () => {
       test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -384,6 +431,13 @@ for (const scheme of ["light", "dark"] as const) {
         test.setTimeout(180_000);
         const errors = watchErrors(page);
         await timingScreens(page, `phone-${scheme}`);
+        expect(errors).toEqual([]);
+      });
+
+      test(`phone: steering a brain passes the accessibility check (${scheme})`, async ({ page }) => {
+        test.setTimeout(120_000);
+        const errors = watchErrors(page);
+        await steerScreens(page, `phone-${scheme}`);
         expect(errors).toEqual([]);
       });
     });
