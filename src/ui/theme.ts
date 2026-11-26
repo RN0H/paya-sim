@@ -34,11 +34,15 @@ export const TEXT_PAIRS: ReadonlyArray<readonly [fg: string, bg: string]> = [
   ["--color-code-ink", "--color-code-bg"],
   ["--color-bg", "--color-ink"], // toasts
   ["--color-blocks-ink", "--color-blocks-bg"],
+  ["--color-blocks-ink", "--color-blocks-toolbox"], // the blocks' categories
+  ["--color-blocks-ink", "--color-blocks-flyout"],
 ];
 
 /** Non-text pairs that must reach 3:1 (WCAG 1.4.11): the focus ring on every surface. */
 export const UI_PAIRS: ReadonlyArray<readonly [fg: string, bg: string]> = [
   ["--color-focus", "--color-bg"],
+  ["--color-blocks-scrollbar", "--color-blocks-bg"],
+  ["--color-blocks-scrollbar", "--color-blocks-flyout"],
   ["--color-focus", "--color-surface"],
   ["--color-focus", "--color-surface-2"],
   ["--color-focus", "--color-accent-soft"],

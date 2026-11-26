@@ -255,4 +255,110 @@ test.describe("on a phone", () => {
     expect(Math.abs(Math.hypot(x, y) - LINE_RADIUS)).toBeLessThan(0.05);
     expect(errors).toEqual([]);
   });
+
+  /** Run's box is wholly inside the 390×844 screen. */
+  async function runOnScreen(page: Page) {
+    const run = (await panel(page).getByRole("button", { name: "Run" }).boundingBox())!;
+    expect(run.y).toBeGreaterThanOrEqual(0);
+    expect(run.y + run.height).toBeLessThanOrEqual(844);
+  }
+
+  test("#100: blocks are big enough to tap, and Run is on screen without scrolling", async ({ page }) => {
+    const { errors } = await openSim(page);
+    await page.getByRole("button", { name: "Code", exact: true }).tap();
+    await expect(panel(page)).toBeVisible();
+    // The code view too: Run stays at the bottom of the sheet above the program.
+    await runOnScreen(page);
+    await viewButton(page, "Blocks").tap();
+    await expect(workspace(page).locator(".blocklySvg").first()).toBeVisible({ timeout: BLOCKLY_LOAD_MS });
+    await runOnScreen(page);
+    // Swiping the sheet isn't needed (swipes on the workspace pan the blocks).
+    expect(await page.locator("#code-body").evaluate((b) => b.scrollTop)).toBe(0);
+    // The number fields you tap (WCAG 2.5.8: at least 24×24) and readable text.
+    const field = workspace(page).getByRole("button", { name: "Edit number: 0.5" }).first();
+    const f = (await field.boundingBox())!;
+    expect(f.height).toBeGreaterThanOrEqual(24);
+    expect(f.width).toBeGreaterThanOrEqual(24);
+    const textPx = await block(page, "set wheels left")
+      .locator(".blocklyText")
+      .first()
+      .evaluate((t) => t.getBoundingClientRect().height);
+    expect(textPx).toBeGreaterThanOrEqual(14);
+    // The field editor is 16px, so iOS doesn't zoom the page when it opens.
+    await field.tap();
+    const input = page.locator(".blocklyWidgetDiv .blocklyHtmlInput");
+    await expect(input).toBeVisible();
+    expect(await input.evaluate((i) => parseFloat(getComputedStyle(i).fontSize))).toBeGreaterThanOrEqual(16);
+    await input.fill("0.3");
+    await page.keyboard.press("Enter");
+    await expect(workspace(page).getByRole("button", { name: "Edit number: 0.3" })).toHaveCount(1);
+    // An example still leaves Run on screen, and "How blocks work" is below it.
+    page.once("dialog", (d) => void d.accept()); // "Replace your blocks?"
+    await panel(page).getByLabel("Examples").selectOption({ label: "Follow a line" });
+    await expect(block(page, "left line probe")).toBeVisible();
+    await runOnScreen(page);
+    const more = panel(page).getByText("How blocks work");
+    await expect(more).toBeVisible();
+    expect((await more.boundingBox())!.y).toBeGreaterThan((await panel(page).getByRole("button", { name: "Run" }).boundingBox())!.y);
+    await page.screenshot({ path: `${SHOTS}/blocks-phone-fit.png` });
+    expect(errors).toEqual([]);
+  });
+
+  test("#100: the blocks editor follows dark mode", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    const { errors } = await openSim(page);
+    await openBlocks(page);
+    const colours = () =>
+      page.evaluate(() => {
+        const token = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim().toLowerCase();
+        // Blockly paints the workspace colour as the background of its main <svg>.
+        const svg = document.querySelector(".c-blocks svg.blocklySvg") as SVGElement;
+        return { bg: getComputedStyle(svg).backgroundColor, want: token("--color-blocks-bg") };
+      });
+    const toRgb = (hex: string) => {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
+    };
+    const dark = await colours();
+    expect([dark.want, toRgb(dark.want)]).toContain(dark.bg);
+    // Dark: the workspace is darker than mid-grey.
+    expect(parseInt(dark.want.slice(1, 3), 16)).toBeLessThan(0x80);
+    await page.screenshot({ path: `${SHOTS}/blocks-phone-dark.png` });
+    // Switching back to light while it's open follows along.
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect.poll(async () => {
+      const c = await colours();
+      return [c.want, toRgb(c.want)].includes(c.bg) && parseInt(c.want.slice(1, 3), 16) > 0x80;
+    }).toBe(true);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("on a phone on its side", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test("#100: Run stays on screen in the Blocks view, and a longer number fits its editor", async ({ page }) => {
+    const { errors } = await openSim(page);
+    await page.getByRole("button", { name: "Code", exact: true }).tap();
+    await expect(panel(page)).toBeVisible();
+    await viewButton(page, "Blocks").tap();
+    await expect(workspace(page).locator(".blocklySvg").first()).toBeVisible({ timeout: BLOCKLY_LOAD_MS });
+    const run = (await panel(page).getByRole("button", { name: "Run" }).boundingBox())!;
+    expect(run.y + run.height).toBeLessThanOrEqual(390);
+    // Nothing of Blockly's is drawn over it: a tap on Run reaches Run.
+    const hit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest(".c-run") != null,
+      { x: run.x + run.width / 2, y: run.y + run.height / 2 },
+    );
+    expect(hit).toBe(true);
+    // A five-character number still fits the 16px field editor.
+    await workspace(page).getByRole("button", { name: "Edit number: 0.5" }).first().tap();
+    const input = page.locator(".blocklyWidgetDiv .blocklyHtmlInput");
+    await input.fill("-0.25");
+    expect(await input.evaluate((i) => i.scrollWidth <= i.clientWidth + 1)).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/blocks-phone-landscape.png` });
+    await page.keyboard.press("Enter");
+    await expect(workspace(page).getByRole("button", { name: "Edit number: -0.25" })).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
 });

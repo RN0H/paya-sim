@@ -903,6 +903,11 @@ a {
 
 /* Touch screens: iOS zooms into inputs under 16px when they get focus. */
 @media (pointer: coarse) {
+  /* Blockly's field editor (#100): Blockly sizes it inline from the zoom,
+     so it needs !important to stay at 16px. */
+  .blocklyWidgetDiv .blocklyHtmlInput {
+    font-size: 16px !important;
+  }
   .b-name input {
     font-size: 16px;
     min-height: var(--touch);
@@ -1051,12 +1056,14 @@ a {
   cursor: progress;
 }
 
-/* Blockly draws its own light theme: keep its surroundings light in dark mode too. */
+/* Blockly's surroundings follow the tokens in light and dark (blocksEditor.ts). */
 .c-blocks {
   background: var(--color-blocks-bg);
   color: var(--color-blocks-ink);
-  color-scheme: light;
   position: relative;
+  /* Keeps Blockly's own z-indexes (its toolbox is 70) inside the editor, so
+     the pinned Run and Stop on a phone stay on top of it. */
+  isolation: isolate;
   width: 100%;
   height: 380px;
   flex: 1 0 auto;
@@ -1068,6 +1075,45 @@ a {
 .c-blocks:focus-within {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: 1px;
+}
+
+/* "How blocks work": collapsed under Run (progressive disclosure). */
+.c-more > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  color: var(--color-link);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.c-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.c-more > summary::before {
+  content: "▸"; /* Safari < 17.4 has no alt text in content: keep the triangle */
+  content: "▸" / "";
+  margin-right: var(--space-1);
+}
+
+.c-more[open] > summary::before {
+  content: "▾";
+  content: "▾" / "";
+}
+
+.c-more > summary:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.c-more > .c-help {
+  margin: 0;
 }
 
 .code-body > [hidden] {
@@ -1822,6 +1868,29 @@ a {
   }
 }
 
+/* #100, phones (upright or on their side): Run and Stop stay in view at the
+   bottom of the panel, even while the program or the blocks above them are
+   taller than it (swipes on the blocks pan them, not the panel). */
+@media (max-width: 600px), (max-height: 500px) {
+  .c-buttons {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: var(--space-2) 0;
+    margin: calc(-1 * var(--space-2)) 0;
+    border-top: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+}
+
+@media (max-height: 500px) and (min-width: 601px) {
+  .c-blocks-view .c-blocks {
+    height: auto;
+    flex: 1 1 0;
+    min-height: 160px;
+  }
+}
+
 @media (max-width: 600px) {
   /* Tight enough that the name and five buttons share one row at 390 px, even in wide fonts (DejaVu Sans on Linux). */
   .bar {
@@ -1917,6 +1986,20 @@ a {
   }
   .c-blocks {
     height: 300px;
+  }
+  /* In the Blocks view the sheet grows so the blocks get room, and the
+     workspace takes whatever is left above Run (swipes on it pan the blocks,
+     so the sheet itself shouldn't need scrolling to reach Run). */
+  .code-panel.c-blocks-view {
+    height: 64vh;
+    max-height: 64vh;
+    height: 64dvh;
+    max-height: 64dvh;
+  }
+  .c-blocks-view .c-blocks {
+    height: auto;
+    flex: 1 1 0;
+    min-height: 200px;
   }
   .b-name input {
     font-size: 16px;
