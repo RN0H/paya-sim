@@ -90,6 +90,15 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await audit(page, "the sim");
   await shot("home");
 
+  // #45: "Describe the scene", shown while focused, and what it says.
+  await page.locator("#describe").focus();
+  await expect(page.getByRole("button", { name: "Describe the scene" })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#scene-live")).toContainText("starting spot");
+  await audit(page, "Describe the scene");
+  await shot("describe");
+  await page.locator("#describe").blur();
+
   // #25: "Find my robot", shown after panning away from the rover (Shift + drag pans).
   const canvas = (await page.locator("#viewport canvas").boundingBox())!;
   await page.keyboard.down("Shift");

@@ -48,6 +48,7 @@ import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import { Guide, Welcome } from "./ui/firstRun";
 import { createHint } from "./ui/hint";
+import { describeScene, MoveWatcher, viewLabel, yawOf, type FloorPose, type SceneFacts } from "./ui/sceneWords";
 import { findOffering, Offerings } from "./ui/offerings";
 import { OFFERING_PARAM, offeringUrl } from "./ui/offeringsModel";
 import {
@@ -390,12 +391,50 @@ async function main(): Promise<void> {
     // Keep the rover in view while it drives (#25). Scenes without one (the
     // reaching arm, a file someone opened) keep a still camera.
     // "Find my robot": shown once the person has panned away from the robot.
+    // #45: the 3D view in words, for screen readers. The canvas is a labelled
+    // image (its label kept current, at most once a second); "Describe the
+    // scene" (shown when focused) speaks a fuller summary; and when the robot
+    // stops after someone drives it, one sentence says what the drive did.
+    const moves = new MoveWatcher();
+    const sceneLive = $("#scene-live");
+    const robotPose = (): FloorPose | null => {
+      if (followBody < 0) return null;
+      const p = cur.sim.data.xpos;
+      const q = cur.sim.data.xquat;
+      const i = followBody;
+      return { x: p[3 * i]!, y: p[3 * i + 1]!, yaw: yawOf(q[4 * i]!, q[4 * i + 1]!, q[4 * i + 2]!, q[4 * i + 3]!) };
+    };
+    const sceneFacts = (): SceneFacts => {
+      const name =
+        cur.sceneId === BUILD_SCENE ? builtSpec.name : cur.sceneId === "custom" ? cur.sim.modelName || "Your robot" : findScene(cur.sceneId).name;
+      const env = cur.envId ? findEnv(cur.envId) : null;
+      const now = robotPose();
+      return { name, start: now ? moves.start : null, now, challenge: env ? { name: env.name, goal: env.goal } : null };
+    };
+    /** Speak a sentence politely (cleared first, so the same sentence twice is spoken twice). */
+    const say = (text: string) => {
+      sceneLive.textContent = "";
+      requestAnimationFrame(() => {
+        sceneLive.textContent = text;
+      });
+    };
+    view.renderer.domElement.setAttribute("role", "img");
+    let labelAt = -Infinity;
+    const updateViewLabel = (force = false) => {
+      const now = performance.now();
+      if (!force && now - labelAt < 1000) return;
+      labelAt = now;
+      const label = viewLabel(sceneFacts());
+      if (view.renderer.domElement.getAttribute("aria-label") !== label) view.renderer.domElement.setAttribute("aria-label", label);
+    };
+    $("#describe").addEventListener("click", () => say(describeScene(sceneFacts())));
     const findRobotBtn = $<HTMLButtonElement>("#find-robot");
     let followBody = -1;
     const followPos: [number, number, number] = [0, 0, 0];
     /** Look up the robot in the scene now running (call after every model swap). */
     const trackRobot = () => {
       followBody = cur.sim.bodyId(ROBOT_BODY);
+      moves.reset();
       findRobotBtn.hidden = view.following || followBody < 0;
     };
     view.setFollowSource(() => {
@@ -576,6 +615,12 @@ async function main(): Promise<void> {
       },
       (s) => {
         view.sync(s);
+        if (!cur.reach) {
+          const cmd = override ?? drive.cmd;
+          const stopped = moves.update(s.time, robotPose(), cmd.forward !== 0 || cmd.turn !== 0);
+          if (stopped) say(stopped);
+        }
+        updateViewLabel();
         const arm = cur.reach;
         if (arm) {
           const target = arm.point;
