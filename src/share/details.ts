@@ -78,6 +78,23 @@ export function sharedBrainCheckWords(verdict: VerifyOutcome["kind"] | null): st
 }
 
 /**
+ * The toast when a shared brain starts driving (#64): it says the run is the
+ * shared one, and what a finished check found (or that there's been none).
+ */
+export function sharedRunToast(steerable: boolean, verdict: VerifyOutcome["kind"] | null): string {
+  const checked =
+    verdict === "verified"
+      ? "It was verified on this device."
+      : verdict === "couldnt-verify"
+        ? "It couldn't be verified on this device."
+        : null;
+  if (steerable) {
+    return `Its brain is driving. Steer it with the arrows; left alone, this is the shared run. ${checked ?? "It hasn't been checked on this device yet."}`;
+  }
+  return checked ? `Its brain is driving. This is the shared run. ${checked}` : "Its brain is driving. This is the shared run; it hasn't been checked on this device yet.";
+}
+
+/**
  * Rows for the Details list of an opened recipe. `checked`: a check has
  * finished on this device, so the claimed score points to its result in
  * "Checked on this device" instead of saying it hasn't been checked (#64).

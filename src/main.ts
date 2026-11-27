@@ -28,7 +28,7 @@ import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
 import { isStarterProgram, STARTER_CODE, STARTER_PYTHON } from "./control/starters";
-import { claimSummary, deviceDetails, sharedBrainCheckWords, shareDetails, verdictLine } from "./share/details";
+import { claimSummary, deviceDetails, sharedBrainCheckWords, sharedRunToast, shareDetails, verdictLine } from "./share/details";
 import { claimCommand, isStandardClaim, standardSeeds } from "./policy/score";
 import { compareEngine, type VerifyOutcome } from "./share/version";
 
@@ -1071,12 +1071,7 @@ async function main(): Promise<void> {
         banner.update(goal.status);
       }
       remixBar?.setWatching("running");
-      if (announce)
-        toast(
-          live.steerable
-            ? "Its brain is driving. Steer it with the arrows; left alone, this is the shared run. It hasn't been checked on this device yet."
-            : "Its brain is driving. This is the shared run; it hasn't been checked on this device yet.",
-        );
+      if (announce) toast(sharedRunToast(live.steerable, checkedHere()));
       syncUi();
     };
 

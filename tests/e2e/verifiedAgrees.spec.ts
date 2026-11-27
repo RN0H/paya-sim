@@ -6,7 +6,8 @@
  * - the bar's line keeps the verified number ("✓ Verified on this device:
  *   average lap time 12.26 s over 8 runs, exactly as claimed.");
  * - Details no longer says "not checked on this device yet" under the claim;
- * - the hint, while the brain drives, says "verified on this device";
+ * - the hint and the toast, while the brain drives, say "verified on this
+ *   device";
  * - "Share your copy" leads and opens Share recipe; "Check it on this
  *   device" steps back to a secondary button.
  * A check that couldn't verify gets no "Share your copy" and no number.
@@ -119,6 +120,7 @@ for (const size of [
       await expect.poll(async () => (await page.evaluate(() => window.__paiSim.policy())).state, { timeout: 30_000 }).toBe("running");
       await expect(page.locator("#hint")).toContainText("The shared brain is driving · verified on this device");
       await expect(page.locator("#hint")).not.toContainText("not checked");
+      await expect(page.locator(".ui-toast")).toHaveText("Its brain is driving. This is the shared run. It was verified on this device.");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.screenshot({ path: `${SHOTS}/verified-agrees-${size.name}.png` });
       await bar(page).getByRole("button", { name: "Stop watching" }).click();

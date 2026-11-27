@@ -4,7 +4,7 @@
  * the hint's words for a shared brain, and the Details row for the claim.
  */
 import { describe, expect, it } from "vitest";
-import { sharedBrainCheckWords, shareDetails, verdictLine } from "../../src/share/details";
+import { sharedBrainCheckWords, sharedRunToast, shareDetails, verdictLine } from "../../src/share/details";
 import { claimScorePhrase } from "../../src/policy/score";
 import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
 import type { ShareState } from "../../src/share/link";
@@ -65,6 +65,26 @@ describe("the hint agrees with the check (#64)", () => {
     expect(sharedBrainCheckWords("didnt-finish")).toBe(" (not checked on this device yet)");
     expect(sharedBrainCheckWords("verified")).toBe(" · verified on this device");
     expect(sharedBrainCheckWords("couldnt-verify")).toBe(" (couldn't verify it on this device)");
+  });
+});
+
+describe("the toast when the shared brain starts driving agrees too (#64)", () => {
+  it("is unchanged before a check (or after one that didn't finish)", () => {
+    for (const v of [null, "didnt-finish"] as const) {
+      expect(sharedRunToast(false, v)).toBe("Its brain is driving. This is the shared run; it hasn't been checked on this device yet.");
+      expect(sharedRunToast(true, v)).toBe(
+        "Its brain is driving. Steer it with the arrows; left alone, this is the shared run. It hasn't been checked on this device yet.",
+      );
+    }
+  });
+
+  it("says what the check found once it has", () => {
+    expect(sharedRunToast(false, "verified")).toBe("Its brain is driving. This is the shared run. It was verified on this device.");
+    expect(sharedRunToast(true, "verified")).toBe(
+      "Its brain is driving. Steer it with the arrows; left alone, this is the shared run. It was verified on this device.",
+    );
+    expect(sharedRunToast(false, "couldnt-verify")).toBe("Its brain is driving. This is the shared run. It couldn't be verified on this device.");
+    for (const v of ["verified", "couldnt-verify"] as const) for (const st of [true, false]) expect(sharedRunToast(st, v)).not.toMatch(/hasn't been checked/);
   });
 });
 
