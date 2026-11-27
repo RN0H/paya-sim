@@ -29,7 +29,7 @@ import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
 import { isStarterProgram, STARTER_CODE, STARTER_PYTHON } from "./control/starters";
 import { claimSummary, deviceDetails, shareDetails } from "./share/details";
-import { isStandardClaim, standardSeeds } from "./policy/score";
+import { claimCommand, isStandardClaim, standardSeeds } from "./policy/score";
 import { compareEngine } from "./share/version";
 
 /** The remix bar's line for a claim not measured from the world's standard starts (#95). */
@@ -583,8 +583,20 @@ async function main(): Promise<void> {
     let checkTimeoutMs: number | undefined;
     /** For a brain that reads a steering command: how to steer it, for the hint. */
     const steerHint = (run: LivePolicy, touch: boolean) => (!run.steerable ? "" : touch ? " · steer it with the arrow pad" : " · steer it with the arrow keys");
-    /** Steering for brains that read a command: the pad (or a test's override). */
-    const steerFromPad = () => override ?? drive.cmd;
+    /** True once the person has steered the running brain by hand (reset whenever a brain starts). */
+    let steeredByHand = false;
+    /**
+     * Steering for brains that read a command: the pad (or a test's override).
+     * Until the person touches the pad, it's the world's own command (full
+     * speed ahead on the walkway, A7), so the run left alone is the shared
+     * run the claim measured. Once they've steered, the pad is theirs: let
+     * go and it stops, as on the line track.
+     */
+    const steerFromPad = () => {
+      if (override) return override;
+      if (drive.cmd.forward !== 0 || drive.cmd.turn !== 0) steeredByHand = true;
+      return steeredByHand ? drive.cmd : claimCommand(cur.envId);
+    };
     const WATCH_FAILED = "We couldn't start the robot's brain. Check your connection and try again.";
     /** See TestHooks.programTrace. */
     let trace: number[][] = [];
@@ -1047,6 +1059,7 @@ async function main(): Promise<void> {
       liveMlp = mlp;
       liveError = null;
       override = null;
+      steeredByHand = false;
       // A fresh attempt at the challenge, from the start, like Reset.
       if (goal) {
         goal.restart();
@@ -1098,6 +1111,7 @@ async function main(): Promise<void> {
       liveMlp = brain.mlp;
       liveError = null;
       override = null;
+      steeredByHand = false;
       if (goal) {
         goal.restart();
         banner.update(goal.status);

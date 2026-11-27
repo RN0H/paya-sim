@@ -77,7 +77,7 @@ export interface RolloutOptions {
    * lap watcher in score.ts), unlike `stopWhenDone`.
    */
   stopWhen?(sim: Sim): boolean;
-  /** Steering for brains that read a command (default: none, so zeros; claims never steer). */
+  /** Steering for brains that read a command (default: none, so zeros; claims pass the world's fixed command, `claimCommand()` in score.ts). */
   steer?: SteerSource;
 }
 

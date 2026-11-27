@@ -10,7 +10,9 @@
  *   environment's watcher (`CLAIM_SCORES`, score.ts, arithmetic only) says the lap is done or the robot
  *   left the track, or the environment's time limit;
  * - nobody steers: a brain that reads a steering command (`command`, io.ts)
- *   reads zeros for the whole run, on every device;
+ *   reads the world's fixed command (`claimCommand()`, score.ts) for the
+ *   whole run, on every device: zeros on the line track, full speed ahead
+ *   on the walkway;
  * - the claim's trace hash is SHA-256 of `paya/claim v1\n` followed by one
  *   line per seed, in the claim's order: `<seed> <trace hash>\n`;
  * - the score is the mean lap time in seconds (sum of the runs' final
@@ -28,7 +30,7 @@ import type { ClaimedResult, PolicyIO } from "../share/link";
 import { currentEngine } from "../share/version";
 import type { Mlp } from "./mlp";
 import { rollout } from "./rollout";
-import { CLAIM_SCORES, type LapState } from "./score";
+import { CLAIM_SCORES, claimCommand, type LapState } from "./score";
 
 export const CLAIM_FORMAT = "paya/claim v1";
 
@@ -48,7 +50,7 @@ export interface ClaimRun {
   /** Every seed, in order. */
   runs: SeedRun[];
   traceHash: string;
-  /** Mean lap time, or null when some seed didn't finish a clean lap. */
+  /** Mean lap time (or time to the finish), or null when some seed didn't finish cleanly. */
   score: number | null;
   /** The claim, when every seed finished a clean lap with zero instability. */
   claim: ClaimedResult | null;
@@ -77,6 +79,8 @@ export function measureClaim(mj: Mujoco, opts: ClaimOptions): ClaimOutcome {
   if (!kind) return { ok: false, errors: [`Scores can't be claimed in "${opts.env.name}" yet.`] };
   if (opts.seeds.length === 0) return { ok: false, errors: ["A claim needs at least one seed."] };
   const runs: SeedRun[] = [];
+  const command = claimCommand(opts.env.id);
+  const steer = () => command;
   for (const seed of opts.seeds) {
     const watcher = kind.watcher();
     let body: ReturnType<typeof simView> | null = null;
@@ -86,10 +90,11 @@ export function measureClaim(mj: Mujoco, opts: ClaimOptions): ClaimOutcome {
       mlp: opts.mlp,
       io: opts.io,
       seed,
+      steer,
       stopWhen(sim) {
         body ??= simView(sim);
-        const [x, y] = body.body(ROBOT_BODY);
-        return watcher.update(x, y) !== "running";
+        const [x, y, z] = body.body(ROBOT_BODY);
+        return watcher.update(x, y, z) !== "running";
       },
     });
     if (!r.ok) return r;

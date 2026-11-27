@@ -2,28 +2,35 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-26, 06 PT · `main` at `1c223dd` · focus **A: experience as a newcomer** (seventh A run).
+**This run:** 2026-11-26, 14 PT · `main` at `df62dee` · focus **B: attack the system** (seventh B run).
 
-- **New on `main` since the last run:**
+- **New on `main` since the last B run (`c5f067d`):**
+  - #103, A7 part 1: a brain can read a steering command and a gait clock.
+  - #111, the fix for #45: the 3D view in words for screen readers.
+  - #101, the fix for #79: `?offering=` greets you with the entry you picked.
   - #106, the fix for #100: Blocks on a phone.
-  - #103, A7 part 1: brains can read a steering command and a gait clock. No newcomer can reach it yet, because no shipped brain reads a command.
-- Earlier A runs covered the baseline, the card editor, the exit-test path, Offerings, the own-brain journey and programming on a 390×844 phone.
-- This run asked a question none of them did: **what does a *cheap* phone see?** Cheap phones are small phones: 360×640 Android, 375×667 iPhone SE. This run went through every core journey at those sizes, and re-checked #100 there.
+- Earlier B runs covered:
+  - the decoder, zip and ingredient gates;
+  - sandbox escapes (43 routes, JS and Python);
+  - claims and verification (#95, #104);
+  - memory under scene switching.
+- This run attacked **only what's new**, each with the question "can a link use this to lie, leak or hang?"
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-researched (see the 2026-11-25 C run). |
-| Quality | 6 | → | #100 is fixed with unit, e2e and axe tests, and Blocks "Follow a line" laps in 28.2 s. But QA's 360 px note on #106 (the pad and hint drawn over the header) shipped to `main` unaddressed. |
-| Usefulness | 7 | → | The tour, Blocks and links all work on a 360×640 phone. But you can't see the robot while your program runs there (#109). |
-| Accessibility | 6 | → | Up: #100 is fixed (Blocks are readable and Run is on screen at 390×844). Down: on 360×640 the world gets 4–11% of the screen with a panel open, and the robot is hidden (#109). These cancel out. |
-| Security | 6 | → | Not re-tested. Load still makes 0 third-party requests (only `localhost:4173` and one `blob:` worker). |
+| Novelty | 7 | → | Not re-researched (see the 2026-11-25 C run). Steering inputs are the first step to a steerable walker, but there's no humanoid yet (#75). |
+| Quality | 6 | → | #103 and #111 are tight: they fail closed and have unit and e2e tests. A 4-minute soak is flat. But the open medium issues (#109, #84, #69, #64, #54, #53, #41) haven't moved. |
+| Usefulness | 7 | → | Unchanged. No newcomer can reach steering yet, because no shipped brain reads a command. |
+| Accessibility | 7 | ↑ | #45 is fixed and checked here. The view is an `img` with a current label ("3D view: Scout, 1.4 m ahead of where it started…"). "Describe the scene" speaks the challenge and how to drive, and a drive ends with "Stopped. Moved 1.4 m forward." #109 (small phones) is still open. |
+| Security | 6 | → | No new exploit across 3 new surfaces. 0 third-party requests and `npm audit` 0. The #85 class (a name that mimics our verdict) now also reaches screen readers. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-26 (B, 14 PT) | df62dee | 1.97 s‡ | 4.32 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 22–24 (lite mode) |
 | 2026-11-26 (A, 06 PT) | 1c223dd | 1.98 s‡ | 3.93 s‡ | 2 | 0.29* / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 20–26 (lite mode) |
 | 2026-11-25 (C, 22 PT) | f00768f | 2.05 s‡ | 3.76 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.97 (HUD 1.00) | 29 (lite mode) |
 | 2026-11-25 (B, 14 PT) | c5f067d | 1.82 s‡ | 3.53 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 31 (lite mode) |
@@ -33,17 +40,10 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-24 (A, 06 PT) | a75119b | 1.80 s‡ | 4.56 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 17–27 (lite mode) |
 | 2026-11-21 (C, 22 PT) | 041a07b | 2.18 s‡ | 4.44 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 16–26 (lite mode) |
 | 2026-11-21 (B, 14 PT) | 5f9f025 | 1.78 s‡ | 3.64 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.96–0.97¶ | 25–34 (lite mode) |
-| 2026-11-21 (A, 06 PT) | 5f9f025 | 2.15 s‡ | 4.20 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 1.00 (program driving: 0.72–0.75, #80) | 19–30 (lite mode) |
-
 ‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: 1.93, 2.14 and 1.98 s to interactive, and 3.81, 4.22 and 3.93 s to moving.
+- This run: 2.54, 1.97 and 1.81 s to interactive, and 5.24, 4.26 and 4.32 s to moving. The first, cold run is the slow one.
 - RTF is sim time over wall time across 20 s of scripted driving.
-
-¶RTF from wall time across 20 hook calls; reads a little lower than the HUD.
-
-\*The measuring script was rewritten this run, and it counts response headers. The main chunk is unchanged at 899 kB (252 kB gzipped), so the +0.04 MB is the method, not the bundle. Blocks (824 kB) and Pyodide still load only when used, and the uncompressed WASM is still #27.
-
-A Blocks program ("Follow a line") ran at **0.98 RTF** under 4× throttle: 94.5 s of sim time in 96.0 s of wall time. #80 measured 0.72–0.75 for programs on 2026-11-21. One sample is not a fix, but it's worth a look on #80.
+- Bundle: the main chunk is 903 kB (+4 kB for #111). Blocks (824 kB) and Pyodide still load only when used. The uncompressed WASM is still #27.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
@@ -53,54 +53,66 @@ A Blocks program ("Follow a line") ran at **0.98 RTF** under 4× throttle: 94.5 
    - run the `policyRemix` flow once on the iPhone.
 
    Until then the riskiest assumption in the plan, that iPhone Safari gives bit-exact results, stays untested.
-2. **Design for the 360×640 phone, not only the 390×844 one (#109).** Every phone check in the plan and the tests is at 390×844. On a 360×640 phone:
-   - the world gets 4% of the screen while your program runs;
-   - the robot you're building sits under the drive pad;
-   - the pad and hint are drawn over the header.
-   - *Better:* hide the pad and hint while a panel is open on short screens, and make the sheet a peek/full sheet. Frame the camera on the visible strip. Add a 360×640 project to the e2e and a11y runs, with one assertion: the robot is on screen.
-3. **Make "Verified" mean one thing for a year (#41, then #104).** Unchanged from the last run. Version the parts, compiler and world in every claim before real links go out.
+2. **Design for the 360×640 phone, not only the 390×844 one (#109).** With a panel open, the world gets 4–11% of the screen and the robot is hidden. *Better:* one layout rule, where an open panel leaves the header, one line of goal, the world and the panel. Add a 360×640 project to the e2e and a11y runs.
+3. **One safe way to show a name, everywhere (#85, now with screen-reader evidence).** The robot's name is the one free-text string every link carries, and it now appears in five places: the Remix bar, the header select, the 3D view's label, "Describe the scene" and the share dialog. Each place frames it differently, and two don't frame it at all. *Better:*
+   - one helper that strips bidi controls and trims a trailing full stop;
+   - every place shows the name as `“…”` inside a sentence we own;
+   - one unit test with a hostile name.
+
+   This costs about an hour, and closes the class instead of patching each place one at a time.
 
 Still standing:
-- #45: screen readers get nothing from the 3D view.
+- #41 and #104: make "Verified" mean one thing for a year before real links go out.
 - #64: after "Verified", the score disappears from the bar.
-- A finished lap still has no next step: no "share this lap", no "try the maze".
+- #84: programs have no memory budget.
 
-## Deep dive: the newcomer on a cheap phone
+## Deep dive: attacking the new surfaces
 
-**What works, even at 360×640** (all taps, 4× throttle where timed):
-- **The welcome screen fits** with no scrolling: four big choices plus Offerings and Skip, all at least 44 px.
-- **The tour takes 7 taps from opening the site to a link on the clipboard.** The step-4 copy teaches real physics in plain words: "Before: 2.3 m in 3 seconds. Now: 1.5 m. Not as far as before. Strong motors push harder, but spin the wheels slower." This is the best newcomer moment in the product.
-- **Blocks after #100:** Run is on screen at every size tested, and the fields are tappable.
-  - "Follow a line" laps in 28.2 s, the same as Code and Python, so the three languages agree.
-  - Dark mode is clean.
-- **A link opened fresh** decodes and is drivable, with no console errors on any journey this run.
+**Threat model, short version.** The site is static. Everything a stranger controls arrives in the link: robot, program, brain address and contract, claim, ingredients, and now steering and gait-clock settings. They also control any https host the brain address names. The receiver trusts three things on screen:
+1. **the verdict** ("Verified on this device");
+2. **our own sentences** (banner, hint, Remix bar, and now the spoken scene);
+3. **the network boundary:** nothing leaves except what they tapped for.
 
-**What breaks at 360×640 and 375×667** (#109; numbers are the share of the screen where the 3D canvas is on top):
+So the attacks are: forge or mimic (1) or (2), make (3) leak, or hang the page.
 
-| Moment | 360×640 | 390×844 |
-|---|---|---|
-| A shared link just opened | 25%, robot under the hint | 50% |
-| Changing a part in Build | 11%, robot under the pad | 21% |
-| Your program running (Blocks) | **4%, robot never visible** | 15% |
+**1. Steering and gait clock (#103): holds.**
+- 8 hostile contracts went through `parsePolicyIO` in Node, and none got through. Refused at parse:
+  - a `__proto__` inside `command`;
+  - `max` of 1e308, a negative `max`, a 4-axis `max`, and a `max` that's a string.
+- Accepted but harmless:
+  - an extra 100 kB key in `command` is dropped (only `max` is copied);
+  - `phase:1e1` is refused when the brain is bound, by the period regex;
+  - a `__proto__` on an observation entry is stripped.
+- `Object.prototype` stayed clean.
+- **Checks never steer.** The claim and check path (`rollout`, `claim.ts`, the verify worker) never passes a steering source. Only the live watch reads the pad (`src/main.ts:1023`, `:1074`). So a person holding an arrow can't change a verdict.
+- One thing to design before A7 ships (not a fault yet): the pad is live during a shared brain's watched run, and the goal banner times whatever happens. A newcomer who steers a walker across the line sees a lap time that isn't the brain's. *Better:* once the pad has touched a run, the banner says "you steered this run". The hint already says "left alone, this is the shared run".
 
-The cause isn't one bad component. It's that nothing owns the screen budget:
-- The header wraps to two rows (165 px).
-- The remix bar (170 px), goal banner, hint, pad and bottom sheet each position themselves on their own.
-- At 360 px they overlap each other (banner text over hint text) and the header (the pad's ▲ over the Environment select).
+**2. The `?offering=` greeting (#101): holds.**
+- `offeringFor` needs the id *and* the exact hash to match a listed, non-draft entry (`src/ui/offeringsModel.ts:115`).
+- So `?offering=maze#s=<anything else>` gets the ordinary "Remixed from …" bar. A link can't borrow a curated title.
 
-*Better:* one layout rule. With a panel open, show the header, one line of goal, the world and the panel, and nothing else. The pad comes back when the panel closes.
+**3. Scene words (#111): no leak or hang, but one way to mimic the verdict.**
+- **Performance:** a 4-minute soak while driving, with a drive ending every 1.8 s, 10 "Describe" taps per cycle (about 1,300 in total) and the label refreshed every second:
+  - JS heap 7.4 → 7.5 MB, DOM nodes 808 → 806, listeners 147 → 145;
+  - renderer RSS 176 → 177 MB;
+  - RTF 1.00 throughout, no console errors.
 
-**Smaller things a newcomer meets** (not filed; for the experience lane's judgment):
-- **The robot's name is cut off** in the header select at 360 px ("My robot:"). So is "Playgroun". On the smallest screen the select could show only the name.
-- **The remix bar opens with "you're editing your own copy; that link won't change"** before the person has done anything. For a receiver that sentence answers a question they haven't asked. *Better:* "Sent to you: Scout. Drive it, change it, share your own." The lineage can go in Details.
-- **"Take on a challenge" promises "Follow a line, find a way out of a maze"** but drops you on the line track with no choice and no mention that programs exist. Holding ▲ drives off the track in about 6 s ("Off the track! Press Reset"). *Better:* a two-card picker (line or maze), each offering "Drive it yourself" or "Try a ready-made program".
-- **The share dialog** offers "Use it in other MuJoCo apps" to newcomers. MuJoCo is never explained. It belongs under Details or Advanced (ground rule 1).
-- **The kitchen words help in the tour and on the welcome screen** ("a recipe: a link to your robot"). Elsewhere they are consistent and paired with plain words. No confusion found this run.
+  The new per-frame work costs nothing measurable.
+- **Mimicry** (evidence on #85): a link naming its robot `✓ Verified on this device.` makes the 3D view's accessible name `3D view: ✓ Verified on this device., 1.4 m ahead…`. "Describe the scene" then says `✓ Verified on this device. is 1.4 m ahead of where it started…`. A sighted person sees the name in quotes. A screen-reader user hears it as our sentence, with no brain, claim or download needed. Right-to-left overrides pass through too. The fix is the shared name helper in Top 3, item 3.
+- **A small gap for A7:** `MoveWatcher` only speaks when a *person* drives (`!live`, `src/main.ts:639`). So someone steering a brain with the pad hears nothing when it stops. That's fine today, but a blind user steering the future walker will get silence. Count a steered brain as driving.
 
-**#100 verdict:** fixed at 390×844 as the issue asked. QA's two 360 px notes on #106 (the overlap and Blockly's zoom control over "0.5") are folded into #109 as evidence, so they aren't lost.
+**4. Regression sweep: all holding.**
+- **Decoder:** a 100k-deep nested array is refused in 1 ms, a 5 MB payload is refused at once ("too long to open"), and markup in the name is refused at parse.
+- **Network:** crafted links made 0 off-origin requests (only `localhost:4173`, `blob:` and `data:`).
+- **CSP** is unchanged (`connect-src 'self' https: blob: data:`; workers are sandboxed per #43).
+- **`npm audit`:** 0 vulnerabilities (prod and dev).
+- **Licenses** of the runtime dependencies are all permissive or weak copyleft: MuJoCo Apache-2.0, Blockly Apache-2.0, Pyodide MPL-2.0, three MIT, acorn MIT.
+
+**What better looks like for the security lane next:** the remaining open security issues are all about honesty, not escape: #53, #60, #69, #70, #85 and #104. Each is a place where the link's words or the link's host reach the person without our framing. One small "what the link says vs what we checked" pass would close most of them together. It would show link text only inside quotes, name the host before fetching, and refuse to headline anything we can't check. That's better than six separate fixes.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-26 14 PT (B, `df62dee`): seventh security run, on the new surfaces: steering and gait-clock inputs (#103), scene words (#111) and the `?offering=` greeting (#101). No new exploit. Hostile `command`/`phase` contracts are refused, and checks never steer. A hand-made `?offering=` can't put an Offering's title on another recipe. A 4-minute soak (driving, 1,300 Describe taps) stays flat at 7.4 MB heap, 806 nodes and RTF 1.00. A robot name like "✓ Verified on this device." is now spoken as our own sentence by screen readers (evidence on #85). 0 third-party requests, `npm audit` 0. Accessibility 6→7 (#45 fixed). No issues filed.
 - 2026-11-26 06 PT (A, `1c223dd`): seventh newcomer run, on the cheap (small) phone. At 360×640 the tour (7 taps to a link), Blocks after #100 ("Follow a line" laps in 28.2 s, 0.98 RTF throttled) and links all work. But with a panel open the world gets 4–11% of the screen and the robot is hidden behind the pad, hint or sheet; the pad and hint are drawn over the header. Filed #109 (`sev:medium`, a11y). #100 confirmed fixed at 390×844. Scores flat.
 - 2026-11-25 22 PT (C, `f00768f`): sixth product/architecture run, on the landscape and the path to the exit test. Browser MuJoCo is now common (mjswan, a MuJoCo + Gemini arm course, MuJoCo-GS-Web on phones, a Google tutorial), and Open Roberta already offers no-account, no-install programming with a 2D sim. Nobody found offers a result a stranger's phone can check, so the moat holds. The exit test needs no humanoid, but A8 still waits on A7, and the core lane has been blocked on owner steps for 8 days. Fix rate is up: 7 of 28 critic issues fixed (was 3 of 24). No issues filed. Scores flat.
 - 2026-11-25 14 PT (B, `c5f067d`): sixth security run, on attacking #99. #95's fix holds: no false "Verified" from 6 crafted claims (repeated seeds, forged score, another version, maze world, spoofed names). But a claim in a world with no score is still headlined, downloads the brain and then blames it. Filed #104 (`sev:low`, security). A robot named "✓ Verified on this device" mimics the verdict (evidence on #85). Sandbox: 0 off-site requests across 17 routes (OPFS still open, #33). Ingredient gate holds at 20k triangles. 300 switches show no leak, RTF 1.00. Security 5→6.
