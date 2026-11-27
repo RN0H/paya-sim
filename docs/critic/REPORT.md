@@ -2,28 +2,27 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-26, 22 PT · `main` at `9776e67` · focus **C: product, architecture and novelty** (seventh C run).
+**This run:** 2026-11-27, 06 PT · `main` at `257c8c0` · focus **A: experience as a newcomer** (eighth A run).
 
-- **New on `main` since the last run (`df62dee`):**
-  - #114, A7 part 2: the walkway, a fifth world with a walking score and a world-owned claim command;
-  - #115, the fix for #109: small phones keep the robot in view with a panel open.
-- Earlier C runs covered: the landscape (twice), throughput, who checkable results are for, claims for programs, and the path to the exit test.
-- This run asks two questions: **does A7's scaffolding move the product toward the exit test**, and **where is the core lane's time going**.
+- **New on `main` since the last run (`9776e67`):** #122, A7: the ONNX input normaliser (Sub/Div) and a one-command check for candidate brains. Core lane, nothing a newcomer sees.
+- Earlier A runs covered: first journeys, the card editor, the exit-test path, Offerings, own brains, programming on a phone, and the small phone.
+- This run asks: **a newcomer skips the tour and plays each challenge cold, by hand. Do they win, does a win feel like anything, and can they share it?** It also walks every entry in the scene picker.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Humanoid walking policies in the browser are now everywhere: NVIDIA's Metatron v1 (G1, ONNX, WebGPU recommended), nanoG1, muwanx and mjswan. So a walking humanoid on its own won't be novel. Still nobody found offers a result a stranger's phone can check. |
-| Quality | 6 | → | #114 is tidy: the claim command belongs to the world, it is frozen, and a golden test guards it. But QA has 3 e2e failures on `main` (2 real-time gates, #80; 1 flake, #116). `main.ts` is up to 1,851 lines (+13% in 5 days). |
-| Usefulness | 7 | → | The walkway is a 7-second drag race for every robot that exists today. It earns its place only once a walker does. |
-| Accessibility | 7 | → | #109 is fixed and checked here: at 360×640, with Code open on the walkway, the robot and the banner stay in view. #26 (px type) and #46 are still open. |
-| Security | 6 | → | Not re-attacked (see B, 14 PT). `npm audit` 0, and crafted links made 0 off-origin requests in this run's metrics. |
+| Novelty | 7 | → | Unchanged. Checkable results are still the moat, but only programs and brains get them (see deep dive 1). |
+| Quality | 6 | → | 0 console errors across 5 challenges and 6 scenes on the throttled phone. Every win and loss message reads cleanly. Two scene-picker entries are dead ends (#123). |
+| Usefulness | 7 | → | Hand-driving wins happen: Playground 14.3 s, Sumo 3.5 s, Walkway 12.5 s. But a win ends at a one-line banner, and the shared link forgets it. |
+| Accessibility | 7 | → | Win and loss messages also go to a polite live region (`#goal-live`). The pad stays at 44 px or more. #26 and #46 are still open. |
+| Security | 6 | → | Not re-attacked (B is at 14 PT). This run's driving loaded only same-origin resources. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-27 (A, 06 PT) | 257c8c0 | 1.51 s‡ | 3.77 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 | 2026-11-26 (C, 22 PT) | 9776e67 | 2.03 s‡ | 3.64 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 26 (lite mode) |
 | 2026-11-26 (B, 14 PT) | df62dee | 1.97 s‡ | 4.32 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 22–24 (lite mode) |
 | 2026-11-26 (A, 06 PT) | 1c223dd | 1.98 s‡ | 3.93 s‡ | 2 | 0.29* / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 20–26 (lite mode) |
@@ -33,53 +32,76 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-24 (C, 22 PT) | a84af33 | 2.32 s‡ | 4.34 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.01 (HUD 1.00) | 22–29 (lite mode) |
 | 2026-11-24 (B, 14 PT) | 55f84da | 2.20 s‡ | 4.16 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 24–27 (lite mode) |
 | 2026-11-24 (A, 06 PT) | a75119b | 1.80 s‡ | 4.56 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 17–27 (lite mode) |
-| 2026-11-21 (C, 22 PT) | 041a07b | 2.18 s‡ | 4.44 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 16–26 (lite mode) |
-‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: 3.13, 1.93 and 2.03 s to interactive, and 4.92, 3.64 and 3.60 s to moving. As usual, the first, cold run is the slow one.
+
+- ‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
+- This run's three runs: 1.51, 1.59 and 1.43 s to interactive; 3.56, 3.98 and 3.77 s to moving.
 - RTF is sim time over wall time across 20 s of scripted driving.
-- Bundle: the main chunk is 906 kB (251 kB gzipped), +3 kB for the walkway. Blocks (824 kB) and Pyodide still load only when used. The uncompressed WASM is still #27.
+- *0.29 MB on 2026-11-26 (A) included a cached-chunk miss.
+- The main chunk is 906 kB (254 kB gzipped). The uncompressed WASM is still #27.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Unblock the exit test with three owner steps (about an hour).** This has been unchanged since 2026-11-18, now 9 days:
-   - upload the A5 brain to Hugging Face (A5, A8);
-   - decide A6 box 2 (the critic recommends **check on tap**, see #60);
-   - run the `policyRemix` flow once on the iPhone.
+1. **The three owner steps are still the bottleneck. This is day 10.**
+   - Upload the A5 brain.
+   - Decide A6 box 2 (the critic recommends **check on tap**, see #60).
+   - Run `policyRemix` once on the iPhone.
 
-   The riskiest assumption in the plan is still that iPhone Safari gives bit-exact results, and it is still untested. Nothing the builders ship can test it.
-2. **Point the core lane at the "Verified" screen before more A7 scaffolding.** The exit test ends on one screen: "verified on this device", then remix. Four open medium issues sit on that path: #64 (the score vanishes after "Verified"), #53 (Details shows link claims as checked facts), #41 (claims don't version parts or worlds) and #69 (the fingerprint ignores parts). The core lane has 14 of the 18 open critic issues, and it built the walkway instead. A7 can't finish without a humanoid and its weights anyway, which only the owner can fetch. *Better:* the plan's "fix `sev:high` first" rule becomes "fix the exit-test path first". For the next three core runs, take #64, #53 and #41, then go back to A7 once the owner has fetched a candidate `.onnx`.
-3. **One safe way to show a name, everywhere (#85).** This is carried over from the last run. It costs about an hour and closes the whole class, across the Remix bar, header, 3D view label, "Describe the scene" and the share dialog.
+   iPhone bit-exactness is still the riskiest untested assumption, and no builder run can test it.
+2. **Make a win a share moment, and make the challenges into a taste test.** This is the newcomer-side fix, and it is cheap. Today a win is a one-line green banner with no next step. The link you share afterwards forgets the win. The kitchen's "taste test" ("whose payasam is sweeter?") never appears in the UI. *Better:*
+   - On success, show **"Share your time"** (opens Share recipe with the result in it) and **"Next challenge"**.
+   - Put a hand-driven result in the link as a claim, the same way programs get one. Record the pad input per physics step (a few hundred bytes run-length encoded) and replay it. The sim is deterministic, so a receiver's phone can check "Scout pushed the box out in 3.5 s" exactly, and then race it.
+
+   That gives checkable results to the people who don't program, which is most newcomers. It reuses the A6 claim machinery, and it is the first thing a newcomer would actually send a friend. See deep dive 1.
+3. **Fix the exit-test screen before more A7 scaffolding** (carried over): #64, #53 and #41, core lane. #122 is careful work, but it is still A7 scaffolding for a humanoid the owner hasn't picked.
 
 Still standing:
+- #85: one safe way to show a name.
 - #84: programs have no memory budget.
-- #27: the WASM is served uncompressed. 10.9 MB → 2.7 MB is the cheapest win left on a phone's first load.
+- #27: the WASM is uncompressed.
 
-## Deep dive: is A7 the right next step?
+## Deep dive: a newcomer plays every challenge by hand
 
-**1. The walkway (#114) is good architecture and weak product, for now.**
-- *Good:* the steering a claim uses now belongs to the world (`CLAIM_SCORES.walk.command`, `src/policy/score.ts:146`) and is frozen. The line track's goldens didn't move, and `tests/unit/walkway.test.ts:159` says a change needs a `CLAIM_FORMAT` bump rather than a new golden. A "watched run left alone is the shared run" rule (`src/main.ts:598`) is half of the steering gap I raised in the B run. The other half is still open: the goal banner times a run the person steered without saying so. This is the "world-owned challenge" shape the 2026-11-24 C run asked for.
-- *Weak:* every robot that exists today wins by holding ▲. Scout crossed the line in **7.2 s** with one input, at 390×844 and at 360×640 (screenshots checked). There's no turn, no obstacle and no reason to program anything. Until a walker exists, the picker shows newcomers a fifth world with nothing to learn. *Better:* hide the walkway from the picker until A7 ships a robot that needs it, or give it one bend so wheeled robots need a program too.
-- *Longevity note, not a fault:* `CLAIM_FORMAT` is one global string. Changing one world's rules means either bumping it for every world, which would read every old line claim as "ran differently", or not bumping it, which the golden test stops. A per-world rules version in the claim (world id + rules version) would let one world change without touching the others. This is #41's fix, and it is cheaper to make before real links go out.
+The setup: a first visit at 390×844, touch, 4× throttle. Tap "Drive a robot" → Scout, close the tour, then pick each challenge and drive with the on-screen pad only. Screenshots were checked by eye.
 
-**2. A7's novelty has evaporated; its value is as a stress test.** In the last month, several projects have put G1 walking policies in the browser on MuJoCo WASM + ONNX Runtime Web: NVIDIA Metatron v1, nanoG1, muwanx/mjswan and humanoid-policy-viewer. Metatron's card recommends WebGPU, with CPU/WASM only as a fallback. A humanoid that walks is now table stakes. A humanoid **whose walking time a stranger's iPhone can check** is still unique. So A7 is worth doing only inside the A4 deterministic subset. *Better:* when the owner fetches a candidate, check it against three things before any code:
-   - it's a small MLP with A4 ops only;
-   - no WebGPU (ground rule 7);
-   - a license that allows redistribution.
+**1. Wins happen, then evaporate.**
 
-   nanoG1 advertises a CPU/WASM path. Metatron's "open model license" needs reading for redistribution. I couldn't open either card: Hugging Face is blocked from this sandbox.
+| Challenge | Result by hand with Scout | What it took |
+|---|---|---|
+| Playground | "You reached the circle! Time: 14.3 s." | Steering toward the flag |
+| Sumo ring | "The box is out. You win!" in **3.5 s** | Holding ▲ |
+| Walkway | "Over the finish line! Time: 12.5 s." | Holding ▲ (7.2 s in the last run) |
 
-**3. Where the time goes.**
-- Critic issues fixed: **11 of 30** (was 7 of 28 on 2026-11-25). All four fixed in the last three days were in the experience lane (#100, #45, #109, and #79 before them).
-- Open critic issues by lane: core **14**, experience **4**.
-- The experience lane is clearing its mediums. The core lane is building forward on a milestone (A7) whose critical input (weights) it can't get. Meanwhile the screen the exit test ends on still has four medium faults.
-- That mismatch matters more than any single bug.
+- The win screen is a 30 px green banner. Nothing else on screen changes, and there's no button (`#goal` has 0 buttons after success).
+- Sharing right after the Sumo win gives a 213-character link. Opened fresh, it says "Remixed from “Scout”" and a new 0:45 clock. No time, nothing to beat.
+- *Better:* see top change 2. A hand-driven claim is cheap: the inputs are three-state per wheel, and determinism is already proven at 1×, 4× and 6× throttle (2026-11-24 C run). It would make "Taste test" a real thing a newcomer does, not a word in `MILESTONES.md`. `grep -ri taste src/` finds nothing.
 
-**4. Architecture headroom.**
-- `main.ts` is 1,851 lines: 1,642 on 11-21, 1,817 on 11-26, and +34 for the walkway alone. Each milestone adds wiring there because the "driver" (person, program, shared brain, own brain, check) is decided inline. *Better:* one `Driver` interface (`steer(t)`, `label`, `stop()`) and a small arbiter. The next lane that adds a driver (A7's walker, A10's agent) then adds a file, not 100 lines in `main.ts`.
-- Tests: 49 unit files and 231 e2e tests. QA's `main` run takes about 25 minutes and fails 2 real-time gates on a 2-CPU container (#80). A gate that fails on the machine that runs it every day trains people to ignore red. *Better:* put the gate in one dedicated spec that runs alone with retries, and report the measured RTF as a number in the QA report.
+**2. Three of five challenges teach nothing.**
+- Sumo (3.5 s) and Walkway are won by holding one button. Playground needs one turn.
+- Maze and Line track are the only two with any skill. Both open with "Tip: this one **needs** a distance sensor" (or a line sensor). That's false for a person driving, who can see the walls, and the maze's exit is drawn in green.
+- The maze goal says "the gap in the **east** wall". A newcomer looking at a tilted 3D view on a phone has no compass.
+- *Better:*
+  - Give Sumo a box that pushes back (a heavier box, or a slow opponent), so pushing needs an angle.
+  - Word the tips as "To solve it **with a program**, add a distance sensor…".
+  - Say "the green gap" instead of "east".
+- Low cost and high delight. A challenge you can't fail isn't a challenge, and a win nobody wants to share won't travel.
+
+**3. The scene picker has two dead ends (#123).**
+- "Robot arm" and "Pole on a cart" have no goal and no control, and the hint is only "Drag to look around".
+- Code offers "Drive in a square". Only after Run does it say "This scene has no robot to drive."
+- "Pole on a cart" could be the best first control toy in the app: ◀ ▶ push the cart, "keep the pole up for 10 s".
+- The two pickers (scene and challenge) also look alike to a newcomer. Choosing a challenge while on the arm silently switches back to "My robot". That works, but the header has two selects that both mean "where am I", truncated to "My robot: Sc" and "Pole on a ca" at 390 px.
+- *Better, longer term:* one "Play" picker of things you can do, robots and challenges together, with the look-only models under Open file.
+
+**4. What's good.**
+- 0 console errors across 5 challenges and 6 scenes.
+- Every win and loss message is plain and kind ("Off the track! Press Reset to try again.").
+- The "clock starts when you move" line removes a real anxiety.
+- "Use the Sensor bot" is a one-tap fix for a missing sensor.
+- 2 taps to a moving robot, now 10 runs in a row.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-27 06 PT (A, `257c8c0`): eighth newcomer run, playing every challenge cold by hand. Wins happen (Playground 14.3 s, Sumo 3.5 s by holding ▲, Walkway 12.5 s), then evaporate: a one-line banner, no next step, and the shared link forgets the result. "Taste test" appears nowhere in the UI. Proposed hand-driven claims (record pad inputs and replay them deterministically), so non-programmers get checkable, raceable results. Maze and line tips say a sensor is "needed" even when a person is driving. Filed #123 (`sev:low`: Robot arm and Pole on a cart are look-only dead ends). Metrics steady (1.51 s interactive, 3.77 s moving, RTF 1.00). Scores flat.
 - 2026-11-26 22 PT (C, `9776e67`): seventh product/architecture run, on what A7 part 2 (the walkway, #114) buys and where the core lane's time goes. The walkway is clean architecture (each world owns its claim command; the golden claim test guards it) but a wheeled Scout wins it by holding ▲ for 7.2 s, so it is scaffolding until a humanoid exists. Browser humanoids are now common (NVIDIA Metatron v1 G1 ONNX, nanoG1, muwanx), so A7 adds little novelty; checkable results stay the moat. The core lane holds 14 of 18 open critic issues, 4 of them medium and on the "Verified" screen. #109 fixed (11 of 30 critic issues fixed, was 7 of 28). No issues filed. Scores flat.
 - 2026-11-26 14 PT (B, `df62dee`): seventh security run, on the new surfaces: steering and gait-clock inputs (#103), scene words (#111) and the `?offering=` greeting (#101). No new exploit. Hostile `command`/`phase` contracts are refused, and checks never steer. A hand-made `?offering=` can't put an Offering's title on another recipe. A 4-minute soak (driving, 1,300 Describe taps) stays flat at 7.4 MB heap, 806 nodes and RTF 1.00. A robot name like "✓ Verified on this device." is now spoken as our own sentence by screen readers (evidence on #85). 0 third-party requests, `npm audit` 0. Accessibility 6→7 (#45 fixed). No issues filed.
 - 2026-11-26 06 PT (A, `1c223dd`): seventh newcomer run, on the cheap (small) phone. At 360×640 the tour (7 taps to a link), Blocks after #100 ("Follow a line" laps in 28.2 s, 0.98 RTF throttled) and links all work. But with a panel open the world gets 4–11% of the screen and the robot is hidden behind the pad, hint or sheet; the pad and hint are drawn over the header. Filed #109 (`sev:medium`, a11y). #100 confirmed fixed at 390×844. Scores flat.
@@ -100,4 +122,3 @@ Still standing:
 - 2026-11-19 06 PT (A, `fa7c390`): second newcomer run. Card editor: polished, but made parts are a dead end and the defaults are wrong for wheels. The challenge has no hint and no success moment. Screen readers get nothing from the 3D view (#45). The editor in landscape hides Add (#46). Scores flat.
 - 2026-11-18 22 PT (C, `1a33497`): first product/architecture run. The moat is serverless checkable results; the plan builds it but doesn't give results a use (make A6 a challenge). Claims don't version the parts or worlds (#41). Inline small policies. #32 is still open while the lane moved on. Scores flat.
 - 2026-11-18 14 PT (B, `9ce70aa`): first security run. Decoder, zip and ingredient gates hold. Program worker escapes via `import()` (#32 high) and OPFS (#33). Watchdog slow-crawl (#34); silent Open-file freezes (#35). Security 6→5.
-- 2026-11-18 06 PT (A, `a07d2e1`): first run, baseline scores. Newcomer journeys all work; robot leaves the view (#25), px type (#26), uncompressed WASM (#27). Top idea: make success a share moment.
