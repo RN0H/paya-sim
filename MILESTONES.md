@@ -1536,3 +1536,17 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   including a real MuJoCo rover check that forward is said as forward);
   `tests/e2e/describeScene.spec.ts`; a step in `a11y.spec.ts`. Left: nearest
   obstacle ahead (the distance sensor) in the description.
+- 2026-11-26 (fix #109, experience lane): small phones keep the robot in
+  sight. No milestone box was open in this lane (A8 box 1 waits on A7 and the
+  owner's upload) and no `sev:high` issue was open, so this fixes the critic's
+  #2 "top change", #109 (`sev:medium`). `src/ui/worldRoom.ts` decides from
+  the 3D view's real height: with Build or Code open and under 300 px of
+  world, the drive pad steps aside (the hint says "Close Build to drive with
+  the arrow pad"); under 520 px the hint sits beside the pad, not on the
+  robot. Under 380 px the bowl stands in for the name so the header is two
+  rows (also at 320 px). Short phones get a 56% Blocks sheet; on a phone on
+  its side the goal sits clear of the pad. `tests/e2e/smallPhone.spec.ts`
+  (320×568, 360×640, 375×667, 360×740, 390×844, 640×360),
+  `tests/unit/worldRoom.test.ts`, a 360×640 step in `a11y.spec.ts`. Left: a
+  one-line goal banner, a shorter Remix bar (share lane's text), Blockly's
+  zoom control over a field, phones on their side under 600 px wide.
