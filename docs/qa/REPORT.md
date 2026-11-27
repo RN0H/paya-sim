@@ -2,11 +2,19 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-11-26/27 (run 2). `main` is at `9776e67`. Merged during this run: #114 (A7 part 2, the walkway), #115 (fix #109, small phones), #112 (QA report) and #113 (critic report).
-- **PR #114 (A7 part 2): pass with notes.** At its head: unit 781; e2e 266 passed, 1 axe flake. The walkway claim golden verifies in Chromium. Hostile claims are refused, and no template is wrongly called "fell over".
-- **PR #115 (fix #109): pass with notes.** At its head: unit 774; e2e 282 passed, 2 real-time gates failed (#80, container noise; `main` fails them too). #109's repro is gone: with Build open at 360×640, the world is 220 px tall (it was 4–15% of the screen).
-- **`main` after both merged:** unit 790/790; e2e 284 passed, 2 skipped, 3 failed. Two are real-time gates (#80). The third is the axe flake, now filed as #116.
-- **New issues:** #116 (medium, the axe colour-fade flake), #117 (low, the walkway's lane is hard to see), #118 (low, narrow desktop with Build open), #119 (low, 568×320 with Build open). QA also added evidence to #104: a negative claimed score is shown as a headline.
+**Last run:** 2026-11-27 (run 3). `main` is at `257c8c0`. #122 (A7 part 3: the ONNX input normaliser and `npm run policy-check`) was merged without a QA review, so it was checked on `main`.
+- **PR #125 (fix #49, card editor weight warning): pass with notes.** At its head:
+  - Unit 807/807. e2e: 287 passed and 2 failed, both the #116 axe flake (they passed on rerun).
+  - #49's repro is gone: the weight warns before Add, and the refusal shows in view, above Add.
+  - One low note: at 360×640, a two-part refusal makes the sticky footer 145 px tall, and it covers the units select it tells you to change.
+- **`main` 257c8c0 is fully green:** unit 806/806; e2e 288 passed, 3 skipped (WebKit), including the real-time gates.
+- **#122 on `main`:** `npm run policy-check` refused 8 hostile files in plain words, with exit 1:
+  - a pickle, and pickle bytes named `.onnx`;
+  - a bit-flipped ONNX, a truncated one and an empty one;
+  - a 70 MB file, a `.mjb` file, and `/dev/zero`.
+
+  It also refused a `Sub` after a layer, with a plain reason. The normalised fixture fits, and the worker's output equals Node's bit for bit in Chromium.
+- **No new issues.** The #116 flake hit a second spec, `brainLeads.spec:168` (evidence on #116).
 - **No `sev:high` issues are open.**
 
 ## Milestones
@@ -19,27 +27,28 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 | A4 Policy runner | 7/7 boxes | `main` green; goldens reproduce in Node and Chromium | none |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
 | A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green | #92 (low); critic #104, #64, #69, #53, #61, #60 |
-| A7 Humanoid showcase | 0/4 boxes. Parts 1 (#103) and 2 (#114, the walkway and its walking score) are merged. | #114: **pass with notes**. The walkway golden reproduces in Node and Chromium. The humanoid and its policy wait on the owner's pick (#114, owner step 1). | #117 (low); critic #75 |
+| A7 Humanoid showcase | 0/4 boxes. Parts 1 (#103), 2 (#114, the walkway) and 3 (#122, the ONNX normaliser and `policy-check`) are merged. | #122 checked on `main`: green, and `policy-check` refuses hostile files. The humanoid and its policy wait on the owner's pick (#122, owner step 1). | #117 (low); critic #75 |
 | A8 Offerings | 2/4 boxes. The rover policy entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
-| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #49 (medium), #50 (low), #58 (low) |
+| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green. PR #125 (fixes #49): **pass with notes**. | #49 (medium; fix in #125), #50 (low), #58 (low) |
 
 Outside the milestones:
-- #115 (fix #109) got **pass with notes** and was merged; #109 is closed.
-- Two follow-ups are filed: #118 and #119.
+- #125 (fix #49) is open, with **pass with notes**.
+- Critic #123 is new: two scene-picker entries are dead ends.
 
-## Checks on `main` (9776e67)
+## Checks on `main` (257c8c0)
 
 - `npm run check` with system Chrome on 2 CPUs.
-  - Typecheck and build are OK. Unit is 790/790.
-  - e2e: 284 passed, 2 skipped (WebKit hashes), 3 failed, in 25.7 min.
-    - `blocks.spec:128` and `python.spec:109` are real-time gates (#80). Isolated reruns of `blocks.spec:128` fail on and off on both `main` and #115.
-    - `steerBrain.spec:158` is the axe fade flake (#116). It passed 3 of 3 reruns.
-- **Determinism:** the goldens reproduce in Node (unit). In Chromium, the line and the new walkway claims both say "Verified".
+  - Typecheck and build are OK. Unit is 806/806.
+  - e2e: 288 passed, 3 skipped (WebKit), 0 failed, in 26.5 min. That includes the real-time gates and every axe step.
+- **Determinism:**
+  - The goldens reproduce in Node (unit).
+  - In Chromium, the line and walkway claims say "Verified".
+  - The normalised ONNX brain's worker output equals Node's bit for bit (`onnxInputScaling.spec`).
 - **Ground rules:**
   - `@mujoco/mujoco` is exactly `3.17.0`.
   - There's no WebGPU.
-  - The new e2e specs mock the network or make no network calls.
-  - `tests/` removed only the intended `envs.test.ts` registry line: four worlds became five, in a separate commit, explained under "Test changes".
+  - The new specs make no network calls.
+  - #122 changed `tests/` by additions only.
 - **WebKit is still unavailable.** The sandbox blocks Playwright's browser download, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
@@ -60,26 +69,29 @@ Still blocking, all **(owner)** steps:
 
 - **High:** none.
 - **Medium:**
-  - qa: #116 (core, new), #49 (ux).
+  - qa: #116 (core), #49 (ux; fix in #125).
   - critic: #84 (core, security), #75 (core), #69 (core, security), #64 (core), #54 (ux), #53 (core, security), #41 (core).
 - **Low:**
-  - qa: #117 (core, new), #118 (ux, new), #119 (ux, new), #92 (core), #58 (ux), #50 (ux), #30 (core).
-  - critic: #104, #85, #80, #70, #61, #60 (core; #104, #85, #70 and #60 are security), plus #46, #35, #34, #27, #26.
-- New since the last run: #116–#119 (qa). Closed: #109 (by #115, which QA confirmed on the PR and on `main`).
+  - qa: #117 (core), #118 (ux), #119 (ux), #92 (core), #58 (ux), #50 (ux), #30 (core).
+  - critic: #123 (ux, new), #104, #85, #80, #70, #61, #60 (core; #104, #85, #70 and #60 are security), plus #46, #35, #34, #27, #26.
+- No issues were closed since the last run.
 
 ## Log
 
+- 2026-11-27 (run 3):
+  - PR #125 (fix #49): **pass with notes**. Unit 807; e2e 287 passed, 2 failed (the #116 flake; both passed on rerun). 1 low note: at 360×640 the sticky refusal covers the units select.
+  - #122 was checked on `main`: `policy-check` refused 8 hostile files.
+  - `main` 257c8c0 is fully green: unit 806; e2e 288 passed + 3 WebKit skips.
+  - No new issues. Added evidence to #116.
 - 2026-11-26/27 (run 2):
   - PR #114 (A7 walkway): **pass with notes**.
   - PR #115 (fix #109): **pass with notes**.
   - Both merged during the run. `main` 9776e67: unit 790; e2e 284 passed, 3 failed (2 real-time gates, #80; 1 axe flake).
   - Filed #116 (medium), #117, #118 and #119 (low). Added evidence on #104.
-
 - 2026-11-26:
   - No open builder PRs.
   - `main` df62dee (#103, #106 and #111 merged): unit 765; e2e 263 passed, 1 real-time gate failed (#80, container).
   - #45 was confirmed fixed on `main` at 390×844 and 360×640. No new issues; the #106 notes are now tracked as critic #109.
-
 - 2026-11-25 (run 2):
   - PR #106 (fix #100, Blocks on a phone): **pass with notes**. Unit 735; e2e 252 passed. It meets all of #100 at 390×844. 2 medium notes: on short phones the pad and hint cover the top bar, and at 360 px the zoom control covers "0.5".
   - PR #103 (A7 part 1, steering and gait-clock inputs): **pass with notes**. Unit 748; e2e 255 passed. The `fsincos2pi` bits match in Node and Chromium. 2 low notes.
@@ -119,4 +131,3 @@ Still blocking, all **(owner)** steps:
   - Filed #58 (low: the card editor's close X is invisible).
 - 2026-11-19 (run 2): no open builder PRs. `main` 8f160f5 is green (589 unit, 168 e2e + 2 WebKit skips). #32 fix confirmed in Chromium. A9 attach checked on `main` at 390×844: works end to end. Filed #49 (medium: off-screen refusal in the card editor) and #50 (low: tiny MJCF dead end, from the #38 review). #30 still reproduces.
 - 2026-11-19: PR #38 (A9 card editor): pass with notes. Its `npm run check` is green (552 unit, 162 e2e). The card editor refused 19 hostile files in plain words. The 3 low findings are a dead end for a too-small MJCF part, the `.mjb` reason, and the wording "bottom on the bottom". `main` 1a33497 is green (536 unit, 156 e2e + 2 WebKit skips). A5 (#36) was checked on `main`: its claim reproduces in Node and Chromium. No new issues; #30 still open.
-- 2026-11-18 (run 2): PR #29 (A9 agent route): pass with notes. Its `npm run check` is green (522 unit, 155 e2e); 20 hostile files were refused by the built checker. `main` a07d2e1 is green (499 unit, 154 e2e + 1 WebKit skip). A4 (#23) was checked on `main`: the Chromium policy hash matches Node's. Filed #30 (low).
