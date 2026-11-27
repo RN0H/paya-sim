@@ -48,6 +48,7 @@ import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
 import { cssToken, toast } from "./ui/components";
 import { Guide, Welcome } from "./ui/firstRun";
 import { createHint } from "./ui/hint";
+import { padHowTo, worldRoom } from "./ui/worldRoom";
 import { describeScene, MoveWatcher, viewLabel, yawOf, type FloorPose, type SceneFacts } from "./ui/sceneWords";
 import { findOffering, Offerings } from "./ui/offerings";
 import { OFFERING_PARAM, offeringUrl } from "./ui/offeringsModel";
@@ -406,6 +407,11 @@ async function main(): Promise<void> {
     };
     // Called only from frames and clicks, which come after main() has set up
     // `builtSpec`, `program` and `live` below (no await before they're declared).
+    /** #109: the open panel the drive pad stepped aside for on a short phone, if any (see src/ui/worldRoom.ts). */
+    const padTuckedBy = (): "Build" | "Code" | null => {
+      const b = document.body.classList;
+      return b.contains("pad-tucked") ? (b.contains("building") ? "Build" : "Code") : null;
+    };
     const sceneFacts = (): SceneFacts => {
       const name =
         cur.sceneId === BUILD_SCENE ? builtSpec.name : cur.sceneId === "custom" ? cur.sim.modelName || "Your robot" : findScene(cur.sceneId).name;
@@ -423,7 +429,7 @@ async function main(): Promise<void> {
               : "Point, or use the arrow keys, to move the arm's hand."
             : cur.drive
               ? touch
-                ? "Drive it with the arrow pad."
+                ? `${padHowTo(padTuckedBy(), "it")}.`
                 : "Drive it with the arrow keys or the drive buttons."
               : null;
       // Before the first frame, where it is now is where it started.
@@ -727,7 +733,7 @@ async function main(): Promise<void> {
           ? "Drag a finger to move the arm's hand · Lift raises it · two fingers to look around"
           : "Point (or use arrow keys) to move the arm's hand · Shift+scroll or Q/E to lift · drag to look around"
         : hasDrive
-        ? `${touch ? "Drive with the arrow pad" : "Drive with arrow keys or WASD"} · ${view}`
+        ? `${touch ? padHowTo(padTuckedBy()) : "Drive with arrow keys or WASD"} · ${view}`
         : view[0]!.toUpperCase() + view.slice(1),
       );
       if (cur.sceneId === BUILD_SCENE) {
@@ -996,6 +1002,20 @@ async function main(): Promise<void> {
     }
     codeToggle.addEventListener("click", () => setCodeOpen(!codeOpen));
     $("#code-close").addEventListener("click", () => setCodeOpen(false));
+
+    // #109: on a phone, what steps aside so the robot stays in sight, from the
+    // room the world actually has (the strip above an open sheet).
+    const viewportEl = $("#viewport");
+    const measureRoom = () => {
+      const room = worldRoom({ width: window.innerWidth, worldHeight: viewportEl.clientHeight, panelOpen: builderOpen || codeOpen });
+      const wasTucked = document.body.classList.contains("pad-tucked");
+      document.body.classList.toggle("pad-tucked", room.tuckPad);
+      document.body.classList.toggle("hint-beside", room.hintBeside);
+      // The hint's wording says where the pad went.
+      if (wasTucked !== room.tuckPad) syncUi();
+    };
+    new ResizeObserver(measureRoom).observe(viewportEl);
+    measureRoom();
 
     /** The code of the program last started, for restarting it on Reset. */
     let programCode: string | null = null;

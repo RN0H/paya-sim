@@ -5,7 +5,7 @@
  * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
  * error, a toast, a shared recipe's Details, A6's check verdict and A6's "Give it a brain", with its lap time) on desktop and on a 390×844 touch phone, in light and
- * dark mode: zero serious or critical violations. A recipe opened from Offerings (#79) has its own test. Each state is
+ * dark mode: zero serious or critical violations. A recipe opened from Offerings (#79) has its own test, and so does a 360×640 phone (#109). Each state is
  * screenshotted for a by-eye check. Separate checks: light/dark follow the
  * device setting (page and 3D sky), and reduced motion stops animations and
  * camera gliding.
@@ -519,6 +519,52 @@ test.describe("on a phone", () => {
     expect(await tooSmall(), "remix bar and load error").toEqual([]);
   });
 });
+
+// #109: a small phone (360×640). Build open, Blocks running, and a shared recipe just
+// opened each pass axe in light and dark, with every visible control still 44×44 px.
+for (const scheme of ["light", "dark"] as const) {
+  test.describe(`a 360×640 phone, ${scheme}`, () => {
+    test.use({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, colorScheme: scheme });
+
+    test(`small phone: Build, Blocks running and a recipe pass the accessibility check (${scheme})`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const errors = watchErrors(page);
+      const tooSmall = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>("button, select, .file-button, input:not([type=radio]):not([type=checkbox]), .b-choice")]
+            .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden" && !e.closest(".visually-hidden, .blocklyToolboxDiv"))
+            .map((e) => ({ what: e.id || e.getAttribute("aria-label") || e.textContent?.trim().slice(0, 30), box: e.getBoundingClientRect() }))
+            .filter(({ box }) => box.width < 44 - 0.5 || box.height < 44 - 0.5)
+            .map(({ what, box }) => `${what}: ${Math.round(box.width)}×${Math.round(box.height)}`),
+        );
+      await open(page, "./?env=line");
+      expect(await tooSmall(), "the sim").toEqual([]);
+      await header(page).getByRole("button", { name: "Build", exact: true }).tap();
+      await expect(panel(page, "Build your robot")).toBeVisible();
+      await audit(page, "small phone, Build open");
+      expect(await tooSmall(), "builder").toEqual([]);
+      await page.screenshot({ path: `${SHOTS}/a11y-small-phone-build-${scheme}.png` });
+      await page.getByRole("button", { name: "Close the builder" }).tap();
+      await header(page).getByRole("button", { name: "Code", exact: true }).tap();
+      const code = panel(page, "Program your robot");
+      await code.getByRole("button", { name: "Blocks", exact: true }).tap();
+      await expect(code.locator(".c-blocks .blocklySvg").first()).toBeVisible({ timeout: 30_000 });
+      await code.getByLabel("Examples").selectOption({ label: "Follow a line" });
+      await code.getByRole("button", { name: "Run" }).tap();
+      await expect(code.getByRole("button", { name: "Stop" })).toBeVisible();
+      await audit(page, "small phone, Blocks running");
+      expect(await tooSmall(), "code panel").toEqual([]);
+      await page.screenshot({ path: `${SHOTS}/a11y-small-phone-blocks-${scheme}.png` });
+      const offerings = JSON.parse(readFileSync(new URL("../../src/ui/offerings.json", import.meta.url), "utf8")) as { entries: { id: string; link: string }[] };
+      await open(page, `./${offerings.entries.find((x) => x.id === "line-program")!.link}`);
+      await expect(page.getByRole("region", { name: "Remix" })).toBeVisible();
+      await audit(page, "small phone, a recipe just opened");
+      expect(await tooSmall(), "remix bar").toEqual([]);
+      await page.screenshot({ path: `${SHOTS}/a11y-small-phone-recipe-${scheme}.png` });
+      expect(errors).toEqual([]);
+    });
+  });
+}
 
 test.describe("follows the device's colour scheme", () => {
   for (const scheme of ["light", "dark"] as const) {
