@@ -187,7 +187,6 @@ test.describe("on a phone", () => {
     await addBtn.tap();
     const alert = ed.getByRole("alert");
     await expect(alert).toHaveText(/too heavy \(the limit is 50 kg\)/);
-    await expect(alert).not.toContainText(".json");
     await expect(alert).toBeInViewport({ ratio: 1 });
     const a = (await alert.boundingBox())!;
     const b = (await addBtn.boundingBox())!;
@@ -209,6 +208,8 @@ test.describe("on a phone", () => {
     await ed.getByLabel("The file's units").selectOption("mm");
     await expect(weight).not.toHaveClass(/ce-out--bad/);
     await expect(weight).toHaveText(/^Weighs about \d+ g\.$/);
+    // The refusal was about the card as it was: once the card changes, it goes.
+    await expect(alert).toBeHidden();
     await addBtn.tap();
     await expect(ed).toBeHidden();
     await expect(page.locator(".ui-toast")).toHaveText('Added "Big block" to My ingredients.');

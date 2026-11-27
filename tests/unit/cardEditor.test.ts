@@ -116,20 +116,22 @@ describe("defaults for an uploaded STL", () => {
   });
 
   it("warns about a weight the gate would refuse, before Add, with what to change (#49)", async () => {
-    expect(massProblem(502.4, true)).toBe("Weighs about 502 kg: too heavy (the limit is 50 kg). Try a lighter material, or check the file's units.");
-    // MJCF parts have no units to pick: don't point at a control that isn't there.
-    expect(massProblem(502.4, false)).toBe("Weighs about 502 kg: too heavy (the limit is 50 kg). Try a lighter material.");
-    expect(massProblem(0.0004, true)).toMatch(/too light to use\. Try a heavier material, or check the file's units\.$/);
-    expect(massProblem(0.07, true)).toBeNull();
-    expect(massProblem(50, true)).toBeNull();
-    expect(massProblem(0.001, false)).toBeNull();
+    expect(massProblem(502.4, "mesh")).toBe("Weighs about 502 kg: too heavy (the limit is 50 kg). Try a lighter material, or check the file's units.");
+    // MJCF parts have no units to pick, and their geoms may carry their own masses.
+    expect(massProblem(502.4, "mjcf")).toBe("Weighs about 502 kg: too heavy (the limit is 50 kg). Try a lighter material, or check the masses in the model.");
+    // Just over the limit never reads as "about 50 kg: too heavy (the limit is 50 kg)".
+    expect(massProblem(50.04, "mesh")).toMatch(/^Weighs just over 50 kg: too heavy/);
+    expect(massProblem(0.0004, "mesh")).toMatch(/too light to use\. Try a heavier material, or check the file's units\.$/);
+    expect(massProblem(0.07, "mesh")).toBeNull();
+    expect(massProblem(50, "mesh")).toBeNull();
+    expect(massProblem(0.001, "mjcf")).toBeNull();
 
     // The fixture wheel read as centimetres and made of steel: 60 × 20 × 60 cm, about 440 kg.
     const part = await upload("wheel.stl", wheelStl());
     const heavy = { ...part.draft, units: "cm" as const, material: "steel" as const };
     const m = partMass(mj, part, heavy);
     if (!m.ok) throw new Error("mass failed");
-    expect(massProblem(m.value, true)).toMatch(/too heavy/);
+    expect(massProblem(m.value, "mesh")).toMatch(/too heavy/);
     // The editor's warning and the gate agree: the gate refuses the same part for its weight…
     const refused = validateIngredient(mj, JSON.stringify(draftPackage(part, heavy)));
     expect(refused.ok).toBe(false);
@@ -137,7 +139,7 @@ describe("defaults for an uploaded STL", () => {
     // …and accepts it in rubber at millimetres, where the editor says nothing.
     const fine = { ...part.draft, material: "rubber" as const };
     const m2 = partMass(mj, part, fine);
-    expect(m2.ok && massProblem(m2.value, true)).toBeNull();
+    expect(m2.ok && massProblem(m2.value, "mesh")).toBeNull();
     expect(validateIngredient(mj, JSON.stringify(draftPackage(part, fine))).ok).toBe(true);
   });
 

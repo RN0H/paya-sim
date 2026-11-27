@@ -428,17 +428,22 @@ export function partMass(mj: Mujoco, part: UploadedPart, draft: CardDraft = part
 
 /**
  * Whether the part's weight is outside what the A3 gate accepts, said before
- * the person taps Add, with what they can change on the card. `hasUnits` is
- * false for MJCF parts, which have no units to pick. Uses the gate's own
- * limits, so the editor never warns about a weight the gate would accept.
+ * the person taps Add, with what they can change on the card. A mesh has
+ * units to pick; an MJCF part doesn't, and its geoms may carry their own
+ * masses. Uses the gate's own limits on the total mass, so the editor never
+ * warns about a part the gate would accept. (The gate's "too light" check is
+ * on the root body alone, so a many-body MJCF part with a weightless root can
+ * still be refused at Add; that refusal shows above Add too.)
  */
-export function massProblem(kg: number, hasUnits: boolean): string | null {
+export function massProblem(kg: number, kind: "mesh" | "mjcf"): string | null {
   if (kg > MAX_MASS_KG) {
-    const fix = hasUnits ? "Try a lighter material, or check the file's units." : "Try a lighter material.";
-    return `Weighs about ${formatMass(kg)}: too heavy (the limit is ${MAX_MASS_KG} kg). ${fix}`;
+    const fix = kind === "mesh" ? "Try a lighter material, or check the file's units." : "Try a lighter material, or check the masses in the model.";
+    // 50.04 kg would read "about 50 kg: too heavy (the limit is 50 kg)".
+    const shown = Number(kg.toPrecision(3)) > MAX_MASS_KG ? `about ${formatMass(kg)}` : `just over ${MAX_MASS_KG} kg`;
+    return `Weighs ${shown}: too heavy (the limit is ${MAX_MASS_KG} kg). ${fix}`;
   }
   if (kg < MIN_MASS_KG) {
-    const fix = hasUnits ? "Try a heavier material, or check the file's units." : "Try a heavier material.";
+    const fix = kind === "mesh" ? "Try a heavier material, or check the file's units." : "Try a heavier material, or check the masses in the model.";
     return `Weighs under ${MIN_MASS_KG * 1000} g: too light to use. ${fix}`;
   }
   return null;

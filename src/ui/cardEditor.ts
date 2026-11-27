@@ -294,11 +294,13 @@ export class CardEditor {
   private change(patch: Partial<CardDraft>, remass = false): void {
     if (!this.draft) return;
     Object.assign(this.draft, patch);
+    this.showError(null); // the last refusal was about the card as it was
     if (remass) this.updateMass();
   }
 
   private changeUnits(units: CardDraft["units"]): void {
     if (!this.draft) return;
+    this.showError(null);
     // Points were placed on the part: they grow and shrink with it.
     const k = unitScale(units) / unitScale(this.draft.units);
     this.draft.attachments = this.draft.attachments.map((p) => ({ ...p, pos: p.pos.map((v) => Number((v * k).toPrecision(9))) as [number, number, number] }));
@@ -309,6 +311,7 @@ export class CardEditor {
   private changeCollision(collision: CardDraft["collision"]): void {
     if (!this.draft) return;
     this.draft.collision = collision;
+    this.showError(null);
     this.refresh(false);
   }
 
@@ -414,7 +417,7 @@ export class CardEditor {
   /** What's wrong with the part's weight (from `partMass`), or null when the gate will accept it. */
   private weightProblem(m: ReturnType<typeof partMass>): string | null {
     if (!m.ok) return m.reasons[0] ?? "The part's weight couldn't be worked out.";
-    return massProblem(m.value, !this.unitsRow.hidden);
+    return massProblem(m.value, this.part?.unitsFixed ? "mjcf" : "mesh");
   }
 
   private renderPoints(selected = -1): void {
@@ -447,8 +450,9 @@ export class CardEditor {
       if (weightIssue) problems.push(weightIssue);
     }
     if (problems.length) {
-      this.showError(problems.join(" "));
-      if (!draft.name.trim()) this.nameInput.focus();
+      const fixName = !draft.name.trim();
+      this.showError(problems.join(" "), !fixName);
+      if (fixName) this.nameInput.focus();
       return;
     }
     const session = this.session;
@@ -460,7 +464,7 @@ export class CardEditor {
       const text = JSON.stringify(draftPackage(part, draft));
       // The name is only used in messages: say the part's name, not a file the person never had.
       const refused = await submit(draft.name.trim(), text);
-      if (refused) this.showError(refused);
+      if (refused) this.showError(refused, true);
       else added = true;
     } finally {
       this.setBusy(false);
@@ -474,15 +478,15 @@ export class CardEditor {
     this.addBtn.textContent = busy ? "Checking the ingredient…" : "Add to My ingredients";
   }
 
-  private showError(message: string | null): void {
+  /** Show (or clear) why Add didn't work. `reveal` brings it into sight (not when focus moves to a field to fix). */
+  private showError(message: string | null, reveal = false): void {
     this.errorBox.textContent = "";
     this.errorBox.hidden = message === null;
     if (message === null) return;
     requestAnimationFrame(() => {
       this.errorBox.textContent = message;
       // On a phone the footer is sticky, so it's already in sight; on a larger screen, bring it there.
-      // Not when focus went to the field to fix (an empty name): that field is what to look at.
-      if (document.activeElement !== this.addBtn && this.root.contains(document.activeElement)) return;
+      if (!reveal) return;
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.foot.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
     });
