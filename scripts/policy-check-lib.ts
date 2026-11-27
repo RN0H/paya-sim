@@ -49,7 +49,7 @@ export function checkCandidate(bytes: Uint8Array, name: string): CandidateReport
   lines.push(`Layers: ${mlp.layers.map((l) => `${l.inSize}→${l.outSize} ${l.activation}${l.alpha !== undefined ? ` (alpha ${l.alpha})` : ""}`).join(", ")}`);
   if (mlp.input?.length) lines.push(`Input scaling in the file: ${mlp.input.map((s) => (s.op === "sub" ? "subtract" : "divide")).join(", then ")} (runs before the first layer; leave normalization out of io.json).`);
   if (ops && ops.some(({ op }) => !ONNX_MLP_OPS.includes(op))) {
-    lines.push("Note: some operations above aren't on the path to the first output (for example a log-std head); they are ignored, and the brain runs its mean action.");
+    lines.push("Note: some operations above aren't on the path to the file's first output (for example a separate noise or log-std head). They are ignored: we run only that first output, so check it is the action.");
   }
   lines.push(
     "Still for you to check:",

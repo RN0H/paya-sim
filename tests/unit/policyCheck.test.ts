@@ -41,7 +41,7 @@ describe("brain candidate checker", () => {
     expect(r.lines.join("\n")).toMatch(/Doesn't fit the exact runner: .*"Softmax"/);
   });
 
-  it("notes operations off the action path (a log-std head) without failing", () => {
+  it("a graph with an Identity log-std head fits, with no off-path note (Identity is in the subset)", () => {
     const r = checkCandidate(file("reference-mlp.onnx"), "policy.onnx");
     expect(r.fits).toBe(true);
     expect(r.lines.join("\n")).not.toMatch(/aren't on the path/); // Identity is in the subset

@@ -11,12 +11,13 @@
  */
 import { readFileSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runnerImport } from "vite";
 
 // `npm run` starts in the repo root; read paths from where the person typed the command.
 if (process.env.INIT_CWD) process.chdir(process.env.INIT_CWD);
 
-const { module: lib } = await runnerImport(new URL("./policy-check-lib.ts", import.meta.url).pathname);
+const { module: lib } = await runnerImport(fileURLToPath(new URL("./policy-check-lib.ts", import.meta.url)));
 const files = process.argv.slice(2).filter((a) => a !== "--");
 if (!files.length || files.some((f) => f === "-h" || f === "--help")) {
   console.error("Usage: npm run policy-check -- <brain.onnx | brain.safetensors> [more files…]");
@@ -30,7 +31,11 @@ for (const path of files) {
   try {
     // Pickles are refused by name, before reading a byte.
     if (lib.isPickleName(basename(full))) bytes = new Uint8Array(0);
-    else if (statSync(full).size > 64 * 1024 * 1024) {
+    else if (!statSync(full).isFile()) {
+      console.log(`File: ${basename(full)}\nDoesn't fit: it isn't a regular file.\n`);
+      allFit = false;
+      continue;
+    } else if (statSync(full).size > 64 * 1024 * 1024) {
       console.log(`File: ${basename(full)}\nDoesn't fit: it's bigger than 64 MB, far over the 8 MB we run.\n`);
       allFit = false;
       continue;

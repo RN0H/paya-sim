@@ -1579,7 +1579,11 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     (`Mlp.input`, `src/policy/mlp.ts`), one float64 operation per number
     per step, in the file's order. A `Sub` / `Div` anywhere else, by a live
     value, by zero or by a number that isn't finite is refused in plain
-    words. safetensors brains keep normalisation in `io.json` as before.
+    words, and so is an observation declared narrower than the first layer
+    (ONNX Runtime would widen it by broadcasting; we won't read it
+    differently). A contract that also has `normalization` is refused, so
+    inputs are never scaled twice. safetensors brains keep normalisation in
+    `io.json` as before.
     The A4 fixtures and goldens are unchanged.
   - Reference files from the official `onnx` package with ONNX Runtime's
     outputs (`reference-normalized.onnx`, `reference-sub-midway.onnx`,

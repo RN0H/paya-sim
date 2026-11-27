@@ -16,14 +16,14 @@
 import { halfToNumber } from "./fmath";
 import { POLICY_LIMITS, TOO_MANY_ENTRIES, TOO_MANY_LAYERS, TOO_MANY_PARAMETERS, TOO_WIDE } from "./limits";
 import { checkMlp, MAX_INPUT_STEPS, type Activation, type DenseLayer, type InputStep, type Mlp } from "./mlp";
-import { fields, packedVarints, ProtoError, ProtoWriter, text, WIRE_I32, WIRE_I64, WIRE_LEN, type Field } from "./protobuf";
+import { fields, packedVarints, ProtoError, ProtoWriter, text, WIRE_I32, WIRE_I64, WIRE_LEN, WIRE_VARINT, type Field } from "./protobuf";
 import type { LoadResult } from "./safetensors";
 
 const NOT_ONNX = "This file isn't a readable ONNX brain file.";
 /** The ONNX operations the exact runner reads. */
 export const ONNX_MLP_OPS: readonly string[] = ["Gemm", "MatMul", "Add", "Relu", "Tanh", "Elu", "Sigmoid", "Identity", "Sub", "Div"];
 const NOT_AN_MLP = `This ONNX brain isn't a simple layered network (an MLP), so we can't run it exactly. We run: ${ONNX_MLP_OPS.join(", ")} (Sub and Div only to scale the input, before the first layer).`;
-const BAD_INPUT_SCALING = "This ONNX brain scales its input in a way we can't run exactly. We run Sub and Div by a fixed number, or one number per input, before the first layer.";
+const BAD_INPUT_SCALING = `This ONNX brain scales its input in a way we can't run exactly. Before its first layer we can subtract or divide by fixed numbers (Sub, Div): one number, or one per input, at most ${MAX_INPUT_STEPS} times.`;
 
 class Refuse extends Error {}
 
@@ -127,6 +127,23 @@ function values(t: Tensor): Float64Array {
   return out;
 }
 
+/** A ValueInfo's TypeProto → tensor_type → shape: its last dimension's number, if it has one. */
+function lastDim(typeProto: Uint8Array): number | undefined {
+  let last: number | undefined;
+  for (const t of fields(typeProto)) {
+    if (t.field !== 1 || t.wire !== WIRE_LEN) continue;
+    for (const tt of fields(t.bytes)) {
+      if (tt.field !== 2 || tt.wire !== WIRE_LEN) continue;
+      for (const d of fields(tt.bytes)) {
+        if (d.field !== 1 || d.wire !== WIRE_LEN) continue;
+        last = undefined;
+        for (const v of fields(d.bytes)) if (v.field === 1 && v.wire === WIRE_VARINT) last = v.int;
+      }
+    }
+  }
+  return last;
+}
+
 /** Parse an ONNX MLP. Never throws. */
 export function readOnnx(bytes: Uint8Array): LoadResult {
   try {
@@ -145,6 +162,8 @@ function parse(bytes: Uint8Array): LoadResult {
   const inits = new Map<string, Tensor>();
   const inputs: string[] = [];
   const outputs: string[] = [];
+  /** Inputs' declared last dimension, where the file gives a number. */
+  const declaredWidth = new Map<string, number>();
   let entries = 0;
   for (const f of fields(graph)) {
     if (f.field === 1 || f.field === 5 || f.field === 11 || f.field === 12) {
@@ -156,14 +175,20 @@ function parse(bytes: Uint8Array): LoadResult {
       inits.set(t.name, t);
     } else if (f.field === 11 || f.field === 12) {
       let name = "";
-      for (const v of fields(f.bytes)) if (v.field === 1) name = text(v);
+      let width: number | undefined;
+      for (const v of fields(f.bytes)) {
+        if (v.field === 1) name = text(v);
+        else if (v.field === 2 && v.wire === WIRE_LEN) width = lastDim(v.bytes);
+      }
       (f.field === 11 ? inputs : outputs).push(name);
+      if (f.field === 11 && width !== undefined) declaredWidth.set(name, width);
     } else if (f.field === 15) throw new Refuse(NOT_AN_MLP);
   }
 
   const dynamicInputs = inputs.filter((n) => !inits.has(n));
   if (dynamicInputs.length !== 1) return { ok: false, error: "This ONNX brain must take exactly one input (the observation)." };
   const input = dynamicInputs[0]!;
+  const inputWidth = declaredWidth.get(input);
   const output = outputs[0];
   if (output === undefined) return { ok: false, error: NOT_ONNX };
 
@@ -226,13 +251,11 @@ function parse(bytes: Uint8Array): LoadResult {
       case "Div": {
         // Only `x - c` / `x / c` with a constant c, before any layer.
         if (at !== 0 || pending || plan.length) throw new Refuse(BAD_INPUT_SCALING);
-        const t = inits.get(node.inputs[1] ?? "");
+        const t = node.inputs[1] ? inits.get(node.inputs[1]) : undefined;
         if (!t) throw new Refuse(BAD_INPUT_SCALING);
         const n = count(t.dims);
         if (t.dims.length > 2 || (t.dims.length === 2 && t.dims[0] !== 1) || n < 1 || n > POLICY_LIMITS.maxWidth) throw new Refuse(BAD_INPUT_SCALING);
         if (pre.length >= MAX_INPUT_STEPS) throw new Refuse(BAD_INPUT_SCALING);
-        params += n;
-        if (params > POLICY_LIMITS.maxParameters) throw new Refuse(TOO_MANY_PARAMETERS);
         pre.push({ op: node.op === "Sub" ? "sub" : "div", t });
         break;
       }
@@ -282,6 +305,11 @@ function parse(bytes: Uint8Array): LoadResult {
   const mlp: Mlp = { layers };
   if (pre.length) {
     const width = layers[0]!.inSize;
+    // Sub / Div broadcast: an observation declared narrower than the first layer would be widened by
+    // ONNX Runtime, but not by us. Refuse rather than read it differently.
+    if (inputWidth !== undefined && inputWidth !== width) throw new Refuse(BAD_INPUT_SCALING);
+    params += pre.length * width;
+    if (params > POLICY_LIMITS.maxParameters) throw new Refuse(TOO_MANY_PARAMETERS);
     mlp.input = pre.map(({ op, t }) => {
       const v = values(t);
       if (v.length !== 1 && v.length !== width) throw new Refuse(BAD_INPUT_SCALING);

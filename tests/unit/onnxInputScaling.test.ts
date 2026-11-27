@@ -12,6 +12,13 @@ import { loadPolicyWeights } from "../../src/policy/load";
 import { checkMlp, forward, MAX_INPUT_STEPS, parameterCount, type Mlp } from "../../src/policy/mlp";
 import { readOnnx, writeOnnx } from "../../src/policy/onnx";
 import { writeSafetensors } from "../../src/policy/safetensors";
+import { bindPolicy } from "../../src/policy/io";
+import { ProtoWriter } from "../../src/policy/protobuf";
+import { loadEngine, Sim } from "../../src/physics/engine";
+import { envScene } from "../../src/envs";
+import { LINE_TRACK } from "../../src/envs/line";
+import { templateSpec } from "../../src/robot/templates";
+import { FIXTURE_IO } from "../policy/fixture";
 import { fixtureMlp, GOLDEN_INPUTS } from "../policy/fixture";
 
 const FIX = new URL("../fixtures/policies/", import.meta.url);
@@ -31,6 +38,31 @@ function scaled(steps: Mlp["input"]): Mlp {
 }
 const width = fixtureMlp().layers[0]!.inSize;
 const vec = (f: (i: number) => number) => Float64Array.from({ length: width }, (_, i) => f(i));
+
+/** A tiny ONNX graph: nodes as [op, inputs, output], float32 constants, the observation "obs" declared [1, obsWidth]. */
+function graph(nodes: [string, string[], string][], consts: Record<string, { dims: number[]; data: number[] }>, obsWidth: number, out: string): Uint8Array {
+  const g = new ProtoWriter().string(2, "g");
+  for (const [op, ins, o] of nodes) {
+    const n = new ProtoWriter();
+    for (const i of ins) n.string(1, i);
+    g.message(1, n.string(2, o).string(4, op));
+  }
+  for (const [name, { dims, data }] of Object.entries(consts)) {
+    const raw = new Uint8Array(4 * data.length);
+    data.forEach((x, i) => new DataView(raw.buffer).setFloat32(4 * i, x, true));
+    const t = new ProtoWriter();
+    for (const d of dims) t.int(1, d);
+    g.message(5, t.int(2, 1).string(8, name).bytes(9, raw));
+  }
+  const info = (name: string, width: number) => {
+    const shape = new ProtoWriter().message(1, new ProtoWriter().int(1, 1)).message(1, new ProtoWriter().int(1, width));
+    return new ProtoWriter().string(1, name).message(2, new ProtoWriter().message(1, new ProtoWriter().int(1, 1).message(2, shape)));
+  };
+  g.message(11, info("obs", obsWidth)).message(12, info(out, 1));
+  return new ProtoWriter().int(1, 8).message(7, g).message(8, new ProtoWriter().string(1, "").int(2, 13)).finish();
+}
+const W = { dims: [2, 1], data: [0.5, -0.25] }; // MatMul weight: 2 inputs -> 1 output
+const C2 = { dims: [2], data: [1, 2] };
 
 describe("ONNX input scaling (Sub / Div before the first layer)", () => {
   it("reads a normaliser made by the official onnx package and agrees with ONNX Runtime", () => {
@@ -75,7 +107,7 @@ describe("ONNX input scaling (Sub / Div before the first layer)", () => {
 
   it("refuses a Sub or Div after the first layer, naming the rule", () => {
     const r = readOnnx(file("reference-sub-midway.onnx"));
-    expect(r).toEqual({ ok: false, error: expect.stringMatching(/scales its input in a way we can't run exactly.*before the first layer/) });
+    expect(r).toEqual({ ok: false, error: expect.stringMatching(/scales its input in a way we can't run exactly. Before its first layer we can subtract or divide by fixed numbers/) });
   });
 
   it("refuses scaling it can't run exactly: division by zero, wrong length, too many steps, not finite", () => {
@@ -105,6 +137,37 @@ describe("ONNX input scaling (Sub / Div before the first layer)", () => {
     edited[i + 1] = "b".charCodeAt(0);
     // "ob" is a second live value, not a stored constant (same length, so the protobuf stays valid).
     expect(readOnnx(edited)).toEqual({ ok: false, error: expect.stringMatching(/isn't a simple layered network/) });
+  });
+
+  it("refuses every other placement or shape of Sub / Div", () => {
+    const cases: [string, Uint8Array][] = [
+      ["c - x (constant first)", graph([["Sub", ["c", "obs"], "a"], ["MatMul", ["a", "W"], "y"]], { c: C2, W }, 2, "y")],
+      ["c / x (constant first)", graph([["Div", ["c", "obs"], "a"], ["MatMul", ["a", "W"], "y"]], { c: C2, W }, 2, "y")],
+      ["a [2, n] constant", graph([["Sub", ["obs", "c"], "a"], ["MatMul", ["a", "W"], "y"]], { c: { dims: [2, 2], data: [1, 2, 3, 4] }, W }, 2, "y")],
+      ["between MatMul and Add", graph([["MatMul", ["obs", "W"], "a"], ["Sub", ["a", "c"], "b"], ["Add", ["b", "bias"], "y"]], { W, c: { dims: [1], data: [1] }, bias: { dims: [1], data: [0] } }, 2, "y")],
+      ["after an activation", graph([["MatMul", ["obs", "W"], "a"], ["Relu", ["a"], "b"], ["Div", ["b", "c"], "y"]], { W, c: { dims: [1], data: [2] } }, 2, "y")],
+      ["a narrower declared observation, widened by broadcasting", graph([["Sub", ["obs", "c"], "a"], ["MatMul", ["a", "W"], "y"]], { c: C2, W }, 1, "y")],
+    ];
+    for (const [what, bytes] of cases) expect(readOnnx(bytes), what).toEqual({ ok: false, error: expect.stringMatching(/scales its input in a way we can't run exactly/) });
+    // The same graph with the right declared width is fine.
+    const ok = readOnnx(graph([["Sub", ["obs", "c"], "a"], ["MatMul", ["a", "W"], "y"]], { c: C2, W }, 2, "y"));
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(Array.from(forward(ok.mlp, [3, 4]))).toEqual([(3 - 1) * 0.5 + (4 - 2) * -0.25]);
+  });
+
+  it("a brain that scales inside its file can't be scaled again by its contract", async () => {
+    const mj = await loadEngine();
+    const built = envScene(LINE_TRACK, templateSpec("sensor-bot"));
+    if (!built.ok) throw new Error(built.errors.join(" "));
+    const sim = new Sim(mj, built.xml);
+    try {
+      const mlp = scaled([{ op: "div", value: vec(() => 2) }]);
+      const twice = bindPolicy(sim, { ...FIXTURE_IO, normalization: { mean: Array(width).fill(0), std: Array(width).fill(1) } }, mlp);
+      expect(twice).toEqual({ ok: false, errors: [expect.stringMatching(/already scales its inputs.*remove "normalization"/)] });
+      expect(bindPolicy(sim, (({ normalization: _n, ...rest }) => rest)(FIXTURE_IO), mlp).ok).toBe(true);
+    } finally {
+      sim.dispose();
+    }
   });
 
   it("safetensors brains keep their normalisation in the contract, not in the file", () => {
