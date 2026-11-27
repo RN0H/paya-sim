@@ -149,7 +149,7 @@ test.describe("on a phone", () => {
     await bar(page).getByRole("button", { name: "Check it on this device" }).tap();
     await expect.poll(async () => (await page.evaluate(() => window.__paiSim.check())).verdict, { timeout: 180_000 }).not.toBeNull();
     expect((await page.evaluate(() => window.__paiSim.check())).verdict?.kind).toBe("verified");
-    await expect(bar(page).locator(".remix-check")).toHaveText("Verified on this device: it did exactly what was claimed.");
+    await expect(bar(page).locator(".remix-check")).toHaveText("Verified on this device: average time to the finish line 5.73 s over 8 runs, exactly as claimed.");
     await page.screenshot({ path: `${SHOTS}/walkway-phone-verified.png` });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
