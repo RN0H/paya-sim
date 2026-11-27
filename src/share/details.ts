@@ -9,7 +9,7 @@
  * only `deviceDetails()`, from values this device measured, is "Checked on
  * this device". Nothing a link supplies can land in that group.
  */
-import { formatClaimScore, isStandardClaim, standardSeeds, unfinishedWords } from "../policy/score";
+import { claimScorePhrase, formatClaimScore, isStandardClaim, standardSeeds, unfinishedWords } from "../policy/score";
 import { compareEngine, engineNote, type VerifyOutcome } from "./version";
 import { hashRobotSpec } from "./hash";
 import type { ShareState } from "./link";
@@ -49,8 +49,40 @@ export function claimSummary(state: ShareState): string | null {
   return `${formatClaimScore(state.env, r.score, r.seeds.length)}, as the sharer says. Not checked on this device yet.`;
 }
 
-/** Rows for the Details list of an opened recipe. */
-export function shareDetails(state: ShareState): DetailRow[] {
+/**
+ * The remix bar's line once a check has finished (#64). A verified check
+ * keeps the number on screen: it is the fact that was verified, and the
+ * score this device measured equals it exactly (`verifyOutcome()` only
+ * verifies an exact match). Every other outcome is its plain message.
+ */
+export function verdictLine(state: ShareState, outcome: VerifyOutcome): string {
+  const r = state.result;
+  if (outcome.kind !== "verified" || !r) return outcome.message;
+  return `Verified on this device: ${claimScorePhrase(state.env, r.score, r.seeds.length)}, exactly as claimed.`;
+}
+
+/**
+ * What the page's hint says about a shared brain while it drives (#64), so
+ * it agrees with the bar: "(not checked on this device yet)" until a check
+ * finishes, then what the check found.
+ */
+export function sharedBrainCheckWords(verdict: VerifyOutcome["kind"] | null): string {
+  switch (verdict) {
+    case "verified":
+      return " · verified on this device";
+    case "couldnt-verify":
+      return " (couldn't verify it on this device)";
+    default:
+      return " (not checked on this device yet)";
+  }
+}
+
+/**
+ * Rows for the Details list of an opened recipe. `checked`: a check has
+ * finished on this device, so the claimed score points to its result in
+ * "Checked on this device" instead of saying it hasn't been checked (#64).
+ */
+export function shareDetails(state: ShareState, checked = false): DetailRow[] {
   const rows: DetailRow[] = [];
   const robotHash = state.robot ? hashRobotSpec(state.robot) : null;
   if (robotHash) rows.push({ term: "Robot fingerprint (hash)", value: robotHash, code: true });
@@ -77,7 +109,7 @@ export function shareDetails(state: ShareState): DetailRow[] {
   }
   const r = state.result;
   if (r) {
-    rows.push({ term: "Claimed score", value: `${formatClaimScore(state.env, r.score, r.seeds.length)} (not checked on this device yet)` });
+    rows.push({ term: "Claimed score", value: `${formatClaimScore(state.env, r.score, r.seeds.length)}${checked ? "; what this device found is under “Checked on this device”" : " (not checked on this device yet)"}` });
     rows.push({ term: "Exact claimed value", value: String(r.score), code: true });
     rows.push({ term: "Measured over", value: `${r.seeds.length} ${r.seeds.length === 1 ? "run" : "runs"} (seeds ${r.seeds.join(", ")})` });
     if (standardSeeds(state.env) !== null) {

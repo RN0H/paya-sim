@@ -231,6 +231,11 @@ export interface RemixInfo {
   watch?: { start(): void; stop(): void };
   /** "Check it on this device": re-runs the claim here, or cancels (absent when there's no claim to check). */
   check?: { start(): void; stop(): void };
+  /**
+   * #64: opens "Share recipe". After "verified on this device" the bar's next
+   * step is sharing your own copy, so a "Share your copy" button then leads.
+   */
+  share?: () => void;
   /** The claim in one plain line ("The sharer says: …"), shown when there's one. */
   claim?: string | null;
   /** Where focus goes when the bar is dismissed. */
@@ -266,6 +271,10 @@ export class RemixBar {
   private watchBtn: HTMLButtonElement | null = null;
   private watchState: WatchState = "idle";
   private checkBtn: HTMLButtonElement | null = null;
+  /** #64: "Share your copy", shown (and leading) once the check verified. */
+  private shareBtn: HTMLButtonElement | null = null;
+  private checkLeads = false;
+  private verified = false;
   /** "Run its program", and whether it sits beside a brain (then it follows, as "… instead"). */
   private runBtn: HTMLButtonElement | null = null;
   private runBesideBrain = false;
@@ -292,6 +301,9 @@ export class RemixBar {
       if (state === "running") b.setAttribute("aria-busy", "true");
       else b.removeAttribute("aria-busy");
     }
+    // A new check forgets the last verdict; a finished one sets it.
+    if (state === "running" || outcome) this.verified = outcome === "verified";
+    this.syncLead();
     const st = this.checkStatus;
     if (!st) return;
     st.textContent = text;
@@ -304,16 +316,22 @@ export class RemixBar {
    * stay). Only that group is redrawn, so someone reading Details keeps
    * their place.
    */
-  setDeviceDetails(rows: DetailRow[]): void {
+  setDeviceDetails(rows: DetailRow[], sharer?: DetailRow[]): void {
     const device = rows.map((r) => ({ ...r, group: "device" as const }));
     if (!this.detailsEl) {
       if (!device.length) return;
-      this.detailsEl = detailsList(device);
+      this.detailsEl = detailsList([...device, ...(sharer ?? [])]);
       this.root.append(this.detailsEl);
       return;
     }
     const section = this.detailsEl.querySelector<HTMLElement>(".remix-device");
     section?.replaceChildren(...detailsGroup("Checked on this device", device));
+    // #64: the sharer's rows can be redrawn too (their claimed score then points at the check's result).
+    // Rows are forced into the sharer's group: nothing passed here can land under "Checked on this device".
+    if (sharer) {
+      const own = sharer.map((r) => ({ ...r, group: "sharer" as const }));
+      this.detailsEl.querySelector<HTMLElement>(".remix-sharer")?.replaceChildren(...detailsGroup("The sharer says", own));
+    }
   }
 
   /**
@@ -343,6 +361,24 @@ export class RemixBar {
       run.className = `${buttonClass(lead ? "primary" : "secondary")} c-run`;
       run.textContent = runLabel(!lead, this.programRunning);
     }
+    this.syncLead();
+  }
+
+  /**
+   * #64: after "verified on this device", "Share your copy" appears and
+   * leads, and "Check it on this device" steps back to a secondary button
+   * (it would only check again). One primary button at a time: if the
+   * program leads (the brain is hidden), sharing follows it.
+   */
+  private syncLead(): void {
+    const runLeads = !!this.runBtn && this.runBesideBrain && !this.fits && this.checkState === "idle";
+    const share = this.shareBtn;
+    if (share) {
+      share.hidden = !this.verified;
+      share.className = `${buttonClass(this.verified && !runLeads ? "primary" : "secondary")} c-share-copy`;
+    }
+    const check = this.checkBtn;
+    if (check) check.className = `${buttonClass(this.checkLeads && !this.verified ? "primary" : "secondary")} c-check`;
   }
 
   /** #79: while the program runs, "Run its program" becomes "Stop the program" (like "Stop watching"). */
@@ -387,7 +423,19 @@ export class RemixBar {
     if (info.parent && !info.offering) text.append(" ", el("span", { className: "remix-parent" }, "It was itself remixed from ", link(info.parent.name, info.parent.url), "."));
     this.textEl = text;
     this.programRunning = false;
+    this.verified = false;
+    this.checkBtn = null;
+    this.checkLeads = false;
     const buttons = el("div", { className: "remix-buttons" });
+    // #64: hidden until a check verifies; then it leads, so it comes first.
+    this.shareBtn = null;
+    if (info.share && info.check) {
+      const share = info.share;
+      const shareBtn = (this.shareBtn = button("Share your copy", { variant: "primary", className: "c-share-copy" }));
+      shareBtn.hidden = true;
+      shareBtn.addEventListener("click", () => share());
+      buttons.append(shareBtn);
+    }
     // When there's a brain it leads; a program that came along follows (#89).
     this.runBtn = null;
     this.runBesideBrain = !!info.watch;
@@ -408,6 +456,7 @@ export class RemixBar {
       check: (primary) => {
         const check = info.check!;
         const checkBtn = (this.checkBtn = button(CHECK_LABELS.idle, { variant: primary ? "primary" : "secondary", className: "c-check" }));
+        this.checkLeads = primary;
         checkBtn.addEventListener("click", () => (this.checkState === "idle" ? check.start() : check.stop()));
         return checkBtn;
       },
@@ -463,8 +512,8 @@ function detailsGroup(heading: string, items: DetailRow[]): HTMLElement[] {
  */
 function detailsList(rows: DetailRow[]): HTMLDetailsElement {
   const device = el("div", { className: "remix-device" }, ...detailsGroup("Checked on this device", rows.filter((r) => r.group === "device")));
-  const sharer = detailsGroup("The sharer says", rows.filter((r) => r.group !== "device"));
-  const parts = [device, ...sharer];
+  const sharer = el("div", { className: "remix-sharer" }, ...detailsGroup("The sharer says", rows.filter((r) => r.group !== "device")));
+  const parts = [device, sharer];
   // A focusable, labelled scroll box, so keyboard users can scroll it when it's taller than the bar allows.
   const scroller = el("div", { className: "remix-details-scroll", tabIndex: 0 }, ...parts);
   scroller.setAttribute("role", "region");

@@ -1,0 +1,150 @@
+/**
+ * #64 (critic): after "Verified on this device", every place agrees and the
+ * next step is sharing. At 390×844 touch (and desktop, where the hint sits
+ * beside the bar), network fully mocked: open the A5 recipe, check it on
+ * this device, and then
+ * - the bar's line keeps the verified number ("✓ Verified on this device:
+ *   average lap time 12.26 s over 8 runs, exactly as claimed.");
+ * - Details no longer says "not checked on this device yet" under the claim;
+ * - the hint, while the brain drives, says "verified on this device";
+ * - "Share your copy" leads and opens Share recipe; "Check it on this
+ *   device" steps back to a secondary button.
+ * A check that couldn't verify gets no "Share your copy" and no number.
+ */
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { templateSpec } from "../../src/robot/templates";
+import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
+import { encodeShare, type ClaimedResult, type PolicyIO, type ShareState } from "../../src/share/link";
+
+const SHOTS = "test-results/screenshots";
+const DIR = new URL("../fixtures/policies/line-follower/", import.meta.url);
+const weights = readFileSync(new URL("model.safetensors", DIR));
+const io = JSON.parse(readFileSync(new URL("io.json", DIR), "utf8")) as PolicyIO;
+const claim = JSON.parse(readFileSync(new URL("claim.json", DIR), "utf8")) as ClaimedResult;
+const HF = "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567";
+const VERIFIED = "Verified on this device: average lap time 12.26 s over 8 runs, exactly as claimed.";
+
+function recipe(result: ClaimedResult = claim): ShareState {
+  const robot = templateSpec("sensor-bot");
+  return {
+    v: 2,
+    robot,
+    env: "line",
+    policy: {
+      weights: { sha256: sha256Hex(new Uint8Array(weights)), url: `${HF}/model.safetensors`, format: "safetensors" },
+      robot: hashRobotSpec(robot),
+      io,
+      license: "MIT",
+      deterministic: true,
+    },
+    result,
+  };
+}
+
+/** Serve Hugging Face from the fixture; every other off-site request gets a 404. */
+async function mockHub(page: Page): Promise<void> {
+  await page.route(/^https?:\/\/(?!localhost)/, async (route) => {
+    if (route.request().url() === `${HF}/model.safetensors`) {
+      await route.fulfill({ status: 200, body: weights, headers: { "content-type": "application/octet-stream", "access-control-allow-origin": "*" } });
+    } else await route.fulfill({ status: 404, body: "", headers: { "access-control-allow-origin": "*" } });
+  });
+}
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(`console: ${m.text()}`);
+  });
+  return errors;
+}
+
+async function open(page: Page, state: ShareState): Promise<void> {
+  await page.goto(`./#s=${await encodeShare(state)}`);
+  await page.waitForFunction(() => window.__paiSim?.ready || window.__paiSim?.error, null, { timeout: 30_000 });
+  expect(await page.evaluate(() => window.__paiSim.error)).toBeNull();
+}
+
+const bar = (page: Page) => page.getByRole("region", { name: "Remix" });
+const status = (page: Page) => bar(page).getByRole("status");
+const checkButton = (page: Page) => bar(page).getByRole("button", { name: "Check it on this device" });
+const shareCopy = (page: Page) => bar(page).getByRole("button", { name: "Share your copy" });
+const isPrimary = (page: Page, name: string) =>
+  bar(page).getByRole("button", { name }).evaluate((b) => b.classList.contains("ui-btn--primary"));
+/** The bar's buttons in order, visible ones only, the primary one marked with "*". */
+const actions = (page: Page) =>
+  bar(page)
+    .locator(".remix-buttons button:not([hidden])")
+    .evaluateAll((bs) => bs.map((b) => (b.classList.contains("ui-btn--primary") ? "*" : "") + (b.textContent ?? "")));
+
+async function checkAndWait(page: Page): Promise<string> {
+  await checkButton(page).click();
+  await expect.poll(async () => (await page.evaluate(() => window.__paiSim.check())).verdict, { timeout: 120_000 }).not.toBeNull();
+  return (await page.evaluate(() => window.__paiSim.check())).verdict!.kind;
+}
+
+for (const size of [
+  { name: "phone", use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+  { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
+] as const) {
+  test.describe(`after a verified check (${size.name})`, () => {
+    test.use(size.use);
+
+    test("the bar, Details and the hint agree, the number stays, and sharing leads", async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors = watchErrors(page);
+      await mockHub(page);
+      await open(page, recipe());
+      expect(await actions(page)).toEqual(["*Check it on this device", "Watch it drive itself", "Dismiss"]);
+      await expect(shareCopy(page)).toBeHidden();
+
+      expect(await checkAndWait(page)).toBe("verified");
+      // 1. The verdict keeps the number it verified.
+      await expect(status(page)).toHaveText(VERIFIED);
+      // 4. The next step leads; checking again steps back.
+      expect(await actions(page)).toEqual(["*Share your copy", "Check it on this device", "Watch it drive itself", "Dismiss"]);
+      expect(await isPrimary(page, "Check it on this device")).toBe(false);
+      if (size.name === "phone") expect((await shareCopy(page).boundingBox())!.height).toBeGreaterThanOrEqual(44 - 0.5);
+
+      // 2. Details: nothing says "not checked" any more; the claim points at what this device found.
+      await bar(page).getByText("Details", { exact: true }).click();
+      await expect(bar(page).getByRole("heading", { name: "Checked on this device" })).toBeVisible();
+      await expect(bar(page)).not.toContainText("not checked on this device yet");
+      await expect(bar(page)).toContainText("Average lap time: 12.26 s over 8 runs; what this device found is under “Checked on this device”");
+      await bar(page).getByText("Details", { exact: true }).click();
+
+      // 3. The hint agrees while the brain drives.
+      await bar(page).getByRole("button", { name: "Watch it drive itself" }).click();
+      await expect.poll(async () => (await page.evaluate(() => window.__paiSim.policy())).state, { timeout: 30_000 }).toBe("running");
+      await expect(page.locator("#hint")).toContainText("The shared brain is driving · verified on this device");
+      await expect(page.locator("#hint")).not.toContainText("not checked");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.screenshot({ path: `${SHOTS}/verified-agrees-${size.name}.png` });
+      await bar(page).getByRole("button", { name: "Stop watching" }).click();
+
+      // "Share your copy" opens Share recipe.
+      await shareCopy(page).click();
+      await expect(page.getByRole("dialog", { name: "Share recipe" })).toBeVisible();
+      await page.screenshot({ path: `${SHOTS}/verified-share-${size.name}.png` });
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+test.describe("a check that couldn't verify (phone)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("gets no number, no 'Share your copy', and checking still leads", async ({ page }) => {
+    test.setTimeout(150_000);
+    await mockHub(page);
+    await open(page, recipe({ ...claim, score: claim.score + 0.01 }));
+    expect(await checkAndWait(page)).toBe("couldnt-verify");
+    await expect(status(page)).toHaveText("Couldn't verify on this device: it ran differently from what was claimed.");
+    await expect(shareCopy(page)).toBeHidden();
+    expect(await isPrimary(page, "Check it on this device")).toBe(true);
+    await bar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
+    await expect.poll(async () => (await page.evaluate(() => window.__paiSim.policy())).state, { timeout: 30_000 }).toBe("running");
+    await expect(page.locator("#hint")).toContainText("The shared brain is driving (couldn't verify it on this device)");
+  });
+});
