@@ -1240,7 +1240,8 @@ async function main(): Promise<void> {
           traceHash: run?.ok ? run.traceHash : undefined,
           score: run?.ok ? { env: shared.env, value: run.score, runs: run.runs } : undefined,
         }),
-        shareDetails(shared, true),
+        // A check that didn't finish found nothing, so the claim still reads "not checked yet".
+        shareDetails(shared, outcome.kind !== "didnt-finish"),
       );
       syncUi();
     };

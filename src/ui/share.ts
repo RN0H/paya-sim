@@ -374,7 +374,8 @@ export class RemixBar {
     const runLeads = !!this.runBtn && this.runBesideBrain && !this.fits && this.checkState === "idle";
     const share = this.shareBtn;
     if (share) {
-      share.hidden = !this.verified;
+      // While the brain doesn't fit the body on screen, the verdict isn't about this robot: no share prompt.
+      share.hidden = !this.verified || !this.fits;
       share.className = `${buttonClass(this.verified && !runLeads ? "primary" : "secondary")} c-share-copy`;
     }
     const check = this.checkBtn;

@@ -125,6 +125,19 @@ for (const size of [
       await page.screenshot({ path: `${SHOTS}/verified-agrees-${size.name}.png` });
       await bar(page).getByRole("button", { name: "Stop watching" }).click();
 
+      // Changing the body hides the brain, and the share prompt goes with it; changing it back brings it back.
+      const builder = page.getByRole("complementary", { name: "Build your robot" });
+      await page.getByRole("button", { name: "Build", exact: true }).click();
+      await builder.getByRole("radio", { name: /Large chassis/ }).check();
+      await expect.poll(() => page.evaluate(() => window.__paiSim.builderSpec().chassis)).toBe("chassis_large");
+      await expect(bar(page).locator(".remix-fit")).toContainText("made for the body you opened");
+      await expect(shareCopy(page)).toBeHidden();
+      await builder.getByRole("radio", { name: /Medium chassis/ }).check();
+      await expect.poll(() => page.evaluate(() => window.__paiSim.builderSpec().chassis)).toBe("chassis_medium");
+      await page.getByRole("button", { name: "Close the builder" }).click();
+      await expect(bar(page).locator(".remix-fit")).toHaveText("");
+      await expect(shareCopy(page)).toBeVisible();
+
       // "Share your copy" opens Share recipe.
       await shareCopy(page).click();
       await expect(page.getByRole("dialog", { name: "Share recipe" })).toBeVisible();
