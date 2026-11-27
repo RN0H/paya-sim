@@ -1602,3 +1602,18 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     can't be reached from this sandbox; the owner fetches a candidate and
     runs `npm run policy-check` on it), and a bundled MJCF humanoid that the
     body fingerprint and `ROBOT_BODY` cover.
+- 2026-11-27 (fix #49, experience lane): the card editor says a part is too
+  heavy before Add, and shows any refusal right above Add. No milestone box
+  was open in this lane (A8 box 1 waits on A7 and the owner's upload) and no
+  `sev:high` issue was open, so this fixes the oldest `sev:medium` one. The
+  weight line warns as soon as the part passes the gate's own limits, with
+  what to change ("Try a lighter material, or check the file's units"; MJCF
+  parts are told to check the masses in the model), and Add refuses the same
+  up front (`massProblem`, `src/ui/cardEditorModel.ts`). On phones the
+  refusal sits in the sticky footer with Add; on larger screens it's
+  scrolled into view. Changing the card clears it. Refusals name the part,
+  not an invented "<name>.json". Tests: `tests/unit/cardEditor.test.ts`
+  (agrees with the gate), a phone regression in
+  `tests/e2e/cardEditor.spec.ts`, a step in `a11y.spec.ts`. Left: the
+  gate's "too light" check is on the root body only, so a many-body MJCF
+  part with a weightless root still learns it at Add (above Add, in sight).
