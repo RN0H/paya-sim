@@ -12,7 +12,9 @@ import { Sim, friendlyLoadError, type Mujoco } from "../physics/engine";
 import {
   MATERIALS,
   MAX_EXTENT_M,
+  MAX_MASS_KG,
   MAX_NAME_CHARS,
+  MIN_MASS_KG,
   fromBase64,
   ingredientMjcf,
   parseStl,
@@ -27,6 +29,7 @@ import {
   type PreparedIngredient,
 } from "../robot/ingredient";
 import { packageFromModel, type ModelShape } from "../robot/modelSource";
+import { formatMass } from "./myIngredientsModel";
 
 export type Vec3 = [number, number, number];
 export interface Bounds {
@@ -421,6 +424,24 @@ export function partMass(mj: Mujoco, part: UploadedPart, draft: CardDraft = part
   } finally {
     sim.dispose();
   }
+}
+
+/**
+ * Whether the part's weight is outside what the A3 gate accepts, said before
+ * the person taps Add, with what they can change on the card. `hasUnits` is
+ * false for MJCF parts, which have no units to pick. Uses the gate's own
+ * limits, so the editor never warns about a weight the gate would accept.
+ */
+export function massProblem(kg: number, hasUnits: boolean): string | null {
+  if (kg > MAX_MASS_KG) {
+    const fix = hasUnits ? "Try a lighter material, or check the file's units." : "Try a lighter material.";
+    return `Weighs about ${formatMass(kg)}: too heavy (the limit is ${MAX_MASS_KG} kg). ${fix}`;
+  }
+  if (kg < MIN_MASS_KG) {
+    const fix = hasUnits ? "Try a heavier material, or check the file's units." : "Try a heavier material.";
+    return `Weighs under ${MIN_MASS_KG * 1000} g: too light to use. ${fix}`;
+  }
+  return null;
 }
 
 /** "6 × 2 × 6 cm": the part's size in the units people think in. */

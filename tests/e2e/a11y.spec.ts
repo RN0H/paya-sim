@@ -176,6 +176,15 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(editor.getByRole("alert")).toContainText("too big");
   await audit(page, "the card editor with Details and a refusal");
   await shot("card-editor-refused");
+  // #49: a part too heavy for the gate is flagged next to its weight, and refused right above Add.
+  await editor.getByLabel("The file's units").selectOption("cm");
+  await editor.getByLabel("Made of").selectOption("steel");
+  await expect(editor.locator("#ce-mass")).toContainText("too heavy");
+  await editor.getByRole("button", { name: "Add to My ingredients" }).click();
+  await expect(editor.getByRole("alert")).toContainText("too heavy");
+  await shot("card-editor-too-heavy");
+  await page.locator("#card-editor").evaluate((x) => x.scrollTo(0, x.scrollHeight)); // nothing half under the sticky footer
+  await audit(page, "the card editor with a part that's too heavy");
   await editor.getByRole("button", { name: "Cancel" }).click();
   await expect(editor).toBeHidden();
   // A9: the part on the robot ("On your robot"), then taken off again so the recipe can be shared below.

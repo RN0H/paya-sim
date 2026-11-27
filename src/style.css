@@ -2400,6 +2400,17 @@ a {
   margin-top: var(--space-4);
 }
 
+/* The card editor's footer: the reason a part was refused, right above Add (#49). */
+.ce-foot {
+  margin-top: var(--space-4);
+}
+.ce-foot .ce-error {
+  margin: 0 0 var(--space-2);
+}
+.ce-foot .ce-actions {
+  margin-top: 0;
+}
+
 @media (pointer: coarse) {
   .ce-input {
     font-size: 16px; /* under 16 px, iPhones zoom into the field */
@@ -2432,6 +2443,19 @@ a {
   }
   .ce-actions .ui-btn {
     flex: 1;
+  }
+  /* The card editor's whole footer sticks, so a refusal shows right above Add (#49). */
+  .ce-foot {
+    position: sticky;
+    bottom: 0;
+    padding: var(--space-2) 0;
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-line);
+  }
+  .ce-foot .ce-actions {
+    position: static;
+    padding: 0;
+    border-top: 0;
   }
 }
 
