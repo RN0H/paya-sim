@@ -9,12 +9,13 @@ import { PLAYGROUND } from "./playground";
 import { MAZE } from "./maze";
 import { LINE_TRACK } from "./line";
 import { SUMO } from "./sumo";
+import { WALKWAY } from "./walk";
 import type { Environment, EnvView } from "./types";
 
 export type { Environment, EnvView, Goal, GoalState, GoalStatus } from "./types";
 export { GoalTracker, type TrackedStatus } from "./goal";
 
-export const ENVIRONMENTS: readonly Environment[] = [PLAYGROUND, MAZE, LINE_TRACK, SUMO];
+export const ENVIRONMENTS: readonly Environment[] = [PLAYGROUND, MAZE, LINE_TRACK, SUMO, WALKWAY];
 
 export const DEFAULT_ENV_ID = ENVIRONMENTS[0]!.id;
 

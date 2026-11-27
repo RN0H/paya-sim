@@ -5,18 +5,30 @@
  * browser (the environments' own goals use `Math.atan2` / `Math.hypot`,
  * whose last bit can differ between browsers; see rollout.ts).
  *
- * Only the line track has a claim score so far: the lap time.
+ * Two worlds have a claim score: the line track (the lap time) and the
+ * walkway (the time to its finish line, A7).
  * Pure: no DOM, no Three.js, no MuJoCo handle.
  */
 import { BEND_RADIUS, HALF_STRAIGHT, OFF_TRACK, START } from "../envs/line";
+import { fallen, offWalkway, WALK_FINISH_X } from "../envs/walk";
+import type { Steering } from "./io";
 
+/**
+ * Where a run is: still going, finished the world's course cleanly ("lap":
+ * a lap of the line track, or the walkway's finish line), or out ("off":
+ * left the track or lane, or fell over).
+ */
 export type LapState = "running" | "lap" | "off";
 
-/** Watches the robot's (x, y) after every physics step and says when a lap is done (or it left the track). */
+/** Watches the robot's position after every physics step and says when its run is done (or out). */
 export interface LapWatcher {
   readonly state: LapState;
-  /** Call after every physics step with the robot body's position. Returns the state. */
-  update(x: number, y: number): LapState;
+  /**
+   * Call after every physics step with the robot body's position (z up).
+   * Returns the state. The line track ignores `z`; the walkway needs it to
+   * see a fall (and counts a missing one as a fall).
+   */
+  update(x: number, y: number, z?: number): LapState;
 }
 
 /** True when (x, y) is further than `OFF_TRACK` from the oval line (same rule as the goal, without `Math.hypot`). */
@@ -67,6 +79,33 @@ export function lineLapWatcher(): LapWatcher {
   };
 }
 
+/**
+ * The walkway's course (A7): from the start to the finish line, staying in
+ * the lane and on its feet. The same rules and the same starting height
+ * (the first step's) as the page's goal (src/envs/walk.ts). Two
+ * differences, as on the line track: the claim checks from the first step
+ * and times from 0, while the page's goal starts its clock once the robot
+ * moves (so a robot that falls without moving is out here, and simply
+ * never starts on the page).
+ */
+export function walkWatcher(): LapWatcher {
+  let state: LapState = "running";
+  let startZ: number | null = null;
+  return {
+    get state() {
+      return state;
+    },
+    update(x, y, z) {
+      if (state !== "running") return state;
+      if (z === undefined || !(z === z)) return (state = "off");
+      startZ ??= z;
+      if (fallen(z, startZ) || offWalkway(y)) return (state = "off");
+      if (x >= WALK_FINISH_X) state = "lap";
+      return state;
+    },
+  };
+}
+
 /** How an environment's claim score is measured and reads (A6's UI). */
 export interface ScoreKind {
   /** A fresh watcher for one run: when it stops being "running", the run ends. */
@@ -82,12 +121,40 @@ export interface ScoreKind {
    * verified (critic #95). Seed 0 is the start "Watch it drive itself" plays.
    */
   seeds: readonly number[];
+  /**
+   * The steering a brain that reads a command (`command`, io.ts) gets for
+   * the whole of every claim run, and while it plays the shared run with
+   * nobody steering. It belongs to the world, like its starts: a walking
+   * brain told to stand still only stands, so the walkway says "full speed
+   * ahead". Leaving it out means no steering (zeros), as on the line track.
+   * Changing it changes every claim in that world: bump `CLAIM_FORMAT`.
+   */
+  command?: Readonly<Steering>;
+  /** Why a check measured no score, in plain words ("not every run finished a clean lap"). */
+  unfinished: string;
 }
 
 /** Environments that can carry a claimed score, and what it means there. */
 export const CLAIM_SCORES: Readonly<Record<string, ScoreKind>> = {
-  line: { watcher: lineLapWatcher, label: "Average lap time", unit: "s", better: "lower", seeds: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]) },
+  line: { watcher: lineLapWatcher, label: "Average lap time", unit: "s", better: "lower", seeds: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]), unfinished: "not every run finished a clean lap" },
+  walk: {
+    watcher: walkWatcher,
+    label: "Average time to the finish line",
+    unit: "s",
+    better: "lower",
+    seeds: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7]),
+    command: Object.freeze({ forward: 1, turn: 0 }),
+    unfinished: "not every run reached the finish line without falling over or leaving the walkway",
+  },
 };
+
+/** The steering a world's claims (and its shared run, left alone) use: zeros unless the world says otherwise. */
+export function claimCommand(env: string | null | undefined): Readonly<Steering> {
+  const kind = env && Object.prototype.hasOwnProperty.call(CLAIM_SCORES, env) ? CLAIM_SCORES[env] : undefined;
+  return kind?.command ?? NO_STEERING;
+}
+
+const NO_STEERING: Readonly<Steering> = Object.freeze({ forward: 0, turn: 0 });
 
 /** The world's standard claim seeds, or null when the world has no claim score. */
 export function standardSeeds(env: string | null | undefined): readonly number[] | null {
@@ -110,4 +177,10 @@ export function formatClaimScore(env: string | undefined, score: number, runs: n
   const value = Number.isFinite(score) ? score.toFixed(2) : String(score);
   const over = `over ${runs} ${runs === 1 ? "run" : "runs"}`;
   return kind ? `${kind.label}: ${value} ${kind.unit} ${over}` : `Score: ${value} ${over}`;
+}
+
+/** Why a check measured no score in this world, in plain words. */
+export function unfinishedWords(env: string | null | undefined): string {
+  const kind = env && Object.prototype.hasOwnProperty.call(CLAIM_SCORES, env) ? CLAIM_SCORES[env] : undefined;
+  return kind?.unfinished ?? "not every run finished";
 }

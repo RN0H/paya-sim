@@ -60,8 +60,8 @@ function attempt(env: Environment, template: string, code: string, seconds = env
 }
 
 describe("environment registry", () => {
-  it("has the four MVP environments with unique ids, and a default", () => {
-    expect(ENVIRONMENTS.map((e) => e.id)).toEqual(["playground", "maze", "line", "sumo"]);
+  it("has the four MVP environments and the walkway (A7) with unique ids, and a default", () => {
+    expect(ENVIRONMENTS.map((e) => e.id)).toEqual(["playground", "maze", "line", "sumo", "walk"]);
     expect(DEFAULT_ENV_ID).toBe("playground");
     expect(findEnv("maze").id).toBe("maze");
     expect(findEnv("nope").id).toBe("playground");

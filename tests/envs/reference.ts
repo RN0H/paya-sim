@@ -70,9 +70,17 @@ function loop() {
 }
 `;
 
+/** Walkway: drive straight ahead over the finish line. */
+const WALK = `
+function loop() {
+  robot.setWheels(0.6, 0.6);
+}
+`;
+
 export const REFERENCES: readonly Reference[] = [
   { env: "playground", template: "scout", code: PLAYGROUND },
   { env: "maze", template: "sensor-bot", code: MAZE },
   { env: "line", template: "sensor-bot", code: LINE },
   { env: "sumo", template: "hauler", code: SUMO },
+  { env: "walk", template: "scout", code: WALK },
 ];

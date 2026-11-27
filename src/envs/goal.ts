@@ -59,6 +59,7 @@ export class GoalTracker {
     if (t === this.lastTime || this.ended) return this.current;
     this.lastTime = t;
     if (this.startTime === null) {
+      this.goal.beforeStart?.(view);
       const [x, y] = view.body(this.robot);
       if (this.spawn === null) this.spawn = [x, y];
       if (Math.hypot(x - this.spawn[0], y - this.spawn[1]) < START_DISTANCE) return this.current;

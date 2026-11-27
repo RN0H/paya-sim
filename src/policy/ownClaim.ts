@@ -50,9 +50,13 @@ export function timingBody(spec: RobotSpec): string | null {
   return spec.ingredients?.length ? null : hashRobotSpec(spec);
 }
 
-/** Whether lap times can be measured in this world. */
+/**
+ * Whether lap times can be measured in this world: the line track only.
+ * The walkway has a claim score too (A7), but timing a home-made brain
+ * there (and the words for it) isn't built yet.
+ */
 export function canTimeIn(env: string | null | undefined): boolean {
-  return !!env && Object.prototype.hasOwnProperty.call(CLAIM_SCORES, env);
+  return env === "line";
 }
 
 export type Timed = { ok: true; value: OwnClaim; message: string } | { ok: false; message: string };

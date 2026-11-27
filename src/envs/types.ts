@@ -29,6 +29,12 @@ export interface GoalStatus {
  */
 export interface Goal {
   update(view: EnvView): GoalStatus;
+  /**
+   * Optional: called after every physics step before the clock starts (the
+   * robot hasn't moved yet), so a goal can note how things started (the
+   * walkway notes the robot's height at the first step, as its claim does).
+   */
+  beforeStart?(view: EnvView): void;
 }
 
 export interface Environment {
