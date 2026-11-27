@@ -24,6 +24,6 @@ const scope = self as unknown as WorkerScope;
 scope.onmessage = (e) => {
   const { id, bytes, format, name } = e.data;
   const result = loadPolicyWeights(bytes, format, name);
-  const transfer = result.ok ? result.mlp.layers.flatMap((l) => [l.weight.buffer, l.bias.buffer]) : [];
+  const transfer = result.ok ? [...result.mlp.layers.flatMap((l) => [l.weight.buffer, l.bias.buffer]), ...(result.mlp.input ?? []).map((s) => s.value.buffer)] : [];
   scope.postMessage({ id, result }, transfer);
 };

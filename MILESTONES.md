@@ -1570,3 +1570,31 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     - ONNX `Sub`/`Div` folding, if that candidate needs it.
     - A bundled MJCF humanoid named so the body fingerprint and
       `ROBOT_BODY` cover it.
+- 2026-11-26 (A7 part 3, share & policy lane): ONNX brains can carry
+  their input normaliser, and the owner gets a one-command check for a
+  candidate brain. No A7 box is ticked yet.
+  - ONNX graphs may start with up to 4 `Sub` / `Div` by stored constants
+    (one number, or one per input) before the first layer: an exported
+    `(obs - mean) / std`. They run as the network's fixed input steps
+    (`Mlp.input`, `src/policy/mlp.ts`), one float64 operation per number
+    per step, in the file's order. A `Sub` / `Div` anywhere else, by a live
+    value, by zero or by a number that isn't finite is refused in plain
+    words. safetensors brains keep normalisation in `io.json` as before.
+    The A4 fixtures and goldens are unchanged.
+  - Reference files from the official `onnx` package with ONNX Runtime's
+    outputs (`reference-normalized.onnx`, `reference-sub-midway.onnx`,
+    appended to `scripts/policy-reference-onnx.py` with their own random
+    generator, so the older reference files stay byte-identical).
+  - `npm run policy-check -- <file.onnx | file.safetensors>`
+    (`scripts/policy-check.mjs`, `scripts/policy-check-lib.ts`): runs the
+    page's own loader on a downloaded candidate and prints whether it fits
+    the exact runner, its layers, every ONNX operation it uses, its
+    SHA-256, and what only a person can check (the license, what each input
+    is). Pickles are refused by name without being opened.
+  - Tests: `tests/unit/onnxInputScaling.test.ts`,
+    `tests/unit/policyCheck.test.ts`, `tests/e2e/onnxInputScaling.spec.ts`
+    (the policy worker's parse and the network's output equal Node's bits).
+  - Left for A7: the humanoid model and its policy (Hugging Face still
+    can't be reached from this sandbox; the owner fetches a candidate and
+    runs `npm run policy-check` on it), and a bundled MJCF humanoid that the
+    body fingerprint and `ROBOT_BODY` cover.

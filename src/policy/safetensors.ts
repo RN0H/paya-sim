@@ -174,6 +174,7 @@ function parse(bytes: Uint8Array): LoadResult {
 
 /** Write an MLP as safetensors (float32), with its `paya.mlp` layout. For tests, fixtures and the A5 training script. */
 export function writeSafetensors(mlp: Mlp, extraMetadata: Record<string, string> = {}): Uint8Array {
+  if (mlp.input?.length) throw new Error("writeSafetensors: safetensors brains have no input scaling steps; put the normalisation in the io contract");
   const header: Record<string, unknown> = {};
   const chunks: Float64Array[] = [];
   let offset = 0;

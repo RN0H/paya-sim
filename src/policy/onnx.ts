@@ -1,7 +1,10 @@
 /**
  * Reads an MLP from an ONNX file, if the graph is a plain MLP: a chain of
  * `Gemm`, or `MatMul` + `Add`, each optionally followed by one of `Relu`,
- * `Tanh`, `Elu`, `Sigmoid` (plus `Identity`, which does nothing). Anything
+ * `Tanh`, `Elu`, `Sigmoid` (plus `Identity`, which does nothing). The chain
+ * may start with a few `Sub` / `Div` by constants (an exported input
+ * normaliser, `(obs - mean) / std`), which run as the network's fixed input
+ * steps (`Mlp.input`), in the same order. Anything
  * else is refused with a readable reason, never approximated. The weights
  * then run on our own deterministic forward pass (src/policy/mlp.ts), not
  * on ONNX Runtime.
@@ -12,13 +15,15 @@
  */
 import { halfToNumber } from "./fmath";
 import { POLICY_LIMITS, TOO_MANY_ENTRIES, TOO_MANY_LAYERS, TOO_MANY_PARAMETERS, TOO_WIDE } from "./limits";
-import { checkMlp, type Activation, type DenseLayer, type Mlp } from "./mlp";
+import { checkMlp, MAX_INPUT_STEPS, type Activation, type DenseLayer, type InputStep, type Mlp } from "./mlp";
 import { fields, packedVarints, ProtoError, ProtoWriter, text, WIRE_I32, WIRE_I64, WIRE_LEN, type Field } from "./protobuf";
 import type { LoadResult } from "./safetensors";
 
 const NOT_ONNX = "This file isn't a readable ONNX brain file.";
-const SUPPORTED_OPS = ["Gemm", "MatMul", "Add", "Relu", "Tanh", "Elu", "Sigmoid", "Identity"];
-const NOT_AN_MLP = `This ONNX brain isn't a simple layered network (an MLP), so we can't run it exactly. We run: ${SUPPORTED_OPS.join(", ")}.`;
+/** The ONNX operations the exact runner reads. */
+export const ONNX_MLP_OPS: readonly string[] = ["Gemm", "MatMul", "Add", "Relu", "Tanh", "Elu", "Sigmoid", "Identity", "Sub", "Div"];
+const NOT_AN_MLP = `This ONNX brain isn't a simple layered network (an MLP), so we can't run it exactly. We run: ${ONNX_MLP_OPS.join(", ")} (Sub and Div only to scale the input, before the first layer).`;
+const BAD_INPUT_SCALING = "This ONNX brain scales its input in a way we can't run exactly. We run Sub and Div by a fixed number, or one number per input, before the first layer.";
 
 class Refuse extends Error {}
 
@@ -172,7 +177,7 @@ function parse(bytes: Uint8Array): LoadResult {
     const node = producer.get(cur);
     if (!node) throw new Refuse(NOT_AN_MLP);
     if (node.domain !== "" && node.domain !== "ai.onnx") throw new Refuse(`This ONNX brain uses a custom operation ("${node.op.slice(0, 40)}"), which we can't run exactly.`);
-    if (!SUPPORTED_OPS.includes(node.op)) throw new Refuse(`This ONNX brain uses "${node.op.slice(0, 40)}", which isn't part of a simple layered network (an MLP). We run: ${SUPPORTED_OPS.join(", ")}.`);
+    if (!ONNX_MLP_OPS.includes(node.op)) throw new Refuse(`This ONNX brain uses "${node.op.slice(0, 40)}", which isn't part of a simple layered network (an MLP). We run: ${ONNX_MLP_OPS.join(", ")}.`);
     const dyn = node.inputs.map((name, at) => ({ name, at })).filter(({ name }) => name !== "" && !inits.has(name));
     if (dyn.length !== 1) throw new Refuse(NOT_AN_MLP);
     chain.push({ node, at: dyn[0]!.at });
@@ -190,6 +195,7 @@ function parse(bytes: Uint8Array): LoadResult {
   const plan: { p: Pending; activation: Activation; alpha?: number }[] = [];
   let pending: Pending | null = null;
   let params = 0;
+  const pre: { op: InputStep["op"]; t: Tensor }[] = [];
   const flush = (activation: Activation, alpha?: number) => {
     if (!pending) throw new Refuse(NOT_AN_MLP);
     plan.push(alpha === undefined ? { p: pending, activation } : { p: pending, activation, alpha });
@@ -216,6 +222,20 @@ function parse(bytes: Uint8Array): LoadResult {
     switch (node.op) {
       case "Identity":
         break;
+      case "Sub":
+      case "Div": {
+        // Only `x - c` / `x / c` with a constant c, before any layer.
+        if (at !== 0 || pending || plan.length) throw new Refuse(BAD_INPUT_SCALING);
+        const t = inits.get(node.inputs[1] ?? "");
+        if (!t) throw new Refuse(BAD_INPUT_SCALING);
+        const n = count(t.dims);
+        if (t.dims.length > 2 || (t.dims.length === 2 && t.dims[0] !== 1) || n < 1 || n > POLICY_LIMITS.maxWidth) throw new Refuse(BAD_INPUT_SCALING);
+        if (pre.length >= MAX_INPUT_STEPS) throw new Refuse(BAD_INPUT_SCALING);
+        params += n;
+        if (params > POLICY_LIMITS.maxParameters) throw new Refuse(TOO_MANY_PARAMETERS);
+        pre.push({ op: node.op === "Sub" ? "sub" : "div", t });
+        break;
+      }
       case "MatMul": {
         if (at !== 0) throw new Refuse(NOT_AN_MLP);
         if (pending) flush("linear");
@@ -259,7 +279,15 @@ function parse(bytes: Uint8Array): LoadResult {
     if (activation === "elu" && alpha !== undefined && alpha !== 1) layer.alpha = alpha;
     return layer;
   });
-  const mlp = { layers };
+  const mlp: Mlp = { layers };
+  if (pre.length) {
+    const width = layers[0]!.inSize;
+    mlp.input = pre.map(({ op, t }) => {
+      const v = values(t);
+      if (v.length !== 1 && v.length !== width) throw new Refuse(BAD_INPUT_SCALING);
+      return { op, value: v.length === width ? v : new Float64Array(width).fill(v[0]!) };
+    });
+  }
   const problems = checkMlp(mlp);
   return problems.length ? { ok: false, error: problems[0]! } : { ok: true, mlp };
 }
@@ -285,8 +313,9 @@ function floatTensor(name: string, dims: number[], data: ArrayLike<number>): Pro
 }
 
 /**
- * Write an MLP as ONNX (float32, opset 13): layer i is a `Gemm` (transB=1)
- * when `style(i)` is "gemm", else `MatMul` + `Add`. For fixtures and tests.
+ * Write an MLP as ONNX (float32, opset 13): its input steps as `Sub` / `Div`,
+ * then layer i is a `Gemm` (transB=1) when `style(i)` is "gemm", else
+ * `MatMul` + `Add`. For fixtures and tests.
  */
 export function writeOnnx(mlp: Mlp, style: (layer: number) => "gemm" | "matmul" = () => "gemm"): Uint8Array {
   const graph = new ProtoWriter().string(2, "paya_mlp");
@@ -303,6 +332,10 @@ export function writeOnnx(mlp: Mlp, style: (layer: number) => "gemm" | "matmul" 
     nodes.push(n);
     return out;
   };
+  (mlp.input ?? []).forEach((s, i) => {
+    inits.push(floatTensor(`c${i}`, [s.value.length], s.value));
+    cur = node(s.op === "sub" ? "Sub" : "Div", [cur, `c${i}`]);
+  });
   mlp.layers.forEach((l, i) => {
     if (style(i) === "gemm") {
       inits.push(floatTensor(`W${i}`, [l.outSize, l.inSize], l.weight), floatTensor(`b${i}`, [l.outSize], l.bias));
@@ -328,4 +361,36 @@ export function writeOnnx(mlp: Mlp, style: (layer: number) => "gemm" | "matmul" 
     .message(7, graph)
     .message(8, new ProtoWriter().string(1, "").int(2, 13))
     .finish();
+}
+
+// ---- describing (the candidate checker, scripts/policy-check.mjs) --------------------
+
+/**
+ * Every operation an ONNX file's graph uses, with how often, in first-seen
+ * order (custom domains as `domain:Op`), or null when it isn't readable
+ * ONNX. Reads names only, never numbers. Never throws.
+ */
+export function onnxOperations(bytes: Uint8Array): { op: string; count: number }[] | null {
+  try {
+    let graph: Uint8Array | null = null;
+    for (const f of fields(bytes)) if (f.field === 7 && f.wire === WIRE_LEN) graph = f.bytes;
+    if (!graph) return null;
+    const seen = new Map<string, number>();
+    let n = 0;
+    for (const f of fields(graph)) {
+      if (f.field !== 1 || f.wire !== WIRE_LEN) continue;
+      if (++n > POLICY_LIMITS.maxEntries) break;
+      let op = "";
+      let domain = "";
+      for (const a of fields(f.bytes)) {
+        if (a.field === 4) op = text(a).slice(0, 40);
+        else if (a.field === 7) domain = text(a).slice(0, 40);
+      }
+      const key = domain && domain !== "ai.onnx" ? `${domain}:${op}` : op;
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
+    return [...seen].map(([op, count]) => ({ op, count }));
+  } catch {
+    return null;
+  }
 }
