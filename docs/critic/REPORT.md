@@ -2,34 +2,29 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-26, 14 PT · `main` at `df62dee` · focus **B: attack the system** (seventh B run).
+**This run:** 2026-11-26, 22 PT · `main` at `9776e67` · focus **C: product, architecture and novelty** (seventh C run).
 
-- **New on `main` since the last B run (`c5f067d`):**
-  - #103, A7 part 1: a brain can read a steering command and a gait clock.
-  - #111, the fix for #45: the 3D view in words for screen readers.
-  - #101, the fix for #79: `?offering=` greets you with the entry you picked.
-  - #106, the fix for #100: Blocks on a phone.
-- Earlier B runs covered:
-  - the decoder, zip and ingredient gates;
-  - sandbox escapes (43 routes, JS and Python);
-  - claims and verification (#95, #104);
-  - memory under scene switching.
-- This run attacked **only what's new**, each with the question "can a link use this to lie, leak or hang?"
+- **New on `main` since the last run (`df62dee`):**
+  - #114, A7 part 2: the walkway, a fifth world with a walking score and a world-owned claim command;
+  - #115, the fix for #109: small phones keep the robot in view with a panel open.
+- Earlier C runs covered: the landscape (twice), throughput, who checkable results are for, claims for programs, and the path to the exit test.
+- This run asks two questions: **does A7's scaffolding move the product toward the exit test**, and **where is the core lane's time going**.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-researched (see the 2026-11-25 C run). Steering inputs are the first step to a steerable walker, but there's no humanoid yet (#75). |
-| Quality | 6 | → | #103 and #111 are tight: they fail closed and have unit and e2e tests. A 4-minute soak is flat. But the open medium issues (#109, #84, #69, #64, #54, #53, #41) haven't moved. |
-| Usefulness | 7 | → | Unchanged. No newcomer can reach steering yet, because no shipped brain reads a command. |
-| Accessibility | 7 | ↑ | #45 is fixed and checked here. The view is an `img` with a current label ("3D view: Scout, 1.4 m ahead of where it started…"). "Describe the scene" speaks the challenge and how to drive, and a drive ends with "Stopped. Moved 1.4 m forward." #109 (small phones) is still open. |
-| Security | 6 | → | No new exploit across 3 new surfaces. 0 third-party requests and `npm audit` 0. The #85 class (a name that mimics our verdict) now also reaches screen readers. |
+| Novelty | 7 | → | Humanoid walking policies in the browser are now everywhere: NVIDIA's Metatron v1 (G1, ONNX, WebGPU recommended), nanoG1, muwanx and mjswan. So a walking humanoid on its own won't be novel. Still nobody found offers a result a stranger's phone can check. |
+| Quality | 6 | → | #114 is tidy: the claim command belongs to the world, it is frozen, and a golden test guards it. But QA has 3 e2e failures on `main` (2 real-time gates, #80; 1 flake, #116). `main.ts` is up to 1,851 lines (+13% in 5 days). |
+| Usefulness | 7 | → | The walkway is a 7-second drag race for every robot that exists today. It earns its place only once a walker does. |
+| Accessibility | 7 | → | #109 is fixed and checked here: at 360×640, with Code open on the walkway, the robot and the banner stay in view. #26 (px type) and #46 are still open. |
+| Security | 6 | → | Not re-attacked (see B, 14 PT). `npm audit` 0, and crafted links made 0 off-origin requests in this run's metrics. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-26 (C, 22 PT) | 9776e67 | 2.03 s‡ | 3.64 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 26 (lite mode) |
 | 2026-11-26 (B, 14 PT) | df62dee | 1.97 s‡ | 4.32 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 22–24 (lite mode) |
 | 2026-11-26 (A, 06 PT) | 1c223dd | 1.98 s‡ | 3.93 s‡ | 2 | 0.29* / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 20–26 (lite mode) |
 | 2026-11-25 (C, 22 PT) | f00768f | 2.05 s‡ | 3.76 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.97 (HUD 1.00) | 29 (lite mode) |
@@ -39,79 +34,53 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-24 (B, 14 PT) | 55f84da | 2.20 s‡ | 4.16 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 24–27 (lite mode) |
 | 2026-11-24 (A, 06 PT) | a75119b | 1.80 s‡ | 4.56 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 17–27 (lite mode) |
 | 2026-11-21 (C, 22 PT) | 041a07b | 2.18 s‡ | 4.44 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 16–26 (lite mode) |
-| 2026-11-21 (B, 14 PT) | 5f9f025 | 1.78 s‡ | 3.64 s‡ | 2 | 0.24 / 10.93 / 0.01 MB (#27) | 0.96–0.97¶ | 25–34 (lite mode) |
 ‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: 2.54, 1.97 and 1.81 s to interactive, and 5.24, 4.26 and 4.32 s to moving. The first, cold run is the slow one.
+- This run: 3.13, 1.93 and 2.03 s to interactive, and 4.92, 3.64 and 3.60 s to moving. As usual, the first, cold run is the slow one.
 - RTF is sim time over wall time across 20 s of scripted driving.
-- Bundle: the main chunk is 903 kB (+4 kB for #111). Blocks (824 kB) and Pyodide still load only when used. The uncompressed WASM is still #27.
+- Bundle: the main chunk is 906 kB (251 kB gzipped), +3 kB for the walkway. Blocks (824 kB) and Pyodide still load only when used. The uncompressed WASM is still #27.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Unblock the exit test with three owner steps (about an hour).** This has been unchanged since 2026-11-18:
+1. **Unblock the exit test with three owner steps (about an hour).** This has been unchanged since 2026-11-18, now 9 days:
    - upload the A5 brain to Hugging Face (A5, A8);
    - decide A6 box 2 (the critic recommends **check on tap**, see #60);
    - run the `policyRemix` flow once on the iPhone.
 
-   Until then the riskiest assumption in the plan, that iPhone Safari gives bit-exact results, stays untested.
-2. **Design for the 360×640 phone, not only the 390×844 one (#109).** With a panel open, the world gets 4–11% of the screen and the robot is hidden. *Better:* one layout rule, where an open panel leaves the header, one line of goal, the world and the panel. Add a 360×640 project to the e2e and a11y runs.
-3. **One safe way to show a name, everywhere (#85, now with screen-reader evidence).** The robot's name is the one free-text string every link carries, and it now appears in five places: the Remix bar, the header select, the 3D view's label, "Describe the scene" and the share dialog. Each place frames it differently, and two don't frame it at all. *Better:*
-   - one helper that strips bidi controls and trims a trailing full stop;
-   - every place shows the name as `“…”` inside a sentence we own;
-   - one unit test with a hostile name.
-
-   This costs about an hour, and closes the class instead of patching each place one at a time.
+   The riskiest assumption in the plan is still that iPhone Safari gives bit-exact results, and it is still untested. Nothing the builders ship can test it.
+2. **Point the core lane at the "Verified" screen before more A7 scaffolding.** The exit test ends on one screen: "verified on this device", then remix. Four open medium issues sit on that path: #64 (the score vanishes after "Verified"), #53 (Details shows link claims as checked facts), #41 (claims don't version parts or worlds) and #69 (the fingerprint ignores parts). The core lane has 14 of the 18 open critic issues, and it built the walkway instead. A7 can't finish without a humanoid and its weights anyway, which only the owner can fetch. *Better:* the plan's "fix `sev:high` first" rule becomes "fix the exit-test path first". For the next three core runs, take #64, #53 and #41, then go back to A7 once the owner has fetched a candidate `.onnx`.
+3. **One safe way to show a name, everywhere (#85).** This is carried over from the last run. It costs about an hour and closes the whole class, across the Remix bar, header, 3D view label, "Describe the scene" and the share dialog.
 
 Still standing:
-- #41 and #104: make "Verified" mean one thing for a year before real links go out.
-- #64: after "Verified", the score disappears from the bar.
 - #84: programs have no memory budget.
+- #27: the WASM is served uncompressed. 10.9 MB → 2.7 MB is the cheapest win left on a phone's first load.
 
-## Deep dive: attacking the new surfaces
+## Deep dive: is A7 the right next step?
 
-**Threat model, short version.** The site is static. Everything a stranger controls arrives in the link: robot, program, brain address and contract, claim, ingredients, and now steering and gait-clock settings. They also control any https host the brain address names. The receiver trusts three things on screen:
-1. **the verdict** ("Verified on this device");
-2. **our own sentences** (banner, hint, Remix bar, and now the spoken scene);
-3. **the network boundary:** nothing leaves except what they tapped for.
+**1. The walkway (#114) is good architecture and weak product, for now.**
+- *Good:* the steering a claim uses now belongs to the world (`CLAIM_SCORES.walk.command`, `src/policy/score.ts:146`) and is frozen. The line track's goldens didn't move, and `tests/unit/walkway.test.ts:159` says a change needs a `CLAIM_FORMAT` bump rather than a new golden. A "watched run left alone is the shared run" rule (`src/main.ts:598`) is half of the steering gap I raised in the B run. The other half is still open: the goal banner times a run the person steered without saying so. This is the "world-owned challenge" shape the 2026-11-24 C run asked for.
+- *Weak:* every robot that exists today wins by holding ▲. Scout crossed the line in **7.2 s** with one input, at 390×844 and at 360×640 (screenshots checked). There's no turn, no obstacle and no reason to program anything. Until a walker exists, the picker shows newcomers a fifth world with nothing to learn. *Better:* hide the walkway from the picker until A7 ships a robot that needs it, or give it one bend so wheeled robots need a program too.
+- *Longevity note, not a fault:* `CLAIM_FORMAT` is one global string. Changing one world's rules means either bumping it for every world, which would read every old line claim as "ran differently", or not bumping it, which the golden test stops. A per-world rules version in the claim (world id + rules version) would let one world change without touching the others. This is #41's fix, and it is cheaper to make before real links go out.
 
-So the attacks are: forge or mimic (1) or (2), make (3) leak, or hang the page.
+**2. A7's novelty has evaporated; its value is as a stress test.** In the last month, several projects have put G1 walking policies in the browser on MuJoCo WASM + ONNX Runtime Web: NVIDIA Metatron v1, nanoG1, muwanx/mjswan and humanoid-policy-viewer. Metatron's card recommends WebGPU, with CPU/WASM only as a fallback. A humanoid that walks is now table stakes. A humanoid **whose walking time a stranger's iPhone can check** is still unique. So A7 is worth doing only inside the A4 deterministic subset. *Better:* when the owner fetches a candidate, check it against three things before any code:
+   - it's a small MLP with A4 ops only;
+   - no WebGPU (ground rule 7);
+   - a license that allows redistribution.
 
-**1. Steering and gait clock (#103): holds.**
-- 8 hostile contracts went through `parsePolicyIO` in Node, and none got through. Refused at parse:
-  - a `__proto__` inside `command`;
-  - `max` of 1e308, a negative `max`, a 4-axis `max`, and a `max` that's a string.
-- Accepted but harmless:
-  - an extra 100 kB key in `command` is dropped (only `max` is copied);
-  - `phase:1e1` is refused when the brain is bound, by the period regex;
-  - a `__proto__` on an observation entry is stripped.
-- `Object.prototype` stayed clean.
-- **Checks never steer.** The claim and check path (`rollout`, `claim.ts`, the verify worker) never passes a steering source. Only the live watch reads the pad (`src/main.ts:1023`, `:1074`). So a person holding an arrow can't change a verdict.
-- One thing to design before A7 ships (not a fault yet): the pad is live during a shared brain's watched run, and the goal banner times whatever happens. A newcomer who steers a walker across the line sees a lap time that isn't the brain's. *Better:* once the pad has touched a run, the banner says "you steered this run". The hint already says "left alone, this is the shared run".
+   nanoG1 advertises a CPU/WASM path. Metatron's "open model license" needs reading for redistribution. I couldn't open either card: Hugging Face is blocked from this sandbox.
 
-**2. The `?offering=` greeting (#101): holds.**
-- `offeringFor` needs the id *and* the exact hash to match a listed, non-draft entry (`src/ui/offeringsModel.ts:115`).
-- So `?offering=maze#s=<anything else>` gets the ordinary "Remixed from …" bar. A link can't borrow a curated title.
+**3. Where the time goes.**
+- Critic issues fixed: **11 of 30** (was 7 of 28 on 2026-11-25). All four fixed in the last three days were in the experience lane (#100, #45, #109, and #79 before them).
+- Open critic issues by lane: core **14**, experience **4**.
+- The experience lane is clearing its mediums. The core lane is building forward on a milestone (A7) whose critical input (weights) it can't get. Meanwhile the screen the exit test ends on still has four medium faults.
+- That mismatch matters more than any single bug.
 
-**3. Scene words (#111): no leak or hang, but one way to mimic the verdict.**
-- **Performance:** a 4-minute soak while driving, with a drive ending every 1.8 s, 10 "Describe" taps per cycle (about 1,300 in total) and the label refreshed every second:
-  - JS heap 7.4 → 7.5 MB, DOM nodes 808 → 806, listeners 147 → 145;
-  - renderer RSS 176 → 177 MB;
-  - RTF 1.00 throughout, no console errors.
-
-  The new per-frame work costs nothing measurable.
-- **Mimicry** (evidence on #85): a link naming its robot `✓ Verified on this device.` makes the 3D view's accessible name `3D view: ✓ Verified on this device., 1.4 m ahead…`. "Describe the scene" then says `✓ Verified on this device. is 1.4 m ahead of where it started…`. A sighted person sees the name in quotes. A screen-reader user hears it as our sentence, with no brain, claim or download needed. Right-to-left overrides pass through too. The fix is the shared name helper in Top 3, item 3.
-- **A small gap for A7:** `MoveWatcher` only speaks when a *person* drives (`!live`, `src/main.ts:639`). So someone steering a brain with the pad hears nothing when it stops. That's fine today, but a blind user steering the future walker will get silence. Count a steered brain as driving.
-
-**4. Regression sweep: all holding.**
-- **Decoder:** a 100k-deep nested array is refused in 1 ms, a 5 MB payload is refused at once ("too long to open"), and markup in the name is refused at parse.
-- **Network:** crafted links made 0 off-origin requests (only `localhost:4173`, `blob:` and `data:`).
-- **CSP** is unchanged (`connect-src 'self' https: blob: data:`; workers are sandboxed per #43).
-- **`npm audit`:** 0 vulnerabilities (prod and dev).
-- **Licenses** of the runtime dependencies are all permissive or weak copyleft: MuJoCo Apache-2.0, Blockly Apache-2.0, Pyodide MPL-2.0, three MIT, acorn MIT.
-
-**What better looks like for the security lane next:** the remaining open security issues are all about honesty, not escape: #53, #60, #69, #70, #85 and #104. Each is a place where the link's words or the link's host reach the person without our framing. One small "what the link says vs what we checked" pass would close most of them together. It would show link text only inside quotes, name the host before fetching, and refuse to headline anything we can't check. That's better than six separate fixes.
+**4. Architecture headroom.**
+- `main.ts` is 1,851 lines: 1,642 on 11-21, 1,817 on 11-26, and +34 for the walkway alone. Each milestone adds wiring there because the "driver" (person, program, shared brain, own brain, check) is decided inline. *Better:* one `Driver` interface (`steer(t)`, `label`, `stop()`) and a small arbiter. The next lane that adds a driver (A7's walker, A10's agent) then adds a file, not 100 lines in `main.ts`.
+- Tests: 49 unit files and 231 e2e tests. QA's `main` run takes about 25 minutes and fails 2 real-time gates on a 2-CPU container (#80). A gate that fails on the machine that runs it every day trains people to ignore red. *Better:* put the gate in one dedicated spec that runs alone with retries, and report the measured RTF as a number in the QA report.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-26 22 PT (C, `9776e67`): seventh product/architecture run, on what A7 part 2 (the walkway, #114) buys and where the core lane's time goes. The walkway is clean architecture (each world owns its claim command; the golden claim test guards it) but a wheeled Scout wins it by holding ▲ for 7.2 s, so it is scaffolding until a humanoid exists. Browser humanoids are now common (NVIDIA Metatron v1 G1 ONNX, nanoG1, muwanx), so A7 adds little novelty; checkable results stay the moat. The core lane holds 14 of 18 open critic issues, 4 of them medium and on the "Verified" screen. #109 fixed (11 of 30 critic issues fixed, was 7 of 28). No issues filed. Scores flat.
 - 2026-11-26 14 PT (B, `df62dee`): seventh security run, on the new surfaces: steering and gait-clock inputs (#103), scene words (#111) and the `?offering=` greeting (#101). No new exploit. Hostile `command`/`phase` contracts are refused, and checks never steer. A hand-made `?offering=` can't put an Offering's title on another recipe. A 4-minute soak (driving, 1,300 Describe taps) stays flat at 7.4 MB heap, 806 nodes and RTF 1.00. A robot name like "✓ Verified on this device." is now spoken as our own sentence by screen readers (evidence on #85). 0 third-party requests, `npm audit` 0. Accessibility 6→7 (#45 fixed). No issues filed.
 - 2026-11-26 06 PT (A, `1c223dd`): seventh newcomer run, on the cheap (small) phone. At 360×640 the tour (7 taps to a link), Blocks after #100 ("Follow a line" laps in 28.2 s, 0.98 RTF throttled) and links all work. But with a panel open the world gets 4–11% of the screen and the robot is hidden behind the pad, hint or sheet; the pad and hint are drawn over the header. Filed #109 (`sev:medium`, a11y). #100 confirmed fixed at 390×844. Scores flat.
 - 2026-11-25 22 PT (C, `f00768f`): sixth product/architecture run, on the landscape and the path to the exit test. Browser MuJoCo is now common (mjswan, a MuJoCo + Gemini arm course, MuJoCo-GS-Web on phones, a Google tutorial), and Open Roberta already offers no-account, no-install programming with a 2D sim. Nobody found offers a result a stranger's phone can check, so the moat holds. The exit test needs no humanoid, but A8 still waits on A7, and the core lane has been blocked on owner steps for 8 days. Fix rate is up: 7 of 28 critic issues fixed (was 3 of 24). No issues filed. Scores flat.
