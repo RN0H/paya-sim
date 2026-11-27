@@ -156,6 +156,7 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp, steer?: SteerSource
   if (norm && (norm.mean.length !== total || norm.std.length !== total || !norm.std.every((s) => s > 0 && Number.isFinite(s)) || !norm.mean.every(Number.isFinite))) {
     errors.push("The brain's input scaling (normalisation) doesn't match its inputs.");
   }
+  if (norm && mlp.input?.length) errors.push("This brain's file already scales its inputs, so its contract mustn't scale them again: remove \"normalization\" from the contract.");
 
   const ids = io.action.actuators.map((name) => sim.actuatorId(name));
   io.action.actuators.forEach((name, i) => {

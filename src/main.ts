@@ -37,7 +37,7 @@ const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measure
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
-import type { PolicyClaimReply, PolicyClaimRequest, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
+import type { PolicyClaimReply, PolicyClaimRequest, PolicyParseReply, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
 import type { LivePolicy } from "./policy/live";
 import { madeForThisBody, otherBodyNote } from "./policy/fit";
 import type { OwnClaim } from "./policy/ownClaim";
@@ -132,7 +132,7 @@ export interface TestHooks {
   /** Whether the camera is keeping the robot in view (#25). */
   cameraFollow(): boolean;
   /** A4: parse a brain file in the policy worker (layer sizes, or the refusal). */
-  policyParse(bytes: number[], format: WeightFormat, name: string, padTo?: number): Promise<{ error: string | null; layers: [number, number, string][] }>;
+  policyParse(bytes: number[], format: WeightFormat, name: string, padTo?: number, probe?: number[]): Promise<PolicyParseReply>;
   /** A4: parse a brain file, then roll it out headlessly for each seed with this page's MuJoCo (trace hashes). */
   policyRollout(req: PolicyRolloutRequest): Promise<PolicyRolloutReply>;
   /** A5: parse a brain file, then measure its claim (claim.ts) with this page's MuJoCo. */
@@ -1561,7 +1561,7 @@ async function main(): Promise<void> {
 
     Object.assign(hooks, {
       // Loaded on demand: the page doesn't carry the policy runner until something uses it.
-      policyParse: async (bytes: number[], format: WeightFormat, name: string, padTo?: number) => (await import("./policy/testHooks")).policyParse(bytes, format, name, padTo),
+      policyParse: async (bytes: number[], format: WeightFormat, name: string, padTo?: number, probe?: number[]) => (await import("./policy/testHooks")).policyParse(bytes, format, name, padTo, probe),
       policyRollout: async (req: PolicyRolloutRequest) => (await import("./policy/testHooks")).policyRollout(mj, req),
       policyClaim: async (req: PolicyClaimRequest) => (await import("./policy/testHooks")).policyClaim(mj, req),
       policy: () => ({

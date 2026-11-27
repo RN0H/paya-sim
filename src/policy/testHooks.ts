@@ -10,6 +10,7 @@ import type { Mujoco } from "../physics/engine";
 import { templateSpec } from "../robot/templates";
 import type { PolicyIO, WeightFormat } from "../share/link";
 import { measureClaim } from "./claim";
+import { forward } from "./mlp";
 import { parsePolicyInWorker } from "./parse";
 import { rollout } from "./rollout";
 
@@ -28,12 +29,28 @@ export interface PolicyRolloutReply {
   runs: { seed: number; traceHash: string; steps: number; instabilities: number; final: [number, number, number] }[];
 }
 
-/** Parse a brain file in the worker: its layer sizes, or the refusal. `padTo` pads it with zeros (to test the size limit without sending megabytes). */
-export async function policyParse(bytes: number[], format: WeightFormat, name: string, padTo = 0): Promise<{ error: string | null; layers: [number, number, string][] }> {
+export interface PolicyParseReply {
+  error: string | null;
+  layers: [number, number, string][];
+  /** The network's input scaling steps ("sub" / "div"), when it has any. */
+  input?: string[];
+  /** The network's output for `probe`, when one was given. */
+  output?: number[];
+}
+
+/**
+ * Parse a brain file in the worker: its layer sizes, or the refusal. `padTo` pads it with zeros (to test the
+ * size limit without sending megabytes); `probe` is an input to run the parsed network on in this page.
+ */
+export async function policyParse(bytes: number[], format: WeightFormat, name: string, padTo = 0, probe?: number[]): Promise<PolicyParseReply> {
   const buf = new Uint8Array(Math.max(bytes.length, padTo));
   buf.set(bytes);
   const r = await parsePolicyInWorker(buf, format, name);
-  return r.ok ? { error: null, layers: r.mlp.layers.map((l) => [l.inSize, l.outSize, l.activation]) } : { error: r.error, layers: [] };
+  if (!r.ok) return { error: r.error, layers: [] };
+  const reply: PolicyParseReply = { error: null, layers: r.mlp.layers.map((l) => [l.inSize, l.outSize, l.activation]) };
+  if (r.mlp.input?.length) reply.input = r.mlp.input.map((s) => s.op);
+  if (probe) reply.output = Array.from(forward(r.mlp, probe));
+  return reply;
 }
 
 /** Parse in the worker, then roll out each seed in this page with the page's MuJoCo. */
