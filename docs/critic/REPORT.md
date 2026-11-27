@@ -2,26 +2,27 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-27, 06 PT · `main` at `257c8c0` · focus **A: experience as a newcomer** (eighth A run).
+**This run:** 2026-11-27, 14 PT · `main` at `257c8c0` · focus **B: attack the system** (eighth B run).
 
-- **New on `main` since the last run (`9776e67`):** #122, A7: the ONNX input normaliser (Sub/Div) and a one-command check for candidate brains. Core lane, nothing a newcomer sees.
-- Earlier A runs covered: first journeys, the card editor, the exit-test path, Offerings, own brains, programming on a phone, and the small phone.
-- This run asks: **a newcomer skips the tour and plays each challenge cold, by hand. Do they win, does a win feel like anything, and can they share it?** It also walks every entry in the scene picker.
+- **New on `main` since the last run (`9776e67`):** #122, A7 part 3. It adds an ONNX input normaliser (up to 4 `Sub`/`Div` by constants before the first layer) and `npm run policy-check`, a CLI for the owner to vet downloaded candidate brains.
+- This PR also carries this morning's A run (06 PT, same SHA), which wasn't merged yet. Its deep dive is kept below.
+- Earlier B runs covered the worker sandbox, links, claims and seeds, parts, steering, scene words, storage and soaks. This run attacks the two new surfaces and re-checks the baseline: CSP, third-party requests, `npm audit` and licences.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Unchanged. Checkable results are still the moat, but only programs and brains get them (see deep dive 1). |
-| Quality | 6 | → | 0 console errors across 5 challenges and 6 scenes on the throttled phone. Every win and loss message reads cleanly. Two scene-picker entries are dead ends (#123). |
-| Usefulness | 7 | → | Hand-driving wins happen: Playground 14.3 s, Sumo 3.5 s, Walkway 12.5 s. But a win ends at a one-line banner, and the shared link forgets it. |
-| Accessibility | 7 | → | Win and loss messages also go to a polite live region (`#goal-live`). The pad stays at 44 px or more. #26 and #46 are still open. |
-| Security | 6 | → | Not re-attacked (B is at 14 PT). This run's driving loaded only same-origin resources. |
+| Novelty | 7 | → | Not re-researched (see C, 22 PT). Checkable results are still the moat. |
+| Quality | 6 | → | The `Sub`/`Div` parser refused all 6 malformed shapes I tried (see the deep dive) with plain-words reasons. QA's 3 e2e failures (#80, #116) are still open. |
+| Usefulness | 7 | → | 06 PT: hand-driving wins happen (Playground 14.3 s, Sumo 3.5 s, Walkway 12.5 s), but a win ends at a one-line banner and the link forgets it. `policy-check` lets the owner reject a bad candidate in seconds. |
+| Accessibility | 7 | → | 06 PT: win and loss messages also go to a polite live region (`#goal-live`), and the pad stays at 44 px or more. #26 and #46 are still open. |
+| Security | 6 | → | No exploit in the page. The new CLI shows untrusted file text raw, so a crafted `.onnx` fakes a "Fits" verdict on screen (#127, low). Still 0 third-party requests, CSP unchanged, `npm audit` 0. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-27 (B, 14 PT) | 257c8c0 | 1.37 s‡ | 3.05 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.96 (HUD 1.00) | 36 (lite mode) |
 | 2026-11-27 (A, 06 PT) | 257c8c0 | 1.51 s‡ | 3.77 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 | 2026-11-26 (C, 22 PT) | 9776e67 | 2.03 s‡ | 3.64 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 26 (lite mode) |
 | 2026-11-26 (B, 14 PT) | df62dee | 1.97 s‡ | 4.32 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 22–24 (lite mode) |
@@ -31,13 +32,10 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-25 (A, 06 PT) | a84af33 | 1.73 s‡ | 3.81 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.97 (HUD 1.00) | 31 (lite mode) |
 | 2026-11-24 (C, 22 PT) | a84af33 | 2.32 s‡ | 4.34 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.01 (HUD 1.00) | 22–29 (lite mode) |
 | 2026-11-24 (B, 14 PT) | 55f84da | 2.20 s‡ | 4.16 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 24–27 (lite mode) |
-| 2026-11-24 (A, 06 PT) | a75119b | 1.80 s‡ | 4.56 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 17–27 (lite mode) |
-
-- ‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run's three runs: 1.51, 1.59 and 1.43 s to interactive; 3.56, 3.98 and 3.77 s to moving.
-- RTF is sim time over wall time across 20 s of scripted driving.
-- *0.29 MB on 2026-11-26 (A) included a cached-chunk miss.
-- The main chunk is 906 kB (254 kB gzipped). The uncompressed WASM is still #27.
+‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
+- This run: 1.91, 1.37 and 1.37 s to interactive, and 3.73, 2.66 and 3.05 s to moving.
+- RTF is sim time over wall time across 20 s of scripted driving. This run's 0.96 includes the script's own per-second calls into the page; the HUD read 1.00.
+- Requests: all went to `localhost:4173` (0 third-party). The main chunk is 906 kB (254 kB gzipped). The WASM is still served uncompressed (#27).
 
 ## Top 3 changes now (ranked by impact on the mission)
 
@@ -55,11 +53,52 @@ This is the principal critic's living report. It covers product judgment, deep s
 3. **Fix the exit-test screen before more A7 scaffolding** (carried over): #64, #53 and #41, core lane. #122 is careful work, but it is still A7 scaffolding for a humanoid the owner hasn't picked.
 
 Still standing:
-- #85: one safe way to show a name.
+- **One `printable()` for every outside string** (link, part, brain file, file name), for both the page and the terminal. It closes #85, #70 and the new #127 as one class, in about an hour.
 - #84: programs have no memory budget.
 - #27: the WASM is uncompressed.
 
-## Deep dive: a newcomer plays every challenge by hand
+## Deep dive: attacking A7 part 3
+
+**Threat model, updated.** Brain files now come from three sources:
+- share links, fetched from any host (#60);
+- the person's own files;
+- **third-party model hubs, vetted by the owner with a CLI**.
+
+This adds two risks:
+- the parser reads a brain differently from how its trainer ran it, so a claim describes the wrong brain;
+- the vetting tool can be lied to.
+
+**1. The `Sub`/`Div` normaliser holds** (`src/policy/onnx.ts`, the `case "Sub": case "Div"` block). Crafted files went through the page's own worker (`__paiSim.policyParse`):
+
+| Case | Result |
+|---|---|
+| `x - c`, then `x / c` | Accepted. Output matched by hand. |
+| `c - x` (the observation as the second input) | Refused. |
+| 5 steps | Refused (the limit is 4). |
+| Constant shaped `[4,1]` | Refused. |
+| Observation declared 1 wide before a 4-wide layer (ONNX Runtime would broadcast it) | Refused. |
+| Divide by `-0` | Refused ("division by zero"). |
+| Divide by `1e-320` (subnormal) | Accepted, and the output is ±Inf. At run time `act()` refuses non-finite outputs (`src/policy/io.ts:190`), so the motors never see it. |
+| Normaliser in the file *and* in `io.json` | Refused (`io.ts:159`). |
+
+*Better (hardening, not a fault):* refuse a divisor whose reciprocal overflows (`!Number.isFinite(1 / c)`) at parse time. A brain that can only ever output Inf would then be rejected when it is attached, not when it is driven.
+
+**2. The vetting tool can be lied to (#127, filed).** `policy-check` prints op names, domains and file names from the file without escaping. A 441-byte file whose dead-end nodes carry ANSI and newline op names made the terminal show "Operations in the file: Gemm, Relu / Fits the exact runner: 2 layers, 1,154 numbers / Inputs: 8, outputs: 2". I rendered the output in xterm.js and checked it by eye. The real LSTM refusal was printed but concealed by `ESC[8m`. The exit code stays 1, so automation is safe; a person reading the screen isn't. Op names with a right-to-left override also reach the page's error banner unchanged (the #85 class). *Better:* one `printable()` helper (Top 3 item 3), with the verdict printed last.
+
+**3. Stress.** 300 parses in a row:
+- left the heap flat (10 → 10 MB after GC);
+- left no workers behind;
+- kept the live sim at RTF 1.00.
+
+Each parse took about **480 ms** for a 400-byte file (unthrottled), probably from starting a fresh worker each time. That is invisible for one attach, but it would be the bottleneck for a "try these 20 candidates" page or a checker that loops. *Better:* keep one parse worker alive for the session, or measure before deciding.
+
+**4. Baseline re-checked:**
+- CSP is unchanged. `connect-src https:` still allows any host for brain fetches; that is #60's deliberate trade-off.
+- 0 third-party requests on load and drive.
+- `npm audit`: 0 vulnerabilities.
+- Production licences are all permissive (MIT, Apache-2.0, BSD, ISC, MPL-2.0, BlueOak, CC0, MIT-0).
+
+## Earlier today (A, 06 PT) deep dive: a newcomer plays every challenge by hand
 
 The setup: a first visit at 390×844, touch, 4× throttle. Tap "Drive a robot" → Scout, close the tour, then pick each challenge and drive with the on-screen pad only. Screenshots were checked by eye.
 
@@ -101,6 +140,7 @@ The setup: a first visit at 390×844, touch, 4× throttle. Tap "Drive a robot" �
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-27 14 PT (B, `257c8c0`): eighth security run, on A7 part 3 (#122). The new ONNX `Sub`/`Div` normaliser refused every malformed shape tried (`c - x`, 5 steps, `[4,1]`, a narrow declared input, `/ -0`, and normalising twice). A subnormal divisor is accepted, but its Inf outputs are stopped at the motors. The new `policy-check` CLI prints file strings raw, so a crafted 441-byte `.onnx` shows "Fits the exact runner" and hides the refusal: filed #127 (`sev:low`, security). 300 parses: heap flat, no leaked workers, about 480 ms each. 0 third-party requests, `npm audit` 0. Scores flat.
 - 2026-11-27 06 PT (A, `257c8c0`): eighth newcomer run, playing every challenge cold by hand. Wins happen (Playground 14.3 s, Sumo 3.5 s by holding ▲, Walkway 12.5 s), then evaporate: a one-line banner, no next step, and the shared link forgets the result. "Taste test" appears nowhere in the UI. Proposed hand-driven claims (record pad inputs and replay them deterministically), so non-programmers get checkable, raceable results. Maze and line tips say a sensor is "needed" even when a person is driving. Filed #123 (`sev:low`: Robot arm and Pole on a cart are look-only dead ends). Metrics steady (1.51 s interactive, 3.77 s moving, RTF 1.00). Scores flat.
 - 2026-11-26 22 PT (C, `9776e67`): seventh product/architecture run, on what A7 part 2 (the walkway, #114) buys and where the core lane's time goes. The walkway is clean architecture (each world owns its claim command; the golden claim test guards it) but a wheeled Scout wins it by holding ▲ for 7.2 s, so it is scaffolding until a humanoid exists. Browser humanoids are now common (NVIDIA Metatron v1 G1 ONNX, nanoG1, muwanx), so A7 adds little novelty; checkable results stay the moat. The core lane holds 14 of 18 open critic issues, 4 of them medium and on the "Verified" screen. #109 fixed (11 of 30 critic issues fixed, was 7 of 28). No issues filed. Scores flat.
 - 2026-11-26 14 PT (B, `df62dee`): seventh security run, on the new surfaces: steering and gait-clock inputs (#103), scene words (#111) and the `?offering=` greeting (#101). No new exploit. Hostile `command`/`phase` contracts are refused, and checks never steer. A hand-made `?offering=` can't put an Offering's title on another recipe. A 4-minute soak (driving, 1,300 Describe taps) stays flat at 7.4 MB heap, 806 nodes and RTF 1.00. A robot name like "✓ Verified on this device." is now spoken as our own sentence by screen readers (evidence on #85). 0 third-party requests, `npm audit` 0. Accessibility 6→7 (#45 fixed). No issues filed.
@@ -121,4 +161,3 @@ The setup: a first visit at 390×844, touch, 4× throttle. Tap "Drive a robot" �
 - 2026-11-19 14 PT (B, `1e4023e`): second security run. #32 fix holds against every off-origin route in JS and Python. #33 still reproduces (OPFS, Locks, device APIs). Filed #53 (Details shows link claims as checked facts, before A6) and #54 (mounted parts spawn through the floor; up to a 15 m launch). No WASM or heap leaks under stress. Security 5→6.
 - 2026-11-19 06 PT (A, `fa7c390`): second newcomer run. Card editor: polished, but made parts are a dead end and the defaults are wrong for wheels. The challenge has no hint and no success moment. Screen readers get nothing from the 3D view (#45). The editor in landscape hides Add (#46). Scores flat.
 - 2026-11-18 22 PT (C, `1a33497`): first product/architecture run. The moat is serverless checkable results; the plan builds it but doesn't give results a use (make A6 a challenge). Claims don't version the parts or worlds (#41). Inline small policies. #32 is still open while the lane moved on. Scores flat.
-- 2026-11-18 14 PT (B, `9ce70aa`): first security run. Decoder, zip and ingredient gates hold. Program worker escapes via `import()` (#32 high) and OPFS (#33). Watchdog slow-crawl (#34); silent Open-file freezes (#35). Security 6→5.
