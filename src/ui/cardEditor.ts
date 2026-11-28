@@ -30,6 +30,7 @@ import {
   draftPackage,
   draftProblems,
   fitProblem,
+  massProblem,
   openPreview,
   partBounds,
   partMass,
@@ -93,6 +94,7 @@ export class CardEditor {
   private readonly fitNote: HTMLElement;
   private readonly errorBox: HTMLElement;
   private readonly addBtn: HTMLButtonElement;
+  private readonly foot: HTMLElement;
   private readonly announcer: HTMLElement;
 
   private preview: PartPreview | null = null;
@@ -154,6 +156,7 @@ export class CardEditor {
 
     this.addBtn = button("Add to My ingredients", { variant: "primary", className: "ce-add", onClick: () => void this.finish() });
     const cancel = button("Cancel", { variant: "quiet", className: "ce-cancel", onClick: () => this.close() });
+    this.foot = el("div", { className: "ce-foot" }, this.errorBox, el("div", { className: "ce-actions" }, cancel, this.addBtn));
     const close = iconButton(closeIcon(), "Close without adding", { variant: "quiet", className: "ce-close", onClick: () => this.close() });
 
     const section = (title: string, ...children: (HTMLElement | string)[]) => el("section", { className: "ce-section" }, el("h3", {}, title), ...children);
@@ -179,8 +182,9 @@ export class CardEditor {
         section("How it moves", field("ce-joint", "When it's on a robot", this.joint)),
         section("License", field("ce-license", "Others may use it under", this.license), el("p", { className: "b-detail" }, "It stays in this browser until you share it. Once shared, others may use it under this license.")),
         el("details", { className: "ce-details" }, el("summary", {}, "Details"), this.collisionRow, this.fitNote, this.collisionNote),
-        this.errorBox,
-        el("div", { className: "ce-actions" }, cancel, this.addBtn),
+        // The reason a part was refused sits in the same sticky footer as Add, so on a phone it shows
+        // where the person is looking instead of below the fold (#49).
+        this.foot,
         this.announcer,
       ),
     );
@@ -290,11 +294,13 @@ export class CardEditor {
   private change(patch: Partial<CardDraft>, remass = false): void {
     if (!this.draft) return;
     Object.assign(this.draft, patch);
+    this.showError(null); // the last refusal was about the card as it was
     if (remass) this.updateMass();
   }
 
   private changeUnits(units: CardDraft["units"]): void {
     if (!this.draft) return;
+    this.showError(null);
     // Points were placed on the part: they grow and shrink with it.
     const k = unitScale(units) / unitScale(this.draft.units);
     this.draft.attachments = this.draft.attachments.map((p) => ({ ...p, pos: p.pos.map((v) => Number((v * k).toPrecision(9))) as [number, number, number] }));
@@ -305,6 +311,7 @@ export class CardEditor {
   private changeCollision(collision: CardDraft["collision"]): void {
     if (!this.draft) return;
     this.draft.collision = collision;
+    this.showError(null);
     this.refresh(false);
   }
 
@@ -402,7 +409,15 @@ export class CardEditor {
   private updateMass(): void {
     if (!this.part || !this.draft) return;
     const m = partMass(this.opts.mj, this.part, this.draft);
-    this.massText.textContent = m.ok ? `Weighs about ${formatMass(m.value)}.` : (m.reasons[0] ?? "");
+    const problem = this.weightProblem(m);
+    this.massText.textContent = problem ?? (m.ok ? `Weighs about ${formatMass(m.value)}.` : "");
+    this.massText.classList.toggle("ce-out--bad", !!problem);
+  }
+
+  /** What's wrong with the part's weight (from `partMass`), or null when the gate will accept it. */
+  private weightProblem(m: ReturnType<typeof partMass>): string | null {
+    if (!m.ok) return m.reasons[0] ?? "The part's weight couldn't be worked out.";
+    return massProblem(m.value, this.part?.unitsFixed ? "mjcf" : "mesh");
   }
 
   private renderPoints(selected = -1): void {
@@ -430,9 +445,14 @@ export class CardEditor {
     const problems = draftProblems(draft);
     const sizeIssue = this.bounds ? sizeProblem(this.bounds) : "The part's size couldn't be measured.";
     if (sizeIssue) problems.push(sizeIssue);
+    else {
+      const weightIssue = this.weightProblem(partMass(this.opts.mj, part, draft));
+      if (weightIssue) problems.push(weightIssue);
+    }
     if (problems.length) {
-      this.showError(problems.join(" "));
-      if (!draft.name.trim()) this.nameInput.focus();
+      const fixName = !draft.name.trim();
+      this.showError(problems.join(" "), !fixName);
+      if (fixName) this.nameInput.focus();
       return;
     }
     const session = this.session;
@@ -442,8 +462,9 @@ export class CardEditor {
       // Let "Checking…" show before the physics check holds the page for a moment.
       await new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       const text = JSON.stringify(draftPackage(part, draft));
-      const refused = await submit(`${draft.name.trim()}.json`, text);
-      if (refused) this.showError(refused);
+      // The name is only used in messages: say the part's name, not a file the person never had.
+      const refused = await submit(draft.name.trim(), text);
+      if (refused) this.showError(refused, true);
       else added = true;
     } finally {
       this.setBusy(false);
@@ -457,10 +478,18 @@ export class CardEditor {
     this.addBtn.textContent = busy ? "Checking the ingredient…" : "Add to My ingredients";
   }
 
-  private showError(message: string | null): void {
+  /** Show (or clear) why Add didn't work. `reveal` brings it into sight (not when focus moves to a field to fix). */
+  private showError(message: string | null, reveal = false): void {
     this.errorBox.textContent = "";
     this.errorBox.hidden = message === null;
-    if (message !== null) requestAnimationFrame(() => (this.errorBox.textContent = message));
+    if (message === null) return;
+    requestAnimationFrame(() => {
+      this.errorBox.textContent = message;
+      // On a phone the footer is sticky, so it's already in sight; on a larger screen, bring it there.
+      if (!reveal) return;
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      this.foot.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+    });
   }
 
   /** Read a short update out to screen readers. */

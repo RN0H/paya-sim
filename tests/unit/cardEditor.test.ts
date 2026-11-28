@@ -19,6 +19,7 @@ import {
   fitProblem,
   guessCollision,
   guessUnits,
+  massProblem,
   meshVolume,
   nameFromFile,
   nextPointName,
@@ -112,6 +113,34 @@ describe("defaults for an uploaded STL", () => {
     expect(m2.value / m1.value).toBeCloseTo(MATERIALS.steel / MATERIALS.rubber, 6);
     const checked = validateIngredient(mj, JSON.stringify(draftPackage(part, rubber)));
     expect(checked.ok && checked.value.drop.mass).toBeCloseTo(m1.value, 9);
+  });
+
+  it("warns about a weight the gate would refuse, before Add, with what to change (#49)", async () => {
+    expect(massProblem(502.4, "mesh")).toBe("Weighs about 502 kg: too heavy (the limit is 50 kg). Try a lighter material, or check the file's units.");
+    // MJCF parts have no units to pick, and their geoms may carry their own masses.
+    expect(massProblem(502.4, "mjcf")).toBe("Weighs about 502 kg: too heavy (the limit is 50 kg). Try a lighter material, or check the masses in the model.");
+    // Just over the limit never reads as "about 50 kg: too heavy (the limit is 50 kg)".
+    expect(massProblem(50.04, "mesh")).toMatch(/^Weighs just over 50 kg: too heavy/);
+    expect(massProblem(0.0004, "mesh")).toMatch(/too light to use\. Try a heavier material, or check the file's units\.$/);
+    expect(massProblem(0.07, "mesh")).toBeNull();
+    expect(massProblem(50, "mesh")).toBeNull();
+    expect(massProblem(0.001, "mjcf")).toBeNull();
+
+    // The fixture wheel read as centimetres and made of steel: 60 × 20 × 60 cm, about 440 kg.
+    const part = await upload("wheel.stl", wheelStl());
+    const heavy = { ...part.draft, units: "cm" as const, material: "steel" as const };
+    const m = partMass(mj, part, heavy);
+    if (!m.ok) throw new Error("mass failed");
+    expect(massProblem(m.value, "mesh")).toMatch(/too heavy/);
+    // The editor's warning and the gate agree: the gate refuses the same part for its weight…
+    const refused = validateIngredient(mj, JSON.stringify(draftPackage(part, heavy)));
+    expect(refused.ok).toBe(false);
+    expect(refused.ok ? "" : refused.reasons.join(" ")).toMatch(/too heavy/);
+    // …and accepts it in rubber at millimetres, where the editor says nothing.
+    const fine = { ...part.draft, material: "rubber" as const };
+    const m2 = partMass(mj, part, fine);
+    expect(m2.ok && massProblem(m2.value, "mesh")).toBeNull();
+    expect(validateIngredient(mj, JSON.stringify(draftPackage(part, fine))).ok).toBe(true);
   });
 
   it("a wheel on its side collides as its outline: MuJoCo would stand a cylinder up across it", async () => {

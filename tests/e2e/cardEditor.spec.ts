@@ -160,6 +160,61 @@ test.describe("on a phone", () => {
     expect((card.attachments as { name: string }[]).map((a) => a.name)).toEqual(["bottom", "point1"]);
     expect(errors).toEqual([]);
   });
+  test("a part that's too heavy says so before Add, and the reason shows right above Add (#49)", async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await page.getByRole("banner").getByRole("button", { name: "Build", exact: true }).tap();
+    const add = mine(page).getByRole("button", { name: "Add an ingredient" });
+    await add.scrollIntoViewIfNeeded();
+    const chooser = page.waitForEvent("filechooser");
+    await add.tap();
+    await (await chooser).setFiles(wheelStl("big_block.stl"));
+    const ed = editor(page);
+    await expect(ed).toBeVisible();
+    await ed.getByRole("textbox", { name: "What is it called?" }).fill("Big block");
+
+    // Read as centimetres and made of steel, the wheel is 60 cm across and far too heavy:
+    // the sheet says so next to the weight, with what to change, before anyone taps Add.
+    await ed.getByLabel("The file's units").selectOption("cm");
+    await ed.getByLabel("Made of").selectOption("steel");
+    const weight = ed.locator("#ce-mass");
+    await expect(weight).toHaveText(/^Weighs about \d+ kg: too heavy \(the limit is 50 kg\)\. Try a lighter material, or check the file's units\.$/);
+    await expect(weight).toHaveClass(/ce-out--bad/);
+
+    // Tapping Add from the top of the sheet: the reason shows where the person is looking, right above Add.
+    await page.locator("#card-editor").evaluate((x) => x.scrollTo(0, 0));
+    const addBtn = ed.getByRole("button", { name: "Add to My ingredients" });
+    await addBtn.tap();
+    const alert = ed.getByRole("alert");
+    await expect(alert).toHaveText(/too heavy \(the limit is 50 kg\)/);
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    const a = (await alert.boundingBox())!;
+    const b = (await addBtn.boundingBox())!;
+    expect(a.y + a.height, "the reason sits above Add, not under it").toBeLessThanOrEqual(b.y + 1);
+    expect(b.y + b.height).toBeLessThanOrEqual(844);
+    // Nothing covers it: the topmost element at its centre is the reason itself.
+    const onTop = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest(".ce-error") !== null, [a.x + a.width / 2, a.y + a.height / 2]);
+    expect(onTop, "the reason isn't covered").toBe(true);
+    await expect(ed).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/a9-card-editor-too-heavy-phone.png` });
+    // Audit with the sheet scrolled to its end: mid-sheet, axe counts controls half under the sticky
+    // footer as too small (the same was true of the sticky Add bar before), though they scroll into reach.
+    await page.locator("#card-editor").evaluate((x) => x.scrollTo(0, x.scrollHeight));
+    await audit(page, "card editor too heavy, phone");
+
+    // Plastic at this size is still too heavy (about 70 kg); the right units fix it: the warning goes, and Add works.
+    await ed.getByLabel("Made of").selectOption("plastic");
+    await expect(weight).toHaveText(/too heavy/);
+    await ed.getByLabel("The file's units").selectOption("mm");
+    await expect(weight).not.toHaveClass(/ce-out--bad/);
+    await expect(weight).toHaveText(/^Weighs about \d+ g\.$/);
+    // The refusal was about the card as it was: once the card changes, it goes.
+    await expect(alert).toBeHidden();
+    await addBtn.tap();
+    await expect(ed).toBeHidden();
+    await expect(page.locator(".ui-toast")).toHaveText('Added "Big block" to My ingredients.');
+    expect(errors).toEqual([]);
+  });
 });
 
 test("desktop: an MJCF model through the same editor (no units to pick)", async ({ page }) => {
