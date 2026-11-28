@@ -106,7 +106,7 @@ test.describe("check it on this device (phone)", () => {
     await expect.poll(async () => (await check(page)).verdict, { timeout: 120_000 }).not.toBeNull();
     expect((await check(page)).verdict).toEqual({ kind: "verified", message: "Verified on this device: it did exactly what was claimed." });
     expect(fetched).toEqual([`${HF}/model.safetensors`]);
-    await expect(status(page)).toHaveText("Verified on this device: it did exactly what was claimed.");
+    await expect(status(page)).toHaveText("Verified on this device: average lap time 12.26 s over 8 runs, exactly as claimed.");
     await expect(checkButton(page)).toBeVisible();
 
     // Details: what this device measured, apart from what the sharer says.

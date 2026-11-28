@@ -28,9 +28,9 @@ import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
 import { isStarterProgram, STARTER_CODE, STARTER_PYTHON } from "./control/starters";
-import { claimSummary, deviceDetails, shareDetails } from "./share/details";
+import { claimSummary, deviceDetails, sharedBrainCheckWords, sharedRunToast, shareDetails, verdictLine } from "./share/details";
 import { claimCommand, isStandardClaim, standardSeeds } from "./policy/score";
-import { compareEngine } from "./share/version";
+import { compareEngine, type VerifyOutcome } from "./share/version";
 
 /** The remix bar's line for a claim not measured from the world's standard starts (#95). */
 const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measured from the world's standard starting spots, so it can't be checked.";
@@ -556,6 +556,20 @@ async function main(): Promise<void> {
      * "made for a different body" (Watch and Check hidden) unless it was made
      * for exactly this body; changing the body back offers it again.
      */
+    /** The last check's verdict, for tests (`__paiSim.check()`). */
+    let checkVerdict: VerifyOutcome | null = null;
+    /** The world the last verdict was for: the hint only repeats it while the brain drives in that world (#64). */
+    let checkVerdictEnv: string | null = null;
+    /**
+     * #64: whether what's on screen is the world the last check ran in (true
+     * before any check). Another world, or a scene that isn't a world (the
+     * arm, a file), isn't what was checked.
+     */
+    const inVerdictWorld = (): boolean =>
+      checkVerdictEnv === null || (cur.sceneId === BUILD_SCENE && (cur.envId ?? DEFAULT_ENV_ID) === checkVerdictEnv);
+    /** What the last finished check found, for the shared brain driving in the world it was checked in. */
+    const checkedHere = (): VerifyOutcome["kind"] | null =>
+      checkVerdict && checkVerdictEnv !== null && inVerdictWorld() ? checkVerdict.kind : null;
     const refreshPolicyFit = () => {
       brainPanel?.setFit(ownBrain && !madeForThisBody(ownBrain.brain.policy, builtSpec) ? otherBodyNote("attached") : null);
       // A6 box 5: a lap time belongs to the body and world it was measured on.
@@ -569,6 +583,8 @@ async function main(): Promise<void> {
         brainPanel?.setTiming("idle", watchMod.CLAIM_DROPPED);
       }
       if (!remixBar) return;
+      // #64 QA: the bar's share prompt only stands in the world the check verified in.
+      remixBar.setVerdictHere(inVerdictWorld());
       const policy = opened?.robot ? opened.policy : undefined;
       if (!policy) return remixBar.setPolicyFit(null);
       if (madeForThisBody(policy, builtSpec)) return remixBar.setPolicyFit(null);
@@ -577,8 +593,6 @@ async function main(): Promise<void> {
 
     /** A6: "Check it on this device" in progress (abort to cancel). */
     let checking: AbortController | null = null;
-    /** The last check's verdict, for tests (`__paiSim.check()`). */
-    let checkVerdict: { kind: string; reason?: string; message: string } | null = null;
     /** The check's time limit (tests shorten it with `__paiSim.setCheckTimeout`). */
     let checkTimeoutMs: number | undefined;
     /** For a brain that reads a steering command: how to steer it, for the hint. */
@@ -725,7 +739,7 @@ async function main(): Promise<void> {
         live
         ? liveOwn
           ? `Your robot's brain is driving${steerHint(live, touch)} · ${view}`
-          : `The shared brain is driving (not checked on this device yet)${steerHint(live, touch)} · ${view}`
+          : `The shared brain is driving${sharedBrainCheckWords(checkedHere())}${steerHint(live, touch)} · ${view}`
         : program
         ? `Your program is driving · ${view}`
         : cur.reach
@@ -786,6 +800,8 @@ async function main(): Promise<void> {
       if (!keepCamera) view.frame(sim);
       trackRobot();
       old.dispose();
+      // #64 QA: a scene that isn't a world (Hello, the arm, a file) wasn't what the check verified.
+      remixBar?.setVerdictHere(inVerdictWorld());
       syncUi();
     };
 
@@ -1066,12 +1082,7 @@ async function main(): Promise<void> {
         banner.update(goal.status);
       }
       remixBar?.setWatching("running");
-      if (announce)
-        toast(
-          live.steerable
-            ? "Its brain is driving. Steer it with the arrows; left alone, this is the shared run. It hasn't been checked on this device yet."
-            : "Its brain is driving. This is the shared run; it hasn't been checked on this device yet.",
-        );
+      if (announce) toast(sharedRunToast(live.steerable, checkedHere()));
       syncUi();
     };
 
@@ -1193,7 +1204,8 @@ async function main(): Promise<void> {
       const env = shared.env ?? DEFAULT_ENV_ID;
       checkVerdict = null;
       remixBar?.setChecking("running", "Getting the robot's brain file and checking its fingerprint…");
-      remixBar?.setDeviceDetails([]);
+      remixBar?.setDeviceDetails([], shareDetails(shared));
+      syncUi();
       let mod: typeof import("./policy/watch") | null = null;
       let run: import("./policy/verify").CheckRun | null;
       try {
@@ -1230,14 +1242,20 @@ async function main(): Promise<void> {
           ? ({ kind: "didnt-finish", message: "Didn't finish on this device, so the result wasn't checked." } as const)
           : ({ kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${WATCH_FAILED}` } as const);
       checkVerdict = { ...outcome };
-      remixBar?.setChecking("idle", outcome.message, outcome.kind);
+      checkVerdictEnv = env;
+      remixBar?.setVerdictHere(inVerdictWorld());
+      // #64: a verified line keeps the number it verified; Details and the hint agree with it.
+      remixBar?.setChecking("idle", verdictLine(shared, outcome), outcome.kind);
       remixBar?.setDeviceDetails(
         deviceDetails({
           outcome,
           traceHash: run?.ok ? run.traceHash : undefined,
           score: run?.ok ? { env: shared.env, value: run.score, runs: run.runs } : undefined,
         }),
+        // A check that didn't finish found nothing, so the claim still reads "not checked yet".
+        shareDetails(shared, outcome.kind !== "didnt-finish"),
       );
+      syncUi();
     };
 
     const stopProgram = (message: string) => {
@@ -1407,6 +1425,8 @@ async function main(): Promise<void> {
           policy && shared.result && linkBrainFits && !offStandard
             ? { start: () => void startChecking(shared, policy, shared.result!), stop: () => checking?.abort() }
             : undefined,
+        // #64: after "verified", sharing your own copy is the next step.
+        share: (opener) => void shareDialog.open(opener),
         afterDismiss: $<HTMLButtonElement>("#share-toggle"),
       });
       refreshPolicyFit();

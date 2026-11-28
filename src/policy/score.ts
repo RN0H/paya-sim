@@ -179,6 +179,17 @@ export function formatClaimScore(env: string | undefined, score: number, runs: n
   return kind ? `${kind.label}: ${value} ${kind.unit} ${over}` : `Score: ${value} ${over}`;
 }
 
+/**
+ * The same score as a phrase for inside a sentence ("average lap time
+ * 12.26 s over 8 runs"), for the check's verdict line (#64).
+ */
+export function claimScorePhrase(env: string | undefined, score: number, runs: number): string {
+  const kind = env && Object.prototype.hasOwnProperty.call(CLAIM_SCORES, env) ? CLAIM_SCORES[env] : undefined;
+  const value = Number.isFinite(score) ? score.toFixed(2) : String(score);
+  const over = `over ${runs} ${runs === 1 ? "run" : "runs"}`;
+  return kind ? `${kind.label.toLowerCase()} ${value} ${kind.unit} ${over}` : `a score of ${value} ${over}`;
+}
+
 /** Why a check measured no score in this world, in plain words. */
 export function unfinishedWords(env: string | null | undefined): string {
   const kind = env && Object.prototype.hasOwnProperty.call(CLAIM_SCORES, env) ? CLAIM_SCORES[env] : undefined;

@@ -130,7 +130,7 @@ test.describe("A6 on a phone", () => {
     await checkButton(page).tap();
     await expect.poll(async () => (await page.evaluate(() => window.__paiSim.check())).verdict, { timeout: 120_000 }).not.toBeNull();
     expect((await page.evaluate(() => window.__paiSim.check())).verdict?.kind).toBe("verified");
-    await expect(bar(page).locator(".remix-check")).toHaveText("Verified on this device: it did exactly what was claimed.");
+    await expect(bar(page).locator(".remix-check")).toHaveText("Verified on this device: average lap time 12.26 s over 8 runs, exactly as claimed.");
     await page.screenshot({ path: `${SHOTS}/policy-remix-phone-verified.png` });
 
     // Remix: rename the robot (same body, so the brain still fits it).
