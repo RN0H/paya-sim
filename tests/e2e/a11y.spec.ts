@@ -496,6 +496,49 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
+// #54: a part refused because it would touch the ground, in the builder's alert.
+const RULER = JSON.stringify({
+  format: "paya-ingredient",
+  version: 1,
+  card: {
+    name: "Ruler",
+    material: "plastic",
+    attachments: [
+      { name: "end", pos: [-0.15, 0, 0], axis: [-1, 0, 0] },
+      { name: "base", pos: [0, 0, -0.003], axis: [0, 0, -1] },
+    ],
+    joint: "none",
+    collision: "box",
+    license: "MIT",
+  },
+  shape: { kind: "mjcf", xml: '<geom name="bar" type="box" size="0.15 0.015 0.003"/>' },
+});
+for (const scheme of ["light", "dark"] as const) {
+  for (const [size, device] of [["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ["desktop", {}]] as const) {
+    test.describe(`a part refused at the ground, ${size}, ${scheme}`, () => {
+      test.use({ ...device, colorScheme: scheme });
+      test(`a part that would touch the ground passes the accessibility check (${size}, ${scheme})`, async ({ page }) => {
+        const errors = watchErrors(page);
+        await open(page, "./?env=playground");
+        await header(page).getByRole("button", { name: "Build", exact: true }).click();
+        const builder = panel(page, "Build your robot");
+        await builder.getByRole("region", { name: "My ingredients" }).locator('input[type="file"]').setInputFiles({ name: "ruler.json", mimeType: "application/json", buffer: Buffer.from(RULER) });
+        await builder.getByRole("button", { name: "Put on robot: Ruler" }).click();
+        const row = builder.getByRole("region", { name: "On your robot" }).getByRole("listitem");
+        await row.getByRole("combobox", { name: "Where Ruler goes" }).selectOption("front");
+        await expect.poll(async () => (await page.evaluate(() => window.__paiSim.builderSpec())).ingredients?.[0]?.spot).toBe("front");
+        await row.getByRole("combobox", { name: "Touches at: which point of Ruler touches the robot" }).selectOption({ label: "base" });
+        const alert = builder.getByRole("alert").filter({ hasText: "would touch the ground" });
+        await expect(alert).toBeVisible();
+        await alert.scrollIntoViewIfNeeded();
+        await audit(page, "a part refused because it would touch the ground");
+        await page.screenshot({ path: `${SHOTS}/a11y-ground-refused-${size}-${scheme}.png` });
+        expect(errors).toEqual([]);
+      });
+    });
+  }
+}
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 

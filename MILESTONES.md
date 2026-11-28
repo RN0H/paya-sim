@@ -1627,10 +1627,18 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   ellipsoid, `fromto`, nested bodies, every rotation form), checked against
   MuJoCo's own floor distances. The builder says `"Ruler" would touch the
   ground at the front. Try it on top, or pick another attachment point.` and
-  keeps the last robot that worked. Tests: `tests/unit/mountGround.test.ts`
+  keeps the last robot that worked. A part on top that reaches down past the
+  robot is told to pick another point instead. A second check on the built
+  model (`fittedGroundProblems`, `src/robot/mountCheck.ts`, run by
+  `loadBuild` and when a recipe opens) measures every shape that collides,
+  so a mesh part whose fitted collision box reaches lower than the mesh is
+  refused too. Tests: `tests/unit/mountGround.test.ts`
   (agreement with MuJoCo; the issue's ruler and heavy bar; a settle check:
   every fixture part on every spot, point and wheel size is refused or moves
   the robot under 2 cm in 0.5 s with no input) and
-  `tests/e2e/mountGround.spec.ts` (phone). Left: the goal clock still starts
+  `tests/e2e/mountGround.spec.ts` (phone), plus a step in `a11y.spec.ts`
+  (phone and desktop, light and dark). Left: hinge parts are checked only
+  where they start, and nested bodies of a part aren't excluded from the
+  wheels (older behaviour). The goal clock still starts
   on any motion rather than driver input (the issue's last suggestion; not
   needed once nothing kicks the robot, so left for the owner to decide).

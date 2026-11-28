@@ -31,7 +31,7 @@ const JOINT_ARMATURE = 0.0005;
 /** How far a "slide" part can move out from the chassis (m). Its axis points into the chassis, so it moves between -this and 0. */
 const SLIDE_RANGE = 0.01;
 /** How close to the ground (m, at rest) a fitted part may come. */
-const GROUND_CLEARANCE = 0.003;
+export const GROUND_CLEARANCE = 0.003;
 /** The colour ingredients are drawn in (as in the card editor). */
 const PART_RGBA = "0.85 0.6 0.3 1";
 /** The simpler shape a mesh part collides as, drawn see-through over the mesh (as in the card editor's preview). */
@@ -160,7 +160,15 @@ function z2vec(dir: Vec3): Quat {
 /** How far a geom reaches below its centre, given its type, sizes and orientation. */
 function geomDepth(type: string, size: number[], quat: Quat): number {
   // The z component of each of the geom's own axes, in the robot's frame.
-  const az = [rotate(quat, [1, 0, 0])[2], rotate(quat, [0, 1, 0])[2], rotate(quat, [0, 0, 1])[2]] as Vec3;
+  return depthBelowCentre(type, size, [rotate(quat, [1, 0, 0])[2], rotate(quat, [0, 1, 0])[2], rotate(quat, [0, 0, 1])[2]]);
+}
+
+/**
+ * How far a primitive geom (sphere, capsule, cylinder, ellipsoid, box)
+ * reaches below its centre. `az`: the up (z) component of each of the
+ * geom's own x, y and z axes.
+ */
+export function depthBelowCentre(type: string, size: readonly number[], az: Vec3): number {
   const s = (i: number) => Math.abs(size[i] ?? 0);
   switch (type) {
     case "sphere":
@@ -211,6 +219,13 @@ export function fragmentLowestZ(els: readonly MjcfElement[], at: { pos: Vec3; qu
     }
   }
   return low;
+}
+
+/** Why a part can't go where it would touch the ground, and what to try instead. */
+export function groundWords(name: string, spot: MountSpot): string {
+  return spot === "top"
+    ? `"${name}" reaches down past the robot and would touch the ground. Pick another attachment point, or use a smaller part.`
+    : `"${name}" would touch the ground ${spotWords(spot)}. Try it on top, or pick another attachment point.`;
 }
 
 /** Where a fitted ingredient's body sits in the robot's frame. */
@@ -265,7 +280,7 @@ ${body.replace(`rgba="${PART_RGBA}"`, `rgba="${FITTED_RGBA}"`)}`;
         low = fragmentLowestZ(prep.fragment, pose);
       }
       if (low < -wheel.radius + GROUND_CLEARANCE) {
-        reasons.push(`"${card.name}" would touch the ground ${spotWords(m.spot)}. Try it on top, or pick another attachment point.`);
+        reasons.push(groundWords(card.name, m.spot));
         return;
       }
     }

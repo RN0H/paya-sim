@@ -6,7 +6,9 @@
  * - `fragmentLowestZ` (src/robot/mount.ts) finds an MJCF part's lowest
  *   point exactly as MuJoCo places its geoms (checked against MuJoCo's own
  *   plane distances).
- * - A part that would reach into the ground is refused in plain words.
+ * - A part that would reach into the ground is refused in plain words,
+ *   including a mesh part whose fitted collision box reaches lower than
+ *   the mesh itself (`fittedGroundProblems`, src/robot/mountCheck.ts).
  * - Settle check: for every fixture part on every spot and attachment
  *   point, either it's refused, or the robot left alone for 0.5 s moves
  *   less than 2 cm and never goes unstable.
@@ -17,6 +19,7 @@ import { loadEngine, Sim, type Mujoco } from "../../src/physics/engine";
 import { ROBOT_BODY } from "../../src/robot/compile";
 import { parseMjcfFragment, validateIngredient, type IngredientPackage, type PreparedIngredient } from "../../src/robot/ingredient";
 import { fragmentLowestZ, mountParts, quatBetween } from "../../src/robot/mount";
+import { fittedGroundProblems } from "../../src/robot/mountCheck";
 import { MOUNT_SPOTS, SPEC_VERSION, type MountSpot, type RobotSpec } from "../../src/robot/spec";
 import { envScene, findEnv } from "../../src/envs";
 
@@ -119,6 +122,32 @@ const ruler = (xml = `<geom name="bar" type="box" size="0.15 0.015 0.003"/>`): I
   shape: { kind: "mjcf", xml },
 });
 
+/** An L-shaped mesh part (8 × 7 cm, 2 cm wide, 0.5 kg), attached at (0, 0, 4 cm) with the given axis; it collides as a box. */
+function lMesh(axis: Vec3): IngredientPackage {
+  const poly: [number, number][] = [[0, 0], [0.08, 0], [0.08, 0.008], [0.008, 0.008], [0.008, 0.07], [0, 0.07]];
+  const W = 0.01;
+  let stl = "solid l\n";
+  const tri = (a: number[], b: number[], c: number[]) => (stl += `facet normal 0 0 0\nouter loop\nvertex ${a.join(" ")}\nvertex ${b.join(" ")}\nvertex ${c.join(" ")}\nendloop\nendfacet\n`);
+  const P = (p: [number, number], y: number) => [p[0], y, p[1]];
+  for (const [a, b, c] of [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]] as const) {
+    tri(P(poly[a]!, -W), P(poly[c]!, -W), P(poly[b]!, -W));
+    tri(P(poly[a]!, W), P(poly[b]!, W), P(poly[c]!, W));
+  }
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!;
+    const b = poly[(i + 1) % poly.length]!;
+    tri(P(a, -W), P(b, -W), P(b, W));
+    tri(P(a, -W), P(b, W), P(a, W));
+  }
+  stl += "endsolid l\n";
+  return {
+    format: "paya-ingredient",
+    version: 1,
+    card: { name: "L part", material: "plastic", mass: 0.5, attachments: [{ name: "p", pos: [0, 0, 0.04], axis }], joint: "none", collision: "box", license: "MIT" },
+    shape: { kind: "stl", data: Buffer.from(stl).toString("base64") },
+  };
+}
+
 function gate(pkg: IngredientPackage | Uint8Array): PreparedIngredient {
   const checked = validateIngredient(mj, pkg instanceof Uint8Array ? pkg : JSON.stringify(pkg));
   if (!checked.ok) throw new Error(checked.reasons.join(" "));
@@ -146,6 +175,43 @@ describe("a part that would reach into the ground is refused", () => {
     expect(on(prep, "back", 1).ok).toBe(false);
   });
 
+  it("on top, a part that reaches down past the robot is told to pick another point, not to go on top", () => {
+    const leg = gate(ruler(`<geom name="leg" type="capsule" size="0.01" fromto="0 0.15 0 0 0.15 -0.2"/>`));
+    const r = on(leg, "top", 1);
+    expect(r.ok ? "" : r.reasons.join(" ")).toBe(`"Ruler" reaches down past the robot and would touch the ground. Pick another attachment point, or use a smaller part.`);
+  });
+
+  it("a mesh part whose fitted collision box reaches lower than the mesh is refused on the built robot", () => {
+    const prep = gate(lMesh([-1, 0, 0]));
+    const spec: RobotSpec = { ...base(), ingredients: [{ id: "e".repeat(64), spot: "front", point: 0 }] };
+    const mounted = mountParts(spec, () => prep);
+    // Its vertices clear the ground, so the part's own numbers let it through...
+    expect(mounted.ok).toBe(true);
+    if (!mounted.ok) return;
+    const built = envScene(findEnv("playground"), spec, mounted.value);
+    if (!built.ok) throw new Error(built.errors.join(" "));
+    const sim = new Sim(mj, built.xml);
+    try {
+      // ...but the box MuJoCo fits around it reaches into the floor.
+      expect(fittedGroundProblems(sim, spec, () => "L part")).toEqual([`"L part" would touch the ground at the front. Try it on top, or pick another attachment point.`]);
+    } finally {
+      sim.dispose();
+    }
+    // The same part on top is fine, and a robot with no parts has nothing to say.
+    const top: RobotSpec = { ...base(), ingredients: [{ id: "e".repeat(64), spot: "top", point: 0 }] };
+    const topMounted = mountParts(top, () => prep);
+    if (!topMounted.ok) throw new Error(topMounted.reasons.join(" "));
+    const topBuilt = envScene(findEnv("playground"), top, topMounted.value);
+    if (!topBuilt.ok) throw new Error(topBuilt.errors.join(" "));
+    const topSim = new Sim(mj, topBuilt.xml);
+    try {
+      expect(fittedGroundProblems(topSim, top, () => "L part")).toEqual([]);
+      expect(fittedGroundProblems(topSim, base(), () => "L part")).toEqual([]);
+    } finally {
+      topSim.dispose();
+    }
+  });
+
   it("only geoms count: a big site (a marker that touches nothing) below the part doesn't refuse it", () => {
     const prep = gate(ruler(`<geom name="bar" type="box" size="0.15 0.015 0.003"/><site name="mark" type="sphere" size="0.01" pos="0 0 -0.5"/>`));
     expect(on(prep, "top", 1).ok).toBe(true);
@@ -158,6 +224,7 @@ describe("settle check: a part that fits doesn't kick the robot", () => {
     ["heavy bar", gate(ruler(`<geom name="bar" type="box" size="0.95 0.02 0.02" mass="50"/>`))],
     ["stick", gate(ruler(`<geom name="bar" type="capsule" size="0.01" fromto="-0.15 0 0 0.15 0 0"/>`))],
     ["bracket", gate(new Uint8Array(readFileSync(new URL("../fixtures/ingredients/bracket-mjcf.json", import.meta.url))))],
+    ...([[-1, 0, 0], [0, 1, 0], [-1, 0, -1], [1, 0, 1]] as Vec3[]).map((axis): [string, PreparedIngredient] => [`L mesh ${axis.join(",")}`, gate(lMesh(axis))]),
     ["wheel", gate(new Uint8Array(readFileSync(new URL("../fixtures/ingredients/wheel-stl.json", import.meta.url))))],
   ];
 
@@ -167,7 +234,7 @@ describe("settle check: a part that fits doesn't kick the robot", () => {
     for (const [name, prep] of fixtures()) {
       for (const spot of MOUNT_SPOTS) {
         for (let point = 0; point < prep.pkg.card.attachments.length; point++) {
-          for (const wheels of ["wheel_small", "wheel_large"]) {
+          for (const wheels of ["wheel_small", "wheel_large"] as const) {
             const spec = { ...base(), wheels };
             const mounted = on(prep, spot, point, spec);
             if (!mounted.ok) {
@@ -178,6 +245,11 @@ describe("settle check: a part that fits doesn't kick the robot", () => {
             if (!built.ok) throw new Error(built.errors.join(" "));
             const sim = new Sim(mj, built.xml);
             try {
+              // The app's second check, on the built model (main.ts does the same).
+              if (fittedGroundProblems(sim, { ...spec, ingredients: [{ id: "e".repeat(64), spot, point }] }, () => name).length) {
+                refused++;
+                continue;
+              }
               const id = sim.bodyId(ROBOT_BODY);
               const p0 = Array.from(sim.data.xpos.slice(3 * id, 3 * id + 3) as ArrayLike<number>);
               for (let i = 0; i < Math.round(0.5 / sim.timestep); i++) sim.step();

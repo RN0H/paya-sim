@@ -63,8 +63,11 @@ test("a part that would reach into the ground is refused, and the rover stays pu
   await expect.poll(async () => (await spec(page)).ingredients?.[0]?.spot).toBe("front");
   const errorsBox = builder(page).locator(".b-errors").first();
   await expect(errorsBox).toBeHidden();
-  await page.waitForTimeout(500);
+  // Fitted there, the rover settles where it is: no kick.
+  const fitted = await rover(page);
+  await page.waitForTimeout(800);
   const before = await rover(page);
+  expect(Math.hypot(before[0] - fitted[0], before[1] - fitted[1], before[2] - fitted[2])).toBeLessThan(0.02);
 
   // Touching at its flat base, it would stand 15 cm down into the floor: refused, in plain words.
   const touches = row.getByRole("combobox", { name: "Touches at: which point of Ruler touches the robot" });

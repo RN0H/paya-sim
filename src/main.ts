@@ -19,6 +19,7 @@ import { looksLikeIngredientFile, privateIngredientsMessage } from "./ui/myIngre
 import { fetchIngredient, ingredientRef, linkProblem, notTheSameFile, DOWNLOAD_TIMEOUT_MS, PART_CHANGED, PART_MISSING, partUnusable, receiverMessage, recipeIngredients, refsForMounts } from "./ui/shareIngredientModel";
 import { validateIngredient, type PreparedIngredient } from "./robot/ingredient";
 import { mountParts } from "./robot/mount";
+import { fittedGroundProblems } from "./robot/mountCheck";
 import { ROBOT_BODY } from "./robot/compile";
 import { DEFAULT_ENV_ID, ENVIRONMENTS, envScene, findEnv, GoalTracker, simView, type EnvView, type TrackedStatus } from "./envs";
 import { GoalBanner } from "./ui/goalBanner";
@@ -312,7 +313,14 @@ async function main(): Promise<void> {
       try {
         if (fitProblem) throw new Error(fitProblem);
         if (!built.ok) throw new Error(built.errors.join(" "));
-        first = makeCurrent(new Sim(mj, built.xml), BUILD_SCENE, opened.env!);
+        const sim = new Sim(mj, built.xml);
+        const robot = opened.robot;
+        const grounded = fittedGroundProblems(sim, robot, (i) => checkedParts.get(robot.ingredients![i]!.id)?.pkg.card.name ?? "This part");
+        if (grounded.length) {
+          sim.dispose();
+          throw new Error(grounded.join(" "));
+        }
+        first = makeCurrent(sim, BUILD_SCENE, opened.env!);
         envId = opened.env!;
         initialSpec = opened.robot;
       } catch (err) {
@@ -839,6 +847,12 @@ async function main(): Promise<void> {
         sim = new Sim(mj, built.xml);
       } catch (err) {
         return friendlyLoadError(err);
+      }
+      // A mesh part collides as the shape fitted around it, which can reach lower than the mesh (#54).
+      const grounded = fittedGroundProblems(sim, spec, (i) => checkedParts.get(spec.ingredients![i]!.id)?.pkg.card.name ?? "This part");
+      if (grounded.length) {
+        sim.dispose();
+        return grounded.join(" ");
       }
       loadSeq++;
       // Rebuilding the robot keeps the user's view; only re-frame when coming
