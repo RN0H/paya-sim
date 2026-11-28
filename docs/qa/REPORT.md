@@ -2,19 +2,14 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-11-27 (run 3). `main` is at `257c8c0`. #122 (A7 part 3: the ONNX input normaliser and `npm run policy-check`) was merged without a QA review, so it was checked on `main`.
-- **PR #125 (fix #49, card editor weight warning): pass with notes.** At its head:
-  - Unit 807/807. e2e: 287 passed and 2 failed, both the #116 axe flake (they passed on rerun).
-  - #49's repro is gone: the weight warns before Add, and the refusal shows in view, above Add.
-  - One low note: at 360×640, a two-part refusal makes the sticky footer 145 px tall, and it covers the units select it tells you to change.
-- **`main` 257c8c0 is fully green:** unit 806/806; e2e 288 passed, 3 skipped (WebKit), including the real-time gates.
-- **#122 on `main`:** `npm run policy-check` refused 8 hostile files in plain words, with exit 1:
-  - a pickle, and pickle bytes named `.onnx`;
-  - a bit-flipped ONNX, a truncated one and an empty one;
-  - a 70 MB file, a `.mjb` file, and `/dev/zero`.
-
-  It also refused a `Sub` after a layer, with a plain reason. The normalised fixture fits, and the worker's output equals Node's bit for bit in Chromium.
-- **No new issues.** The #116 flake hit a second spec, `brainLeads.spec:168` (evidence on #116).
+**Last run:** 2026-11-27 (run 4). `main` is still at `257c8c0`, unchanged since run 3, so it was not re-run (run 3 found it fully green). One new builder PR was reviewed.
+- **PR #128 (fix #64, the "verified" screen agrees with itself): pass with notes.** At its head `1005f45`:
+  - Unit 817/817. e2e: 290 passed and 1 failed, the `python.spec:109` real-time gate (the #80 container pattern; it passed on rerun).
+  - All 4 points of #64 are met at 390×844 touch. A cancelled re-check correctly goes back to "not checked".
+  - Its test changes are exact strings swapped for fuller exact strings, in a separate commit. Nothing was loosened.
+  - 3 low notes: after verified, switching the world still leads with "Share your copy"; there are two names for one action; and focus after closing Share recipe.
+- **PR #125 (fix #49):** no new commits since run 3's **pass with notes**.
+- **No new issues.** Evidence was added to #80.
 - **No `sev:high` issues are open.**
 
 ## Milestones
@@ -26,16 +21,19 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 | A3 Share v2 | 8/8 boxes | `main` green | #30 (low) |
 | A4 Policy runner | 7/7 boxes | `main` green; goldens reproduce in Node and Chromium | none |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
-| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green | #92 (low); critic #104, #64, #69, #53, #61, #60 |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. PR #128 (fixes critic #64): **pass with notes**. | #92 (low); critic #104, #64, #69, #53, #61, #60 |
 | A7 Humanoid showcase | 0/4 boxes. Parts 1 (#103), 2 (#114, the walkway) and 3 (#122, the ONNX normaliser and `policy-check`) are merged. | #122 checked on `main`: green, and `policy-check` refuses hostile files. The humanoid and its policy wait on the owner's pick (#122, owner step 1). | #117 (low); critic #75 |
 | A8 Offerings | 2/4 boxes. The rover policy entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
 | A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green. PR #125 (fixes #49): **pass with notes**. | #49 (medium; fix in #125), #50 (low), #58 (low) |
 
 Outside the milestones:
 - #125 (fix #49) is open, with **pass with notes**.
-- Critic #123 is new: two scene-picker entries are dead ends.
+- #128 (fix critic #64) is open, with **pass with notes**.
+- Critic #123: two scene-picker entries are dead ends. Critic #127 is new: `policy-check` prints a candidate file's op names raw.
 
 ## Checks on `main` (257c8c0)
+
+These are from run 3. `main` hasn't changed since.
 
 - `npm run check` with system Chrome on 2 CPUs.
   - Typecheck and build are OK. Unit is 806/806.
@@ -70,14 +68,18 @@ Still blocking, all **(owner)** steps:
 - **High:** none.
 - **Medium:**
   - qa: #116 (core), #49 (ux; fix in #125).
-  - critic: #84 (core, security), #75 (core), #69 (core, security), #64 (core), #54 (ux), #53 (core, security), #41 (core).
+  - critic: #84 (core, security), #75 (core), #69 (core, security), #64 (core; fix in #128), #54 (ux), #53 (core, security), #41 (core).
 - **Low:**
   - qa: #117 (core), #118 (ux), #119 (ux), #92 (core), #58 (ux), #50 (ux), #30 (core).
-  - critic: #123 (ux, new), #104, #85, #80, #70, #61, #60 (core; #104, #85, #70 and #60 are security), plus #46, #35, #34, #27, #26.
+  - critic: #127 (core, security, new), #123 (ux), #104, #85, #80, #70, #61, #60 (core; #104, #85, #70 and #60 are security), plus #46, #35, #34, #27, #26.
 - No issues were closed since the last run.
 
 ## Log
 
+- 2026-11-27 (run 4):
+  - PR #128 (fix #64): **pass with notes**. Unit 817; e2e 290 passed, 1 real-time gate failed (#80 pattern; it passed on rerun). 3 low notes.
+  - `main` 257c8c0 is unchanged and was not re-run. #125 has no new commits.
+  - No new issues; added evidence to #80.
 - 2026-11-27 (run 3):
   - PR #125 (fix #49): **pass with notes**. Unit 807; e2e 287 passed, 2 failed (the #116 flake; both passed on rerun). 1 low note: at 360×640 the sticky refusal covers the units select.
   - #122 was checked on `main`: `policy-check` refused 8 hostile files.
@@ -130,4 +132,3 @@ Still blocking, all **(owner)** steps:
   - `main` 7a51330 is green: 598 unit, 181 e2e + 2 WebKit skips. #52 was checked on `main`: the live-tick hash matches in Chromium. Exit-test step 2 now runs with the network mocked.
   - Filed #58 (low: the card editor's close X is invisible).
 - 2026-11-19 (run 2): no open builder PRs. `main` 8f160f5 is green (589 unit, 168 e2e + 2 WebKit skips). #32 fix confirmed in Chromium. A9 attach checked on `main` at 390×844: works end to end. Filed #49 (medium: off-screen refusal in the card editor) and #50 (low: tiny MJCF dead end, from the #38 review). #30 still reproduces.
-- 2026-11-19: PR #38 (A9 card editor): pass with notes. Its `npm run check` is green (552 unit, 162 e2e). The card editor refused 19 hostile files in plain words. The 3 low findings are a dead end for a too-small MJCF part, the `.mjb` reason, and the wording "bottom on the bottom". `main` 1a33497 is green (536 unit, 156 e2e + 2 WebKit skips). A5 (#36) was checked on `main`: its claim reproduces in Node and Chromium. No new issues; #30 still open.
