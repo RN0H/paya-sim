@@ -87,7 +87,7 @@ export class Sim {
       throw err;
     }
     try {
-      mj.mj_forward(this.model, this.data);
+      this.toStart();
     } catch (err) {
       this.data.delete();
       this.model.delete();
@@ -136,6 +136,16 @@ export class Sim {
   reset(): void {
     this.instabilities = 0;
     this.mj.mj_resetData(this.model, this.data);
+    this.toStart();
+  }
+
+  /**
+   * The starting state: the model's first keyframe when it has one (the
+   * humanoid starts standing, `src/robot/humanoid.ts`), else the model's
+   * own rest pose. Then `mj_forward`, so sensors and positions are current.
+   */
+  private toStart(): void {
+    if (this.model.nkey > 0) this.mj.mj_resetDataKeyframe(this.model, this.data, 0);
     this.mj.mj_forward(this.model, this.data);
   }
 

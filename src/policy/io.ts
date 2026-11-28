@@ -10,6 +10,10 @@
  *   velocities `a`..`b` inclusive (`qpos:<a>` for one), e.g. `qvel:0-5`.
  *   Numbered from the robot's root (its free joint), so props in the
  *   environment (sumo's box) never shift them;
+ * - `qpos_rel:<a>-<b>`: the same joint positions minus the robot's
+ *   starting pose (the model's first keyframe, e.g. the humanoid's
+ *   standing pose; the model's rest pose if it has none). Walking brains
+ *   read their joints this way (mjlab's `joint_pos_rel`);
  * - `prev_action`: the network's previous raw output (zeros at the start);
  * - `time`: simulated seconds since the run started;
  * - `command` (1 to 3 numbers): the steering command, in the fixed order
@@ -34,7 +38,7 @@ import type { PolicyIO } from "../share/link";
 import { fsincos2pi } from "./fmath";
 import { inputSize, outputSize, type Mlp } from "./mlp";
 
-export const OBSERVATION_SOURCES = ["sensor:<name>", "qpos:<a>-<b>", "qvel:<a>-<b>", "prev_action", "time", "command", "phase:<seconds>"] as const;
+export const OBSERVATION_SOURCES = ["sensor:<name>", "qpos:<a>-<b>", "qpos_rel:<a>-<b>", "qvel:<a>-<b>", "prev_action", "time", "command", "phase:<seconds>"] as const;
 
 /** Steering from a person: forward and turn (left positive), each -1 to 1 (the drive pad's `DriveCommand`). */
 export interface Steering {
@@ -91,7 +95,7 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp, steer?: SteerSource
   const root = robotRoot(sim);
 
   for (const { source, size } of io.observation) {
-    const range = /^(qpos|qvel):(\d{1,5})(?:-(\d{1,5}))?$/.exec(source);
+    const range = /^(qpos|qpos_rel|qvel):(\d{1,5})(?:-(\d{1,5}))?$/.exec(source);
     if (source.startsWith("sensor:")) {
       const name = source.slice(7);
       const id = sensors.indexOf(name);
@@ -104,15 +108,21 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp, steer?: SteerSource
       if (dim !== size) errors.push(`The sensor "${name}" gives ${dim} number${dim === 1 ? "" : "s"}, but the brain expects ${size}.`);
       readers.push({ size, read: (s, _p, out, at) => { const d = s.data.sensordata; for (let i = 0; i < size; i++) out[at + i] = d[adr + i]!; } });
     } else if (range) {
-      const kind = range[1] as "qpos" | "qvel";
+      const kind = range[1] as "qpos" | "qpos_rel" | "qvel";
+      const pos = kind !== "qvel";
       const a = Number(range[2]);
       const b = range[3] === undefined ? a : Number(range[3]);
-      const base = kind === "qpos" ? root.qpos : root.qvel;
-      const limit = (kind === "qpos" ? sim.model.nq : sim.model.nv) - base;
-      const what = kind === "qpos" ? "joint positions" : "joint speeds";
+      const base = pos ? root.qpos : root.qvel;
+      const limit = (pos ? sim.model.nq : sim.model.nv) - base;
+      const what = pos ? "joint positions" : "joint speeds";
       if (b < a || b >= limit) errors.push(`The brain reads ${what} ${a}–${b} (${kind}), but this robot only has ${limit} (numbered 0–${limit - 1}).`);
       else if (b - a + 1 !== size) errors.push(`"${source}" is ${b - a + 1} numbers, but the brain's contract says ${size}.`);
-      readers.push({ size, read: (s, _p, out, at) => { const d = kind === "qpos" ? s.data.qpos : s.data.qvel; for (let i = 0; i < size; i++) out[at + i] = d[base + a + i]!; } });
+      if (kind === "qpos_rel") {
+        const start = startPose(sim);
+        readers.push({ size, read: (s, _p, out, at) => { const d = s.data.qpos; for (let i = 0; i < size; i++) out[at + i] = d[base + a + i]! - (start[base + a + i] ?? 0); } });
+      } else {
+        readers.push({ size, read: (s, _p, out, at) => { const d = kind === "qpos" ? s.data.qpos : s.data.qvel; for (let i = 0; i < size; i++) out[at + i] = d[base + a + i]!; } });
+      }
     } else if (source === "prev_action") {
       if (size !== actions) errors.push(`"prev_action" is ${actions} numbers (one per motor), but the brain's contract says ${size}.`);
       readers.push({ size, read: (_s, prev, out, at) => { for (let i = 0; i < size; i++) out[at + i] = prev[i] ?? 0; } });
@@ -194,6 +204,13 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp, steer?: SteerSource
     },
   };
   return { ok: true, binding };
+}
+
+/** The model's starting joint positions (as `Sim` starts it): its first keyframe, or its rest pose `qpos0`. Copied once at bind time. */
+function startPose(sim: Sim): Float64Array {
+  const m = sim.model;
+  const src = (m.nkey > 0 ? m.key_qpos : m.qpos0) as ArrayLike<number>;
+  return Float64Array.from({ length: m.nq }, (_, i) => src[i]!);
 }
 
 /** Where the robot's own joints start in qpos / qvel: its root free joint, or 0 when there isn't one. */

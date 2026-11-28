@@ -38,6 +38,7 @@ const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measure
 import { recipeMjz } from "./share/mjz";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
+import type { HumanoidReply } from "./policy/humanoidTrial";
 import type { PolicyClaimReply, PolicyClaimRequest, PolicyParseReply, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
 import type { LivePolicy } from "./policy/live";
 import { madeForThisBody, otherBodyNote } from "./policy/fit";
@@ -138,6 +139,8 @@ export interface TestHooks {
   policyRollout(req: PolicyRolloutRequest): Promise<PolicyRolloutReply>;
   /** A5: parse a brain file, then measure its claim (claim.ts) with this page's MuJoCo. */
   policyClaim(req: PolicyClaimRequest): Promise<PolicyClaimReply>;
+  /** A7: the G1 humanoid's physics and brain path in this page (testHooks.ts `humanoidCheck`). */
+  humanoidCheck(seconds: number): Promise<HumanoidReply>;
   /**
    * A3/A4: the shared brain playing in the live sim ("Watch it drive itself"):
    * its state, why it stopped, policy ticks so far, and the trace hash of
@@ -213,6 +216,7 @@ async function main(): Promise<void> {
     policyParse: () => Promise.resolve({ error: "not ready", layers: [] }),
     policyRollout: () => Promise.resolve({ error: "not ready", runs: [] }),
     policyClaim: () => Promise.resolve({ error: "not ready", score: null, traceHash: "", laps: [] }),
+    humanoidCheck: () => Promise.reject(new Error("not ready")),
     policy: () => ({ state: "none", error: null, ticks: 0, trace: { steps: 0, hash: null } }),
     ownBrain: () => null,
     check: () => ({ running: false, verdict: null }),
@@ -1597,6 +1601,7 @@ async function main(): Promise<void> {
       policyParse: async (bytes: number[], format: WeightFormat, name: string, padTo?: number, probe?: number[]) => (await import("./policy/testHooks")).policyParse(bytes, format, name, padTo, probe),
       policyRollout: async (req: PolicyRolloutRequest) => (await import("./policy/testHooks")).policyRollout(mj, req),
       policyClaim: async (req: PolicyClaimRequest) => (await import("./policy/testHooks")).policyClaim(mj, req),
+      humanoidCheck: async (seconds: number) => (await import("./policy/testHooks")).humanoidCheck(mj, seconds),
       policy: () => ({
         state: live ? (live.driver.state === "failed" ? "failed" : "running") : liveLoading ? "loading" : liveError ? "failed" : "none",
         error: live?.driver.error ?? liveError,
