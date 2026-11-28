@@ -2,52 +2,48 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-11-27 (run 4). `main` is still at `257c8c0`, unchanged since run 3, so it was not re-run (run 3 found it fully green). One new builder PR was reviewed.
-- **PR #128 (fix #64, the "verified" screen agrees with itself): pass with notes.** At its head `1005f45`:
-  - Unit 817/817. e2e: 290 passed and 1 failed, the `python.spec:109` real-time gate (the #80 container pattern; it passed on rerun).
-  - All 4 points of #64 are met at 390×844 touch. A cancelled re-check correctly goes back to "not checked".
-  - Its test changes are exact strings swapped for fuller exact strings, in a separate commit. Nothing was loosened.
-  - 3 low notes: after verified, switching the world still leads with "Share your copy"; there are two names for one action; and focus after closing Share recipe.
-- **PR #125 (fix #49):** no new commits since run 3's **pass with notes**.
-- **No new issues.** Evidence was added to #80.
-- **No `sev:high` issues are open.**
+**Last run:** 2026-11-28. Tested `main` at `0c00097` (#125, #128 and #124 merged since the last run) and builder PR #131 at `c65638f`.
+- **PR #131 (fixes critic #54: a part reaching into the ground kicks the robot): pass with notes.**
+  - Unit 839/839. e2e: 294 passed and 3 failed, all known flakes (the #116 dark-axe flake ×2 and the #80 real-time gate ×1). All 3 passed on rerun.
+  - The ruler and the 50 kg bar from #54 no longer move the rover at 390×844 touch.
+  - Not done, and left to the owner: the clock starting on driver input. The recipe-link path is covered by unit tests only.
+  - 1 low note: on a phone the refusal sits at the bottom edge, under the "Added" toast.
+- **`main` `0c00097`:** unit 818/818. e2e: 289 passed and 3 failed (#116 ×2, #80 ×1). All 3 passed on rerun.
+  - #64's and #49's specs (`verifiedAgrees`, `cardEditor`) are green.
+- **#116 is now hitting every full run.** It flaked in both of today's runs, 4 times in total, including a phone variant for the first time. It makes `npm run check` red for every builder. Evidence is on #116.
+- **No new issues. No `sev:high` issues are open.**
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen, including the new 360×640 and walkway steps. One flake remains (#116). | #58 (low), #116 (medium) |
+| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen on rerun. The #116 flake now hits every full run. | #58 (low), #116 (medium) |
 | A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run); the tour is green on `main` | none |
 | A3 Share v2 | 8/8 boxes | `main` green | #30 (low) |
 | A4 Policy runner | 7/7 boxes | `main` green; goldens reproduce in Node and Chromium | none |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
-| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. PR #128 (fixes critic #64): **pass with notes**. | #92 (low); critic #104, #64, #69, #53, #61, #60 |
-| A7 Humanoid showcase | 0/4 boxes. Parts 1 (#103), 2 (#114, the walkway) and 3 (#122, the ONNX normaliser and `policy-check`) are merged. | #122 checked on `main`: green, and `policy-check` refuses hostile files. The humanoid and its policy wait on the owner's pick (#122, owner step 1). | #117 (low); critic #75 |
-| A8 Offerings | 2/4 boxes. The rover policy entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
-| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green. PR #125 (fixes #49): **pass with notes**. | #49 (medium; fix in #125), #50 (low), #58 (low) |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #128 (fixes #64) is merged, and `verifiedAgrees` is green. | #92 (low); critic #129 (new, medium), #104, #69, #53, #61, #60 |
+| A7 Humanoid showcase | 0/4 boxes. Parts 1–3 are merged (#103, #114, #122). | Waits on the owner's pick of humanoid and policy. | #117 (low); critic #75 |
+| A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
+| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green. #125 (fixes #49) is merged. PR #131 (fixes critic #54): **pass with notes**. | #50 (low), #58 (low); critic #54 (fix in #131) |
 
 Outside the milestones:
-- #125 (fix #49) is open, with **pass with notes**.
-- #128 (fix critic #64) is open, with **pass with notes**.
-- Critic #123: two scene-picker entries are dead ends. Critic #127 is new: `policy-check` prints a candidate file's op names raw.
+- PR #131 (fixes critic #54) is open, with **pass with notes**.
+- Critic #129 is new: on a shared brain link, "Dismiss" erases the verified result.
 
-## Checks on `main` (257c8c0)
-
-These are from run 3. `main` hasn't changed since.
+## Checks on `main` (0c00097)
 
 - `npm run check` with system Chrome on 2 CPUs.
-  - Typecheck and build are OK. Unit is 806/806.
-  - e2e: 288 passed, 3 skipped (WebKit), 0 failed, in 26.5 min. That includes the real-time gates and every axe step.
-- **Determinism:**
-  - The goldens reproduce in Node (unit).
-  - In Chromium, the line and walkway claims say "Verified".
-  - The normalised ONNX brain's worker output equals Node's bit for bit (`onnxInputScaling.spec`).
+  - Typecheck and build are OK. Unit is 818/818, including the golden traces and hashes in Node.
+  - e2e: 289 passed, 3 skipped (WebKit) and 3 failed, in 27.2 min. All 3 passed on rerun:
+    - `brainLeads:168` and `steerBrain:158`: dark axe, #116.
+    - `code:113`: the real-time gate, #80.
+- **Determinism:** the goldens reproduce in Node. In Chromium, the line claim says "Verified" (`checkOnDevice` and `verifiedAgrees` are green).
 - **Ground rules:**
   - `@mujoco/mujoco` is exactly `3.17.0`.
   - There's no WebGPU.
-  - The new specs make no network calls.
-  - #122 changed `tests/` by additions only.
-- **WebKit is still unavailable.** The sandbox blocks Playwright's browser download, so every WebKit check is an **(owner)** check.
+  - Since `257c8c0`, `tests/` changes are additions, plus #128's exact strings swapped for fuller exact strings (reviewed last run).
+- **WebKit is still unavailable.** The sandbox blocks Playwright's browser download (`cdn.playwright.dev` returns 403), so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
 
@@ -55,8 +51,8 @@ Unchanged. It runs in Chromium at 390×844 touch, standing in for WebKit, with t
 
 1. **Open a shared recipe with a policy and a claim: works.**
 2. **Weights download and the hash checks out: works, with the network mocked.**
-3. **Policy runs, the score matches, "verified on this device": works.** Critic #64 and #104 are rough edges.
-4. **Remix and share their own link: works.**
+3. **Policy runs, the score matches, "verified on this device": works.** The verdict now keeps its number (#64 is fixed). Critic #129: "Dismiss" erases the verdict.
+4. **Remix and share their own link: works.** "Share your copy" now leads.
 
 Still blocking, all **(owner)** steps:
 - the real Hugging Face upload of the A5 brain;
@@ -67,15 +63,19 @@ Still blocking, all **(owner)** steps:
 
 - **High:** none.
 - **Medium:**
-  - qa: #116 (core), #49 (ux; fix in #125).
-  - critic: #84 (core, security), #75 (core), #69 (core, security), #64 (core; fix in #128), #54 (ux), #53 (core, security), #41 (core).
+  - qa: #116 (core).
+  - critic: #129 (ux, new), #84 (core, security), #75 (core), #69 (core, security), #54 (ux; fix in #131), #53 (core, security), #41 (core).
 - **Low:**
   - qa: #117 (core), #118 (ux), #119 (ux), #92 (core), #58 (ux), #50 (ux), #30 (core).
-  - critic: #127 (core, security, new), #123 (ux), #104, #85, #80, #70, #61, #60 (core; #104, #85, #70 and #60 are security), plus #46, #35, #34, #27, #26.
-- No issues were closed since the last run.
+  - critic: #127, #104, #85, #70 and #60 (core, security); #123 (ux); #80 and #61 (core); and #46, #35, #34, #27, #26.
+- **Closed since the last run:** #64 (by #128) and #49 (by #125).
 
 ## Log
 
+- 2026-11-28:
+  - PR #131 (fix #54): **pass with notes**. Unit 839; e2e 294 passed, 3 known flakes, all passed on rerun. 1 low note: the refusal sits at the phone's bottom edge.
+  - `main` 0c00097: unit 818; e2e 289 passed, 3 known flakes, all passed on rerun.
+  - No new issues. Added evidence to #116 (4 flakes in 2 runs, now on a phone too) and to #80.
 - 2026-11-27 (run 4):
   - PR #128 (fix #64): **pass with notes**. Unit 817; e2e 290 passed, 1 real-time gate failed (#80 pattern; it passed on rerun). 3 low notes.
   - `main` 257c8c0 is unchanged and was not re-run. #125 has no new commits.
@@ -131,4 +131,3 @@ Still blocking, all **(owner)** steps:
   - 10 hostile receiver links were all refused with plain reasons, with 0 off-allow-list requests except via an HF 302 (low).
   - `main` 7a51330 is green: 598 unit, 181 e2e + 2 WebKit skips. #52 was checked on `main`: the live-tick hash matches in Chromium. Exit-test step 2 now runs with the network mocked.
   - Filed #58 (low: the card editor's close X is invisible).
-- 2026-11-19 (run 2): no open builder PRs. `main` 8f160f5 is green (589 unit, 168 e2e + 2 WebKit skips). #32 fix confirmed in Chromium. A9 attach checked on `main` at 390×844: works end to end. Filed #49 (medium: off-screen refusal in the card editor) and #50 (low: tiny MJCF dead end, from the #38 review). #30 still reproduces.
