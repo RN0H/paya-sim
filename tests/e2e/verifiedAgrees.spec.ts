@@ -125,6 +125,9 @@ for (const size of [
       await page.screenshot({ path: `${SHOTS}/verified-agrees-${size.name}.png` });
       await bar(page).getByRole("button", { name: "Stop watching" }).click();
 
+      // The bar's sentence says where Share recipe is (QA on #128).
+      await expect(bar(page).locator(".remix-text")).toContainText("To get a link to your copy, use Share recipe (the share button at the top).");
+
       // Changing the body hides the brain, and the share prompt goes with it; changing it back brings it back.
       const builder = page.getByRole("complementary", { name: "Build your robot" });
       await page.getByRole("button", { name: "Build", exact: true }).click();
@@ -138,10 +141,33 @@ for (const size of [
       await expect(bar(page).locator(".remix-fit")).toHaveText("");
       await expect(shareCopy(page)).toBeVisible();
 
-      // "Share your copy" opens Share recipe.
+      // QA on #128: in another world the check says nothing about this copy, so no share prompt; back again, it returns.
+      const world = page.getByRole("combobox", { name: "Environment" });
+      const checkedIn = await world.inputValue();
+      await world.selectOption({ label: "Maze" });
+      await expect(shareCopy(page)).toBeHidden();
+      expect(await actions(page)).not.toContain("*Share your copy");
+      await world.selectOption(checkedIn);
+      await expect(shareCopy(page)).toBeVisible();
+      expect(await isPrimary(page, "Share your copy")).toBe(true);
+
+      // "Share your copy" opens Share recipe, and closing it returns focus to that button.
       await shareCopy(page).click();
-      await expect(page.getByRole("dialog", { name: "Share recipe" })).toBeVisible();
+      const dialog = page.getByRole("dialog", { name: "Share recipe" });
+      await expect(dialog).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/verified-share-${size.name}.png` });
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(shareCopy(page)).toBeFocused();
+      // Closed from the header's toggle instead, focus stays on the toggle.
+      await shareCopy(page).click();
+      await expect(dialog).toBeVisible();
+      await page.locator("#share-toggle").click();
+      await expect(dialog).toBeHidden();
+      await expect(page.locator("#share-toggle")).toBeFocused();
+      // A scene that isn't a world wasn't checked either: no share prompt there.
+      await page.getByRole("combobox", { name: "Scene" }).selectOption({ label: "Robot arm" });
+      await expect(shareCopy(page)).toBeHidden();
       expect(errors).toEqual([]);
     });
   });
