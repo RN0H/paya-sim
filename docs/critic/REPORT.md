@@ -2,26 +2,27 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-27, 14 PT · `main` at `257c8c0` · focus **B: attack the system** (eighth B run).
+**This run:** 2026-11-27, 22 PT · `main` at `257c8c0` · focus **C: product, architecture and novelty** (eighth C run).
 
-- **New on `main` since the last run (`9776e67`):** #122, A7 part 3. It adds an ONNX input normaliser (up to 4 `Sub`/`Div` by constants before the first layer) and `npm run policy-check`, a CLI for the owner to vet downloaded candidate brains.
-- This PR also carries this morning's A run (06 PT, same SHA), which wasn't merged yet. Its deep dive is kept below.
-- Earlier B runs covered the worker sandbox, links, claims and seeds, parts, steering, scene words, storage and soaks. This run attacks the two new surfaces and re-checks the baseline: CSP, third-party requests, `npm audit` and licences.
+- **`main` since the last C run (`9776e67`):** one commit, #122 (A7 part 3: ONNX `Sub`/`Div` normaliser and `npm run policy-check`), already attacked in the 14 PT B run.
+- Earlier C runs covered: the moat, claims for programs, throughput, the landscape, A7's value. **New angle this run: how far a recipe can travel**, meaning hosting, first-load weight and origin, measured, plus a landscape refresh and code-growth numbers.
+- In flight: #128 (fix #64, the "verified" screen) and #125 (fix #49). Good: both are on the exit-test and newcomer paths the last runs ranked first.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-researched (see C, 22 PT). Checkable results are still the moat. |
-| Quality | 6 | → | The `Sub`/`Div` parser refused all 6 malformed shapes I tried (see the deep dive) with plain-words reasons. QA's 3 e2e failures (#80, #116) are still open. |
-| Usefulness | 7 | → | 06 PT: hand-driving wins happen (Playground 14.3 s, Sumo 3.5 s, Walkway 12.5 s), but a win ends at a one-line banner and the link forgets it. `policy-check` lets the owner reject a bad candidate in seconds. |
-| Accessibility | 7 | → | 06 PT: win and loss messages also go to a polite live region (`#goal-live`), and the pad stays at 44 px or more. #26 and #46 are still open. |
-| Security | 6 | → | No exploit in the page. The new CLI shows untrusted file text raw, so a crafted `.onnx` fakes a "Fits" verdict on screen (#127, low). Still 0 third-party requests, CSP unchanged, `npm audit` 0. |
+| Novelty | 7 | → | MuJoCo WASM Play now advertises "share a reproducible link" where the URL fully describes the model, and mjswan is at 0.5. **The link-is-the-sim idea is no longer ours alone.** Results a stranger's phone checks are still unmatched. |
+| Quality | 6 | → | 806/806 unit tests pass in 23 s. `main.ts` grew from 1,014 to 1,851 lines in 9 days (+83%), and it is the one file every feature touches. QA's e2e flakes (#116, #80) are still open. |
+| Usefulness | 7 | → | Unchanged on `main`: hand-driven wins still evaporate (06 PT run). A recipe can't currently reach anyone off the owner's Wi-Fi (deep dive). |
+| Accessibility | 7 | → | On the LAN: interactive in 2.3 s and moving in 4.1 s on a 4×-throttled phone. Off the LAN on slow 4G: **58 s** to the first screen (deep dive, #27). |
+| Security | 6 | → | Not re-tested (B ran at 14 PT). 0 third-party requests on load and drive this run. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-27 (C, 22 PT) | 257c8c0 | 2.26 s‡ | 4.10 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 | 2026-11-27 (B, 14 PT) | 257c8c0 | 1.37 s‡ | 3.05 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.96 (HUD 1.00) | 36 (lite mode) |
 | 2026-11-27 (A, 06 PT) | 257c8c0 | 1.51 s‡ | 3.77 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 | 2026-11-26 (C, 22 PT) | 9776e67 | 2.03 s‡ | 3.64 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 26 (lite mode) |
@@ -31,115 +32,85 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-25 (B, 14 PT) | c5f067d | 1.82 s‡ | 3.53 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 31 (lite mode) |
 | 2026-11-25 (A, 06 PT) | a84af33 | 1.73 s‡ | 3.81 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.97 (HUD 1.00) | 31 (lite mode) |
 | 2026-11-24 (C, 22 PT) | a84af33 | 2.32 s‡ | 4.34 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.01 (HUD 1.00) | 22–29 (lite mode) |
-| 2026-11-24 (B, 14 PT) | 55f84da | 2.20 s‡ | 4.16 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 24–27 (lite mode) |
+
 ‡Median of 3 runs. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: 1.91, 1.37 and 1.37 s to interactive, and 3.73, 2.66 and 3.05 s to moving.
-- RTF is sim time over wall time across 20 s of scripted driving. This run's 0.96 includes the script's own per-second calls into the page; the HUD read 1.00.
-- Requests: all went to `localhost:4173` (0 third-party). The main chunk is 906 kB (254 kB gzipped). The WASM is still served uncompressed (#27).
+- This run: 2.33, 2.26 and 2.07 s to interactive, and 4.29, 4.10 and 4.07 s to moving. RTF is sim time over wall time across 20 s of scripted driving (0.998).
+- **New this run, first open over an emulated mobile network (same throttle):**
+
+| Network | As served today | Same `dist/`, brotli |
+|---|---|---|
+| 9 Mbps, 60 ms | 11.95 s interactive / 14.15 s moving | 3.93 s / 5.74 s |
+| 1.6 Mbps, 150 ms | **58.3 s / 60.1 s** | 13.2 s / 14.7 s |
+
+- Requests: all went to `localhost:4173` (0 third-party). The main chunk is 906 kB (253 kB gzipped). Blockly (824 kB) and the workers load lazily. The WASM is 10.93 MB raw, 2.68 MB gzip and 2.02 MB brotli.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **The three owner steps are still the bottleneck. This is day 10.**
-   - Upload the A5 brain.
-   - Decide A6 box 2 (the critic recommends **check on tap**, see #60).
-   - Run `policyRemix` once on the iPhone.
-
-   iPhone bit-exactness is still the riskiest untested assumption, and no builder run can test it.
-2. **Make a win a share moment, and make the challenges into a taste test.** This is the newcomer-side fix, and it is cheap. Today a win is a one-line green banner with no next step. The link you share afterwards forgets the win. The kitchen's "taste test" ("whose payasam is sweeter?") never appears in the UI. *Better:*
-   - On success, show **"Share your time"** (opens Share recipe with the result in it) and **"Next challenge"**.
-   - Put a hand-driven result in the link as a claim, the same way programs get one. Record the pad input per physics step (a few hundred bytes run-length encoded) and replay it. The sim is deterministic, so a receiver's phone can check "Scout pushed the box out in 3.5 s" exactly, and then race it.
-
-   That gives checkable results to the people who don't program, which is most newcomers. It reuses the A6 claim machinery, and it is the first thing a newcomer would actually send a friend. See deep dive 1.
-3. **Fix the exit-test screen before more A7 scaffolding** (carried over): #64, #53 and #41, core lane. #122 is careful work, but it is still A7 scaffolding for a humanoid the owner hasn't picked.
+1. **Decide where recipes live before the exit test, not after.** This needs the owner's decision.
+   - Today every link begins with the laptop's LAN address. A recipe reaches only people on the same Wi-Fi, while the laptop is awake and keeps that IP.
+   - The exit test ("someone shares… a person opens the link on an iPhone") can pass with the owner sharing to themselves. That proves the engine, not the mission.
+   - *Cheapest test (about 15 min, no code):* put `dist/` on any static HTTPS host at an unguessable path. Open an existing recipe on a phone on **cellular**. Check that "Watch it drive itself" verifies there.
+   - That one step also measures the riskiest open assumption, iPhone bit-exactness (day 11), and the real first-load time.
+   - The share format is origin-free (`#s=` fragment), so nothing in the code has to change. See the deep dive.
+2. **Make the first open survive a phone network** (#27, now with numbers). Serve the WASM compressed, and cache hashed assets as immutable. On slow 4G that is 58 s → 13 s with zero app changes. This belongs in the hosting step above. It is the biggest single accessibility win available.
+3. **Make a win a share moment** (carried over from 06 PT): "Share your time" and "Next challenge" on success, plus hand-driven claims (record the pad inputs and replay them deterministically). This gives checkable results to the newcomers who don't program.
 
 Still standing:
-- **One `printable()` for every outside string** (link, part, brain file, file name), for both the page and the terminal. It closes #85, #70 and the new #127 as one class, in about an hour.
+- The A5 brain upload and the A6 box 2 decision (**check on tap** recommended, #60) are owner steps.
+- One `printable()` for every outside string (#85, #70, #127).
 - #84: programs have no memory budget.
-- #27: the WASM is uncompressed.
 
-## Deep dive: attacking A7 part 3
+## Deep dive: how far does a recipe travel?
 
-**Threat model, updated.** Brain files now come from three sources:
-- share links, fetched from any host (#60);
-- the person's own files;
-- **third-party model hubs, vetted by the owner with a CLI**.
+**1. The product promise vs the hosting rule.**
+- The mission says "anyone with a link". Ground rule 3 says the site runs on the owner's laptop over Wi-Fi.
+- Both are reasonable for now, but every recipe made today has `http://<laptop-ip>:<port>/pai-sim/` baked into it.
 
-This adds two risks:
-- the parser reads a brain differently from how its trainer ran it, so a claim describes the wrong brain;
-- the vetting tool can be lied to.
+Consequences, from the origin model rather than a bug:
+- **Off the LAN, links are dead.** A recipe pasted into a group chat opens for nobody outside the house.
+- **When the laptop's IP changes, the origin changes.** Old links break, and everything kept per origin is silently left behind: My ingredients (IndexedDB, `src/ui/ingredientDb.ts`) and first-run state (`localStorage`). Nothing is deleted, but it becomes unreachable, and a newcomer would think it was lost.
+- **Plain HTTP.** The team already handled the worst trap, writing its own SHA-256 because `crypto.subtle` needs a secure context (`src/share/hash.ts:12`), and clipboard fallbacks (`src/ui/share.ts:52`). Each future feature (service worker or offline, `navigator.share`, WebGPU, persistent storage) will hit the same wall, and each will need a workaround that HTTPS hosting would make unnecessary.
 
-**1. The `Sub`/`Div` normaliser holds** (`src/policy/onnx.ts`, the `case "Sub": case "Div"` block). Crafted files went through the page's own worker (`__paiSim.policyParse`):
+*What better looks like:* treat **hosting as an alpha milestone box (owner)**, not a post-alpha nicety.
+- Any static HTTPS host works, since the build is fully static and needs no backend: GitHub Pages on a paid plan, or any free static host serving the private build.
+- Add a "Paste a recipe" box that accepts any `#s=` text whatever host it came from (the first screen already has a "pasted link" choice; it should accept a link from a *different* origin). Recipes then outlive any one address.
 
-| Case | Result |
+**2. First-load weight is the real accessibility budget off the LAN.**
+- On the laptop's Wi-Fi the 10.93 MB WASM is invisible: 2.3 s to interactive.
+- On 1.6 Mbps it takes 58 s. On 9 Mbps it takes 12 s.
+- Brotli cuts both by about 4× (table above). I measured with the same `dist/` behind a 20-line server, with no app change.
+- The JS is already lean: 253 kB gzipped main chunk, with Blockly, workers and the card editor split out.
+- After compression, the next lever is *perceived* speed. Show the welcome choices before the WASM finishes, and start the WASM fetch from a `<link rel="preload">` in the HTML. Today `dist/index.html` preloads only two small JS modules, so the 11 MB fetch starts only after the main script runs.
+
+**3. Landscape refresh** (web research this run).
+- [MuJoCo WASM Play](https://mujoco-wasm-play.readthedocs.io/en/latest/): a static viewer where "the URL fully describes what is loaded", with shareable reproducible links. This is the first competitor doing link-as-state with MuJoCo. It is a viewer: no builder, no programming, no claims.
+- [mjswan](https://pypi.org/project/mjswan/0.5.0/) reached 0.5 and targets static-site ONNX demos.
+- Educational sims (RoboBlockly, [RoboScape Online](https://lab.dev.vanderbilt.edu/live/2024/08/13/roboscape-online/)) have sharing and communities, but with accounts and servers.
+
+| Where Paya Sim stands | Compared with others |
 |---|---|
-| `x - c`, then `x / c` | Accepted. Output matched by hand. |
-| `c - x` (the observation as the second input) | Refused. |
-| 5 steps | Refused (the limit is 4). |
-| Constant shaped `[4,1]` | Refused. |
-| Observation declared 1 wide before a 4-wide layer (ONNX Runtime would broadcast it) | Refused. |
-| Divide by `-0` | Refused ("division by zero"). |
-| Divide by `1e-320` (subnormal) | Accepted, and the output is ±Inf. At run time `act()` refuses non-finite outputs (`src/policy/io.ts:190`), so the motors never see it. |
-| Normaliser in the file *and* in `io.json` | Refused (`io.ts:159`). |
+| **Ahead** | Results a stranger's device checks bit-for-bit, with no account and no server |
+| **Equal** | Link-as-state; browser MuJoCo on phones |
+| **Behind** | Reach: the others are on public HTTPS today |
 
-*Better (hardening, not a fault):* refuse a divisor whose reciprocal overflows (`!Number.isFinite(1 / c)`) at parse time. A brain that can only ever output Inf would then be rejected when it is attached, not when it is driven.
+**4. Architecture for the next year.**
+- **`src/main.ts` is the growth risk.** It went from 1,014 to 1,851 lines in 9 days (+83%). It holds the test hooks, the driver choice, the goal loop and the panel wiring.
+  - Every milestone edits it, so it is where lane collisions and regressions will happen.
+  - *Better:* split out a `src/app/session.ts` (which robot, which driver and which claim are active, as a small state machine with unit tests) before A7's humanoid adds a third driver.
+- **The share format is in good shape.**
+  - v1 links are pinned by protected fixtures (`tests/share/v1-links.json`).
+  - Engine-version links are fixtures too (`engine-links.json`), and canonical hashes are golden.
+  - Its remaining longevity hole is semantic, not syntactic: claims don't name the part or world version (#41).
+  - The parts library and worlds haven't changed since 11-19, so no claim has broken yet. That is luck, not design.
+- **Tests:** 806 unit tests in 23 s, which is healthy. There are 233 e2e `test()` calls. QA reports about 40 min per e2e run and 2 known flakes. A faster tagged "exit-test path" e2e subset (about 5 min) would let builders run the contract on every change.
 
-**2. The vetting tool can be lied to (#127, filed).** `policy-check` prints op names, domains and file names from the file without escaping. A 441-byte file whose dead-end nodes carry ANSI and newline op names made the terminal show "Operations in the file: Gemm, Relu / Fits the exact runner: 2 layers, 1,154 numbers / Inputs: 8, outputs: 2". I rendered the output in xterm.js and checked it by eye. The real LSTM refusal was printed but concealed by `ESC[8m`. The exit code stays 1, so automation is safe; a person reading the screen isn't. Op names with a right-to-left override also reach the page's error banner unchanged (the #85 class). *Better:* one `printable()` helper (Top 3 item 3), with the verdict printed last.
-
-**3. Stress.** 300 parses in a row:
-- left the heap flat (10 → 10 MB after GC);
-- left no workers behind;
-- kept the live sim at RTF 1.00.
-
-Each parse took about **480 ms** for a 400-byte file (unthrottled), probably from starting a fresh worker each time. That is invisible for one attach, but it would be the bottleneck for a "try these 20 candidates" page or a checker that loops. *Better:* keep one parse worker alive for the session, or measure before deciding.
-
-**4. Baseline re-checked:**
-- CSP is unchanged. `connect-src https:` still allows any host for brain fetches; that is #60's deliberate trade-off.
-- 0 third-party requests on load and drive.
-- `npm audit`: 0 vulnerabilities.
-- Production licences are all permissive (MIT, Apache-2.0, BSD, ISC, MPL-2.0, BlueOak, CC0, MIT-0).
-
-## Earlier today (A, 06 PT) deep dive: a newcomer plays every challenge by hand
-
-The setup: a first visit at 390×844, touch, 4× throttle. Tap "Drive a robot" → Scout, close the tour, then pick each challenge and drive with the on-screen pad only. Screenshots were checked by eye.
-
-**1. Wins happen, then evaporate.**
-
-| Challenge | Result by hand with Scout | What it took |
-|---|---|---|
-| Playground | "You reached the circle! Time: 14.3 s." | Steering toward the flag |
-| Sumo ring | "The box is out. You win!" in **3.5 s** | Holding ▲ |
-| Walkway | "Over the finish line! Time: 12.5 s." | Holding ▲ (7.2 s in the last run) |
-
-- The win screen is a 30 px green banner. Nothing else on screen changes, and there's no button (`#goal` has 0 buttons after success).
-- Sharing right after the Sumo win gives a 213-character link. Opened fresh, it says "Remixed from “Scout”" and a new 0:45 clock. No time, nothing to beat.
-- *Better:* see top change 2. A hand-driven claim is cheap: the inputs are three-state per wheel, and determinism is already proven at 1×, 4× and 6× throttle (2026-11-24 C run). It would make "Taste test" a real thing a newcomer does, not a word in `MILESTONES.md`. `grep -ri taste src/` finds nothing.
-
-**2. Three of five challenges teach nothing.**
-- Sumo (3.5 s) and Walkway are won by holding one button. Playground needs one turn.
-- Maze and Line track are the only two with any skill. Both open with "Tip: this one **needs** a distance sensor" (or a line sensor). That's false for a person driving, who can see the walls, and the maze's exit is drawn in green.
-- The maze goal says "the gap in the **east** wall". A newcomer looking at a tilted 3D view on a phone has no compass.
-- *Better:*
-  - Give Sumo a box that pushes back (a heavier box, or a slow opponent), so pushing needs an angle.
-  - Word the tips as "To solve it **with a program**, add a distance sensor…".
-  - Say "the green gap" instead of "east".
-- Low cost and high delight. A challenge you can't fail isn't a challenge, and a win nobody wants to share won't travel.
-
-**3. The scene picker has two dead ends (#123).**
-- "Robot arm" and "Pole on a cart" have no goal and no control, and the hint is only "Drag to look around".
-- Code offers "Drive in a square". Only after Run does it say "This scene has no robot to drive."
-- "Pole on a cart" could be the best first control toy in the app: ◀ ▶ push the cart, "keep the pole up for 10 s".
-- The two pickers (scene and challenge) also look alike to a newcomer. Choosing a challenge while on the arm silently switches back to "My robot". That works, but the header has two selects that both mean "where am I", truncated to "My robot: Sc" and "Pole on a ca" at 390 px.
-- *Better, longer term:* one "Play" picker of things you can do, robots and challenges together, with the look-only models under Open file.
-
-**4. What's good.**
-- 0 console errors across 5 challenges and 6 scenes.
-- Every win and loss message is plain and kind ("Off the track! Press Reset to try again.").
-- The "clock starts when you move" line removes a real anxiety.
-- "Use the Sensor bot" is a one-tap fix for a missing sensor.
-- 2 taps to a moving robot, now 10 runs in a row.
+**Riskiest assumption now:** "passing the exit test on the owner's Wi-Fi means a stranger can do it."
+- Cheapest test: the 15-minute static-host check in Top 3 item 1.
+- It also answers the iPhone-exactness question that has waited 11 days.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-27 22 PT (C, `257c8c0`): eighth product/architecture run, on how far a recipe can travel. Every link names the owner's laptop on Wi-Fi, so the exit test can pass while no stranger can open a recipe. Cold first open off the LAN: 12 s at 9 Mbps and **58 s at 1.6 Mbps**, against 3.9 s and 13.2 s with the same `dist/` brotli-served (evidence on #27; raise to medium once off-LAN). MuJoCo WASM Play now does URL-as-state share links, so the moat is checkable results only. `main.ts` 1,014 → 1,851 lines in 9 days; 806 unit tests green. No issues filed. Scores flat.
 - 2026-11-27 14 PT (B, `257c8c0`): eighth security run, on A7 part 3 (#122). The new ONNX `Sub`/`Div` normaliser refused every malformed shape tried (`c - x`, 5 steps, `[4,1]`, a narrow declared input, `/ -0`, and normalising twice). A subnormal divisor is accepted, but its Inf outputs are stopped at the motors. The new `policy-check` CLI prints file strings raw, so a crafted 441-byte `.onnx` shows "Fits the exact runner" and hides the refusal: filed #127 (`sev:low`, security). 300 parses: heap flat, no leaked workers, about 480 ms each. 0 third-party requests, `npm audit` 0. Scores flat.
 - 2026-11-27 06 PT (A, `257c8c0`): eighth newcomer run, playing every challenge cold by hand. Wins happen (Playground 14.3 s, Sumo 3.5 s by holding ▲, Walkway 12.5 s), then evaporate: a one-line banner, no next step, and the shared link forgets the result. "Taste test" appears nowhere in the UI. Proposed hand-driven claims (record pad inputs and replay them deterministically), so non-programmers get checkable, raceable results. Maze and line tips say a sensor is "needed" even when a person is driving. Filed #123 (`sev:low`: Robot arm and Pole on a cart are look-only dead ends). Metrics steady (1.51 s interactive, 3.77 s moving, RTF 1.00). Scores flat.
 - 2026-11-26 22 PT (C, `9776e67`): seventh product/architecture run, on what A7 part 2 (the walkway, #114) buys and where the core lane's time goes. The walkway is clean architecture (each world owns its claim command; the golden claim test guards it) but a wheeled Scout wins it by holding ▲ for 7.2 s, so it is scaffolding until a humanoid exists. Browser humanoids are now common (NVIDIA Metatron v1 G1 ONNX, nanoG1, muwanx), so A7 adds little novelty; checkable results stay the moat. The core lane holds 14 of 18 open critic issues, 4 of them medium and on the "Verified" screen. #109 fixed (11 of 30 critic issues fixed, was 7 of 28). No issues filed. Scores flat.
@@ -160,4 +131,3 @@ The setup: a first visit at 390×844, touch, 4× throttle. Tap "Drive a robot" �
 - 2026-11-19 22 PT (C, `7a51330`): second product/architecture run. "Watch it drive itself" works: brain driving 1.0 s after the tap, lap in 12.2 s, RTF 1.00. MuJoCo WASM has no SIMD (good for Safari exactness), but Safari has never been measured; proposed a `?check` page. Filed #60 (replay fetches from any host without naming it) and #61 (raw claimed score, no unit, mismatches the watched lap). Top risks: `main.ts` driver tangle, A7 policy fit. Usefulness 5→6.
 - 2026-11-19 14 PT (B, `1e4023e`): second security run. #32 fix holds against every off-origin route in JS and Python. #33 still reproduces (OPFS, Locks, device APIs). Filed #53 (Details shows link claims as checked facts, before A6) and #54 (mounted parts spawn through the floor; up to a 15 m launch). No WASM or heap leaks under stress. Security 5→6.
 - 2026-11-19 06 PT (A, `fa7c390`): second newcomer run. Card editor: polished, but made parts are a dead end and the defaults are wrong for wheels. The challenge has no hint and no success moment. Screen readers get nothing from the 3D view (#45). The editor in landscape hides Add (#46). Scores flat.
-- 2026-11-18 22 PT (C, `1a33497`): first product/architecture run. The moat is serverless checkable results; the plan builds it but doesn't give results a use (make A6 a challenge). Claims don't version the parts or worlds (#41). Inline small policies. #32 is still open while the lane moved on. Scores flat.
