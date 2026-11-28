@@ -83,23 +83,41 @@ export interface HumanoidReply {
   /** `hashSimState` after `seconds` of the G1 holding its standing pose with no brain. */
   standHash: string;
   instabilities: number;
-  /** `trialOnHumanoid` with a brain that always outputs 0, told to walk forward. */
+  /** The inputs `G1_MJLAB_IO` gives a brain after 0.5 s standing, with a made-up previous output and steering. */
+  observation: number[];
+  /** `trialOnHumanoid` with `testBrain()`, told to walk forward. */
   trial: HumanoidTrial | null;
 }
 
-/** A7: the G1 humanoid's physics and brain path, for comparing a browser with Node bit for bit (test hook `humanoidCheck`). */
+/**
+ * A fixed 99→29 network with small, varied weights (integer arithmetic,
+ * then one division), so a trial with it exercises every input and the
+ * network's arithmetic, not just the physics.
+ */
+export function testBrain(): Mlp {
+  const weight = Float64Array.from({ length: 99 * 29 }, (_, i) => (((i * 7919) % 201) - 100) / 20000);
+  const bias = Float64Array.from({ length: 29 }, (_, i) => ((i % 7) - 3) / 100);
+  return { layers: [{ inSize: 99, outSize: 29, weight, bias, activation: "tanh" }] };
+}
+
+/** A7: the G1 humanoid's physics, inputs and brain path, for comparing a browser with Node bit for bit (test hook `humanoidCheck`). */
 export function humanoidCheck(mj: Mujoco, seconds: number): HumanoidReply {
   const sim = new Sim(mj, compileHumanoid("g1"));
   let standHash: string;
   let instabilities: number;
+  let observation: number[];
   try {
-    sim.advance(seconds);
+    sim.advance(0.5);
+    const bound = bindPolicy(sim, G1_MJLAB_IO, testBrain(), () => ({ forward: 0.5, turn: -1 }));
+    if (!bound.ok) throw new Error(bound.errors.join(" "));
+    const prev = Float64Array.from({ length: 29 }, (_, i) => (i - 14) / 10);
+    observation = Array.from(bound.binding.observe(sim, prev));
+    sim.advance(seconds - 0.5);
     standHash = hashSimState({ time: sim.time, qpos: sim.data.qpos, qvel: sim.data.qvel, ctrl: sim.data.ctrl });
     instabilities = sim.instabilityCount();
   } finally {
     sim.dispose();
   }
-  const zero = { layers: [{ inSize: 99, outSize: 29, weight: new Float64Array(99 * 29), bias: new Float64Array(29), activation: "linear" as const }] };
-  const r = trialOnHumanoid(mj, zero, { forward: 1, turn: 0 }, seconds);
-  return { standHash, instabilities, trial: r.ok ? r.trial : null };
+  const r = trialOnHumanoid(mj, testBrain(), { forward: 1, turn: 0 }, seconds);
+  return { standHash, instabilities, observation, trial: r.ok ? r.trial : null };
 }

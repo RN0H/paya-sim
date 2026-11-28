@@ -55,11 +55,11 @@ for (const path of files) {
     // Pickles are refused by name, before reading a byte.
     if (lib.isPickleName(basename(full))) bytes = new Uint8Array(0);
     else if (!statSync(full).isFile()) {
-      console.log(`File: ${lib.printable(basename(full))}\nDoesn't fit: it isn't a regular file.\n`);
+      console.log(`File: ${lib.printable(basename(full))}\nDoesn't fit: it isn't a regular file.\n${lib.verdictLine(false)}\n`);
       allFit = false;
       continue;
     } else if (statSync(full).size > 64 * 1024 * 1024) {
-      console.log(`File: ${lib.printable(basename(full))}\nDoesn't fit: it's bigger than 64 MB, far over the 8 MB we run.\n`);
+      console.log(`File: ${lib.printable(basename(full))}\nDoesn't fit: it's bigger than 64 MB, far over the 8 MB we run.\n${lib.verdictLine(false)}\n`);
       allFit = false;
       continue;
     } else bytes = new Uint8Array(readFileSync(full));

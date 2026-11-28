@@ -11,7 +11,7 @@
  *   Numbered from the robot's root (its free joint), so props in the
  *   environment (sumo's box) never shift them;
  * - `qpos_rel:<a>-<b>`: the same joint positions minus the robot's
- *   starting pose (the model's first keyframe, e.g. the humanoid's
+ *   starting pose (the model's `paya_start` keyframe, e.g. the humanoid's
  *   standing pose; the model's rest pose if it has none). Walking brains
  *   read their joints this way (mjlab's `joint_pos_rel`);
  * - `prev_action`: the network's previous raw output (zeros at the start);
@@ -72,7 +72,12 @@ export interface PolicyBinding {
   observe(sim: Sim, prevAction: Float64Array): Float64Array;
   /** Write one network output to the sim's controls. False (and nothing written) if any output isn't a finite number. */
   act(sim: Sim, out: Float64Array): boolean;
-  /** Set the motors the policy drives (only those) to 0. */
+  /**
+   * Let go of the motors the policy drives (only those): each gets the
+   * command for an output of 0, its `offset` (0 when the contract has none,
+   * so a wheel stops; a humanoid's servos hold the standing pose rather than
+   * snapping to straight legs).
+   */
   release(sim: Sim): void;
 }
 
@@ -194,7 +199,7 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp, steer?: SteerSource
     },
     release(s) {
       const ctrl = s.data.ctrl;
-      for (const id of ids) ctrl[id] = 0;
+      for (let i = 0; i < actions; i++) ctrl[ids[i]!] = offset[i]!;
     },
     act(s, out) {
       if (out.length !== actions || !out.every(Number.isFinite)) return false;
@@ -206,11 +211,13 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp, steer?: SteerSource
   return { ok: true, binding };
 }
 
-/** The model's starting joint positions (as `Sim` starts it): its first keyframe, or its rest pose `qpos0`. Copied once at bind time. */
+/** The model's starting joint positions (as `Sim` starts it): its `paya_start` keyframe, or its rest pose `qpos0`. Copied once at bind time. */
 function startPose(sim: Sim): Float64Array {
   const m = sim.model;
-  const src = (m.nkey > 0 ? m.key_qpos : m.qpos0) as ArrayLike<number>;
-  return Float64Array.from({ length: m.nq }, (_, i) => src[i]!);
+  const key = sim.startKey();
+  const src = (key >= 0 ? m.key_qpos : m.qpos0) as ArrayLike<number>;
+  const at = key >= 0 ? key * m.nq : 0;
+  return Float64Array.from({ length: m.nq }, (_, i) => src[at + i]!);
 }
 
 /** Where the robot's own joints start in qpos / qvel: its root free joint, or 0 when there isn't one. */

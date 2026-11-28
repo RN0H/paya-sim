@@ -15,7 +15,7 @@ beforeAll(async () => {
 });
 
 /** Control and bidi characters a terminal acts on. */
-const CONTROL = /[\u0000-\u001f\u007f-\u009f؜‎‏‪-‮⁦-⁩]/;
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 
 const zeroBrain = (inSize: number, outSize: number): Mlp => ({
   layers: [{ inSize, outSize, weight: new Float64Array(inSize * outSize), bias: new Float64Array(outSize), activation: "linear" }],
@@ -25,7 +25,9 @@ describe("printable output (critic #127)", () => {
   it("shows escape, newline, carriage return and bidi characters instead of acting on them", () => {
     expect(printable("Gemm\u001b[8m")).toBe("Gemm\\u{1b}[8m");
     expect(printable("a\nFits the exact runner\r")).toBe("a\\u{a}Fits the exact runner\\u{d}");
-    expect(printable("x‮y⁦z\u009b")).toBe("x\\u{202e}y\\u{2066}z\\u{9b}");
+    expect(printable("x\u202ey\u2066z\u009b")).toBe("x\\u{202e}y\\u{2066}z\\u{9b}");
+    // Line and paragraph separators and zero-width characters (they can fake a line break or hide text).
+    expect(printable("a\u2028b\u2029c\u200bd\u200de\u2060f\ufeffg")).toBe("a\\u{2028}b\\u{2029}c\\u{200b}d\\u{200d}e\\u{2060}f\\u{feff}g");
     expect(printable("Gemm, Relu ×2 — café")).toBe("Gemm, Relu ×2 — café");
   });
 
@@ -35,7 +37,7 @@ describe("printable output (critic #127)", () => {
     expect(r.fits).toBe(true);
     for (const line of r.lines) expect(line).not.toMatch(CONTROL);
     expect(r.lines[0]).toContain("brain\\u{1b}[2K\\u{d}Fits.safetensors");
-    const pickle = checkCandidate(new Uint8Array(0), "evil‮.pt");
+    const pickle = checkCandidate(new Uint8Array(0), "evil\u202e.pt");
     for (const line of pickle.lines) expect(line).not.toMatch(CONTROL);
   });
 
@@ -43,8 +45,8 @@ describe("printable output (critic #127)", () => {
     expect(verdictLine(true)).toBe("Verdict: fits the exact runner.");
     expect(verdictLine(false)).toBe("Verdict: doesn't fit the exact runner.");
     expect(verdictLine(false, true)).toBe("Verdict: doesn't fit the exact runner.");
-    expect(verdictLine(true, true)).toBe("Verdict: fits the exact runner, and kept the G1 humanoid up.");
-    expect(verdictLine(true, false)).toBe("Verdict: fits the exact runner, and didn't keep the G1 humanoid up.");
+    expect(verdictLine(true, true)).toBe("Verdict: fits the exact runner, and kept the G1 humanoid up and walked it forward.");
+    expect(verdictLine(true, false)).toBe("Verdict: fits the exact runner, and didn't keep the G1 humanoid up and walking.");
   });
 });
 

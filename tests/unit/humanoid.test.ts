@@ -26,6 +26,7 @@ import {
 } from "../../src/robot/humanoid";
 import { hashSimState } from "../../src/share/hash";
 import { humanoidCheck, trialOnHumanoid } from "../../src/policy/humanoidTrial";
+import type { PolicyIO } from "../../src/share/link";
 
 let mj: Mujoco;
 beforeAll(async () => {
@@ -158,7 +159,34 @@ describe("the G1 humanoid body", () => {
       sim.data.ctrl.fill(0);
       expect(bound.binding.act(sim, new Float64Array(29))).toBe(true);
       expect(Array.from(sim.data.ctrl)).toEqual(g1StandAngles());
+      // Letting go (a brain that failed) holds the standing pose, not straight legs.
+      bound.binding.act(sim, new Float64Array(29).fill(1));
+      bound.binding.release(sim);
+      expect(Array.from(sim.data.ctrl)).toEqual(g1StandAngles());
     });
+  });
+
+  it("puts the steering command and the previous output where mjlab's brains read them", () => {
+    withSim(compileHumanoid("g1"), (sim) => {
+      const bound = bindPolicy(sim, G1_MJLAB_IO, ZERO, () => ({ forward: 1, turn: 1 }));
+      if (!bound.ok) throw new Error(bound.errors.join(" "));
+      const prev = Float64Array.from({ length: 29 }, (_, i) => i + 1);
+      const x = bound.binding.observe(sim, prev);
+      expect(Array.from(x.subarray(67, 96))).toEqual(Array.from(prev));
+      // Forward 1 m/s, no sideways (the pad has none), turning left at mjlab's top 0.5 rad/s.
+      expect(Array.from(x.subarray(96, 99))).toEqual([1, 0, 0.5]);
+    });
+  });
+
+  it("the browser check's inputs and brain are exercised for real (non-zero brain, steering, previous output)", () => {
+    const r = humanoidCheck(mj, 2);
+    expect(r.observation.length).toBe(99);
+    expect(r.observation.slice(96)).toEqual([0.5, 0, -0.5]);
+    expect(r.observation.slice(67, 70)).toEqual([-1.4, -1.3, -1.2]);
+    expect(r.observation.slice(9, 38).some((v) => v !== 0)).toBe(true); // it has moved off the standing pose
+    expect(r.trial).not.toBeNull();
+    expect(r.trial!.instabilities).toBe(0);
+    expect(r.trial!.error).toBeNull();
   });
 
   it("runs 5 s with no brain without blowing up, falls over, and the walkway says so", () => {
@@ -210,6 +238,42 @@ describe("the G1 humanoid body", () => {
     const r = trialOnHumanoid(mj, small, { forward: 0, turn: 0 }, 1);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.join(" ")).toMatch(/The brain takes 4 inputs, but its contract describes 99/);
+  });
+
+  it("Sim starts from a model's paya_start keyframe only (other keyframes in a loaded model are left alone)", () => {
+    const model = (key: string) => `<mujoco><worldbody><body name="b" pos="0 0 1"><freejoint/><geom type="sphere" size="0.1"/></body></worldbody>
+      <actuator><motor name="m" joint="j"/></actuator>
+      <keyframe><key name="${key}" time="0" qpos="0 0 3 1 0 0 0"/></keyframe></mujoco>`.replace('<freejoint/>', '<freejoint/><body><joint name="j" type="slide"/><geom type="sphere" size="0.01"/></body>');
+    withSim(model("paya_start").replace('qpos="0 0 3 1 0 0 0"', 'qpos="0 0 3 1 0 0 0 0.25" ctrl="0.5"'), (sim) => {
+      expect(sim.data.qpos[2]).toBe(3);
+      expect(sim.data.ctrl[0]).toBe(0.5);
+      sim.advance(0.1);
+      sim.reset();
+      expect(sim.data.qpos[2]).toBe(3);
+      expect(sim.data.qpos[7]).toBe(0.25);
+      expect(sim.data.ctrl[0]).toBe(0.5);
+    });
+    withSim(model("home").replace('qpos="0 0 3 1 0 0 0"', 'qpos="0 0 3 1 0 0 0 0.25"'), (sim) => {
+      expect(sim.startKey()).toBe(-1);
+      expect(sim.data.qpos[2]).toBe(1); // MuJoCo's own rest pose, as before
+    });
+  });
+
+  it("qpos_rel on a robot without a starting keyframe reads joints from its rest pose, and refuses a range it doesn't have", () => {
+    const xml = `<mujoco><worldbody><body name="${ROBOT_BODY}" pos="0 0 0.5"><freejoint name="${ROBOT_BODY}"/><geom type="sphere" size="0.1"/></body></worldbody><actuator><motor name="m" joint="${ROBOT_BODY}"/></actuator></mujoco>`;
+    withSim(xml, (sim) => {
+      const io: PolicyIO = { observation: [{ source: "qpos_rel:0-2", size: 3 }], action: { actuators: ["m"], scale: [1] }, controlHz: 50 };
+      const mlp: Mlp = { layers: [{ inSize: 3, outSize: 1, weight: new Float64Array(3), bias: new Float64Array(1), activation: "linear" }] };
+      const bound = bindPolicy(sim, io, mlp);
+      if (!bound.ok) throw new Error(bound.errors.join(" "));
+      sim.advance(0.2); // falling
+      const x = bound.binding.observe(sim, new Float64Array(1));
+      expect(x[2]).toBe(sim.data.qpos[2]! - 0.5);
+      expect(x[2]).toBeLessThan(0);
+      const bad = bindPolicy(sim, { ...io, observation: [{ source: "qpos_rel:5-7", size: 3 }] }, mlp);
+      expect(bad.ok).toBe(false);
+      if (!bad.ok) expect(bad.errors[0]).toMatch(/joint positions 5–7 \(qpos_rel\), but this robot only has 7/);
+    });
   });
 
   it("refuses a humanoid it doesn't know", () => {

@@ -1654,3 +1654,52 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   folded-bar tests in `tests/e2e/verifiedAgrees.spec.ts` (phone, desktop,
   phone on its side), an axe step in `a11y.spec.ts`; label changes and one
   rewritten test (Hide no longer stops the brain) listed in the PR.
+- 2026-11-28 (A7 part 4, share & policy lane): the humanoid's body, the
+  brain contract of the G1 walking policies, and a one-command trial for a
+  downloaded candidate. No A7 box is ticked yet (still no brain).
+  - `src/robot/humanoid.ts`: a Unitree G1 (29 joints) as mjlab trains it.
+    - From mjlab's `g1.xml` at `a982b21` (Unitree's model: BSD-3-Clause;
+      mjlab: Apache-2.0). Both license texts are next to it, and a
+      `/*! @license */` note keeps the credit in the built site.
+    - Collision shapes only, so there are no meshes to download. The root
+      body is `ROBOT_BODY`. Joint limits are in degrees, like the rest of a
+      Paya model.
+    - mjlab's position servos (stiffness, damping, torque limits, rotor
+      armature, from `g1_constants.py`), its 5 ms step and 50 Hz policy
+      rate, and its knees-bent standing pose as the `paya_start` keyframe.
+    - Sensors: `imu_ang_vel`, `imu_lin_vel`, and `projected_gravity`.
+    - `G1_MJLAB_IO` is mjlab's flat-ground velocity-task contract: 99
+      inputs, 29 outputs, actions scaled around the standing pose.
+  - `Sim` starts from, and resets to, a model's `paya_start` keyframe.
+    Models without one, including any other keyframe in a loaded model,
+    start as before.
+  - New observation source `qpos_rel:<a>-<b>`: joint angles measured from
+    the starting pose (mjlab's `joint_pos_rel`). When a brain is let go, its
+    motors get their `offset` (0 for wheels, as before), so the humanoid
+    holds its pose instead of snapping straight.
+  - `npm run policy-check -- --humanoid g1 <file>` also tries a fitting
+    brain on the walkway: 20 s standing still and 20 s told to walk.
+    - It passes only if the humanoid stays up in both runs and crosses the
+      finish line when told to walk.
+    - Everything it prints from a file goes through `printable()` (critic
+      #127), and the verdict line comes last.
+  - Tests:
+    - `tests/unit/humanoid.test.ts`: the model matches mjlab's numbers. It
+      also checks the keyframe, inputs, steering, release, the falling
+      case on the walkway, and a golden physics hash.
+    - `tests/unit/policyCheckHumanoid.test.ts`.
+    - `tests/e2e/humanoid.spec.ts`: physics, inputs and a non-zero brain
+      give Node's exact bits in Chromium. WebKit is an owner check.
+  - With no brain, the G1 falls in about 1.5 s; that is expected with
+    mjlab's soft servos.
+  - Left for A7:
+    - The brain itself. The owner downloads the candidate (for example
+      `RabiatS/g1-walking-web`) and runs the trial.
+    - A recipe and share link for a humanoid. The body fingerprint and the
+      link format cover rovers only: `RobotSpec` needs a humanoid kind.
+    - The page showing it, and box 4's real-time measurements.
+  - Open question for whoever wires the brain: brains read sensors as they
+    were before the last physics step. The A5 line follower was trained
+    that way, and its goldens depend on it. mjlab may read them fresh
+    (after `forward`). If the trial fails with a correct-looking contract,
+    this is the first thing to check.

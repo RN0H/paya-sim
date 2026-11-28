@@ -36,8 +36,8 @@ export interface CandidateReport {
   mlp?: Mlp;
 }
 
-/** Control characters (C0, DEL, C1) and bidi controls, which a terminal would act on rather than show. */
-const UNPRINTABLE = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+/** Control characters (C0, DEL, C1), bidi controls, line and paragraph separators and zero-width characters: a terminal would act on them or hide them rather than show them. */
+const UNPRINTABLE = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
 
 /** Text safe to print on one terminal line: each control or bidi character becomes a visible `\u{…}`. */
 export function printable(text: string): string {
@@ -90,7 +90,7 @@ export function checkCandidate(bytes: Uint8Array, name: string): CandidateReport
 export function verdictLine(fits: boolean, upright?: boolean): string {
   const runner = fits ? "fits the exact runner" : "doesn't fit the exact runner";
   if (upright === undefined || !fits) return `Verdict: ${runner}.`;
-  return `Verdict: ${runner}, and ${upright ? "kept the G1 humanoid up" : "didn't keep the G1 humanoid up"}.`;
+  return `Verdict: ${runner}, and ${upright ? "kept the G1 humanoid up and walked it forward" : "didn't keep the G1 humanoid up and walking"}.`;
 }
 
 const m = (x: number) => `${x.toFixed(2)} m`;
@@ -109,7 +109,8 @@ function trialLine(label: string, t: HumanoidTrial): string {
  * Try a fitting brain on the G1 humanoid with mjlab's velocity-task contract
  * (`G1_MJLAB_IO`): 20 s told to stand still, and 20 s told to walk forward
  * at full speed (1 m/s). Lines are printable; `upright` is true when it stayed
- * up in both.
+ * up in both and, told to walk, crossed the walkway's finish line
+ * (3 m).
  */
 export function trialReport(mj: Mujoco, mlp: Mlp, seconds = 20): { upright: boolean; lines: string[] } {
   const lines = [`On the G1 humanoid (mjlab's velocity-task inputs: ${inputSize(mlp)} in, ${outputSize(mlp)} out):`];
@@ -123,10 +124,12 @@ export function trialReport(mj: Mujoco, mlp: Mlp, seconds = 20): { upright: bool
     }
     lines.push(trialLine(label, r.trial));
     if (r.trial.fellAt !== null || r.trial.instabilities || r.trial.error || r.trial.seconds < seconds - 1e-9) upright = false;
+    // Told to walk, it must get somewhere: at least the walkway's finish line.
+    if (forward > 0 && r.trial.finishedAt === null) upright = false;
   }
   lines.push(
     upright
-      ? "  Kept the humanoid up in both. Next: check its model card's input order matches (src/robot/humanoid.ts, G1_MJLAB_IO) and its license."
+      ? "  Kept the humanoid up in both, and walked it over the walkway's finish line. Next: check its model card's input order matches (src/robot/humanoid.ts, G1_MJLAB_IO) and its license."
       : `  If this is an mjlab G1 velocity policy, compare its model card's inputs with G1_MJLAB_IO (src/robot/humanoid.ts): ${G1_MJLAB_IO.observation.map((o) => `${o.source} ×${o.size}`).join(", ")}.`,
   );
   return { upright, lines: lines.map(printable) };

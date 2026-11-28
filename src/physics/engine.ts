@@ -69,6 +69,9 @@ export function friendlyLoadError(err: unknown): string {
   return text || "This model could not be loaded.";
 }
 
+/** Name of the keyframe a model starts from (and resets to), when it has one. */
+export const PAYA_START_KEY = "paya_start";
+
 export class Sim {
   readonly model: MjModel;
   readonly data: MjData;
@@ -140,13 +143,23 @@ export class Sim {
   }
 
   /**
-   * The starting state: the model's first keyframe when it has one (the
-   * humanoid starts standing, `src/robot/humanoid.ts`), else the model's
-   * own rest pose. Then `mj_forward`, so sensors and positions are current.
+   * The starting state: the model's `paya_start` keyframe when it has one
+   * (the humanoid starts standing, `src/robot/humanoid.ts`), else the
+   * model's own rest pose, as MuJoCo starts it. Other keyframes (in a
+   * model someone loads) are left alone. Then `mj_forward`, so sensors and
+   * positions are current.
    */
   private toStart(): void {
-    if (this.model.nkey > 0) this.mj.mj_resetDataKeyframe(this.model, this.data, 0);
+    const key = this.startKey();
+    if (key >= 0) this.mj.mj_resetDataKeyframe(this.model, this.data, key);
     this.mj.mj_forward(this.model, this.data);
+  }
+
+  /** Index of the `paya_start` keyframe, or -1. */
+  startKey(): number {
+    const m = this.model;
+    for (let k = 0; k < m.nkey; k++) if (this.nameAt(m.name_keyadr[k]!) === PAYA_START_KEY) return k;
+    return -1;
   }
 
   /** Static description of every geom, read once for building the scene. */

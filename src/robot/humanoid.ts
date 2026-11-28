@@ -1,3 +1,4 @@
+/*! @license Unitree G1 model: Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics"), BSD-3-Clause; adapted by mjlab (Copyright The mjlab Developers, Apache-2.0) and Paya Sim. Full texts: src/robot/LICENSE-unitree-g1.txt, src/robot/LICENSE-mjlab.txt. */
 /**
  * A7: the showcase humanoid, a Unitree G1 (29 joints), as plain MJCF.
  *
@@ -8,7 +9,8 @@
  *   in github.com/mujocolab/mjlab at a982b2105607524dd5f3567e12ae6cbc325113de
  *   (the same model as MuJoCo Menagerie's `unitree_g1/g1_mjlab.xml`).
  *   Copyright (c) 2016-2023 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree
- *   Robotics"), BSD-3-Clause: see `src/robot/LICENSE-unitree-g1.txt`.
+ *   Robotics"), BSD-3-Clause: see `src/robot/LICENSE-unitree-g1.txt`;
+ *   mjlab's adaptation is Apache-2.0: `src/robot/LICENSE-mjlab.txt`.
  * - The motors (position servos: stiffness, damping, torque limits, rotor
  *   armature), the standing pose, the timestep and the policy rate follow
  *   mjlab's `g1_constants.py` and its velocity task (Apache-2.0, The mjlab
@@ -26,13 +28,14 @@
  *   (velocimeter), both at the pelvis IMU as in mjlab, and
  *   `projected_gravity` (which way is down, seen from the pelvis), mjlab's
  *   `projected_gravity` observation as a MuJoCo sensor.
- * - It starts in mjlab's knees-bent standing pose: the model's first
+ * - It starts in mjlab's knees-bent standing pose: its `paya_start`
  *   keyframe, which `Sim` loads on open and on reset.
  *
  * Pure string building: no MuJoCo, no DOM.
  */
 import type { PolicyIO } from "../share/link";
 import type { Pose } from "./compile";
+import { PAYA_START_KEY } from "../physics/engine";
 import { ROBOT_BODY, xmlAttr } from "./compile";
 
 /** Which humanoid bodies there are (one for alpha). */
@@ -82,7 +85,9 @@ export type G1Joint = (typeof G1_JOINTS)[number];
 
 /** Reflected rotor inertia of a two-stage planetary gearbox (mjlab `reflected_inertia_from_two_stage_planetary`). */
 function planetary(rotor: readonly [number, number, number], gear: readonly [number, number, number]): number {
-  return rotor[0] * (gear[1] * gear[2]) ** 2 + rotor[1] * gear[2] ** 2 + rotor[2];
+  // Products, not `**`: `**` may differ in its last bit between browsers (ground rule 5).
+  const g12 = gear[1] * gear[2];
+  return rotor[0] * (g12 * g12) + rotor[1] * (gear[2] * gear[2]) + rotor[2];
 }
 
 const ARMATURE = {
@@ -104,7 +109,7 @@ export interface G1Motor {
 }
 
 function motor(armature: number, effort: number): G1Motor {
-  return { armature, effort, stiffness: armature * NATURAL_FREQ ** 2, damping: 2.0 * DAMPING_RATIO * armature * NATURAL_FREQ };
+  return { armature, effort, stiffness: armature * (NATURAL_FREQ * NATURAL_FREQ), damping: 2.0 * DAMPING_RATIO * armature * NATURAL_FREQ };
 }
 
 /** The ankles and the waist's pitch and roll are driven by two 5020 motors through a linkage (mjlab: twice the armature, gains and torque). */
@@ -419,7 +424,8 @@ export interface HumanoidFragments {
 /** The humanoid's MJCF pieces, standing at `pose` (feet on z = 0, facing +x rotated by yaw). */
 export function humanoidFragments(id: HumanoidId, pose: Pose = { x: 0, y: 0, yaw: 0 }): HumanoidFragments {
   if (id !== "g1") throw new Error(`There's no humanoid called ${JSON.stringify(id)}.`);
-  const quat = [Math.cos(pose.yaw / 2), 0, 0, Math.sin(pose.yaw / 2)];
+  // Rounded, as compile.ts does, so a last-bit difference in Math.cos / Math.sin between browsers can't reach the model.
+  const quat = [Math.cos(pose.yaw / 2), 0, 0, Math.sin(pose.yaw / 2)].map((v) => Number(v.toFixed(9)));
   // Unitree's description stands the pelvis at 0.793 m with straight legs; the keyframe bends the knees and lowers it.
   const body = G1_BODY.replace(/@ROOT@/g, ROBOT_BODY)
     .replace("@POS@", [pose.x, pose.y, 0.793].map(num).join(" "))
@@ -463,7 +469,7 @@ export interface HumanoidCompileOptions {
   world?: string;
 }
 
-/** A complete MuJoCo model of the humanoid, standing (its first keyframe). */
+/** A complete MuJoCo model of the humanoid, standing (its `paya_start` keyframe). */
 export function compileHumanoid(id: HumanoidId, options: HumanoidCompileOptions = {}): string {
   const fr = humanoidFragments(id, options.pose);
   const floor =
@@ -487,7 +493,7 @@ export function compileHumanoid(id: HumanoidId, options: HumanoidCompileOptions 
   <sensor>${fr.sensors}
   </sensor>
   <keyframe>
-    <key name="stand" qpos="${fr.stand.qpos.map(num).join(" ")}" ctrl="${fr.stand.ctrl.map(num).join(" ")}"/>
+    <key name="${PAYA_START_KEY}" qpos="${fr.stand.qpos.map(num).join(" ")}" ctrl="${fr.stand.ctrl.map(num).join(" ")}"/>
   </keyframe>
 </mujoco>
 `;
