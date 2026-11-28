@@ -1617,3 +1617,20 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   `tests/e2e/cardEditor.spec.ts`, a step in `a11y.spec.ts`. Left: the
   gate's "too light" check is on the root body only, so a many-body MJCF
   part with a weightless root still learns it at Add (above Add, in sight).
+- 2026-11-28 (fix #54, experience lane): an MJCF part that would reach into
+  the ground is refused when it's put on the robot, as mesh parts already
+  were, so the robot is never spawned inside the floor and kicked. No
+  milestone box was open in this lane (A8 box 1 waits on A7 and the owner's
+  upload) and no `sev:high` issue was open, so this fixes the oldest
+  `sev:medium` one. `fragmentLowestZ` (`src/robot/mount.ts`, pure) finds the
+  part's lowest point from its geoms (box, sphere, capsule, cylinder,
+  ellipsoid, `fromto`, nested bodies, every rotation form), checked against
+  MuJoCo's own floor distances. The builder says `"Ruler" would touch the
+  ground at the front. Try it on top, or pick another attachment point.` and
+  keeps the last robot that worked. Tests: `tests/unit/mountGround.test.ts`
+  (agreement with MuJoCo; the issue's ruler and heavy bar; a settle check:
+  every fixture part on every spot, point and wheel size is refused or moves
+  the robot under 2 cm in 0.5 s with no input) and
+  `tests/e2e/mountGround.spec.ts` (phone). Left: the goal clock still starts
+  on any motion rather than driver input (the issue's last suggestion; not
+  needed once nothing kicks the robot, so left for the owner to decide).
