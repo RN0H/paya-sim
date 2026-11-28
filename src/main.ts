@@ -556,6 +556,20 @@ async function main(): Promise<void> {
      * "made for a different body" (Watch and Check hidden) unless it was made
      * for exactly this body; changing the body back offers it again.
      */
+    /** The last check's verdict, for tests (`__paiSim.check()`). */
+    let checkVerdict: VerifyOutcome | null = null;
+    /** The world the last verdict was for: the hint only repeats it while the brain drives in that world (#64). */
+    let checkVerdictEnv: string | null = null;
+    /**
+     * #64: whether what's on screen is the world the last check ran in (true
+     * before any check). Another world, or a scene that isn't a world (the
+     * arm, a file), isn't what was checked.
+     */
+    const inVerdictWorld = (): boolean =>
+      checkVerdictEnv === null || (cur.sceneId === BUILD_SCENE && (cur.envId ?? DEFAULT_ENV_ID) === checkVerdictEnv);
+    /** What the last finished check found, for the shared brain driving in the world it was checked in. */
+    const checkedHere = (): VerifyOutcome["kind"] | null =>
+      checkVerdict && checkVerdictEnv !== null && inVerdictWorld() ? checkVerdict.kind : null;
     const refreshPolicyFit = () => {
       brainPanel?.setFit(ownBrain && !madeForThisBody(ownBrain.brain.policy, builtSpec) ? otherBodyNote("attached") : null);
       // A6 box 5: a lap time belongs to the body and world it was measured on.
@@ -569,6 +583,8 @@ async function main(): Promise<void> {
         brainPanel?.setTiming("idle", watchMod.CLAIM_DROPPED);
       }
       if (!remixBar) return;
+      // #64 QA: the bar's share prompt only stands in the world the check verified in.
+      remixBar.setVerdictHere(inVerdictWorld());
       const policy = opened?.robot ? opened.policy : undefined;
       if (!policy) return remixBar.setPolicyFit(null);
       if (madeForThisBody(policy, builtSpec)) return remixBar.setPolicyFit(null);
@@ -577,13 +593,6 @@ async function main(): Promise<void> {
 
     /** A6: "Check it on this device" in progress (abort to cancel). */
     let checking: AbortController | null = null;
-    /** The last check's verdict, for tests (`__paiSim.check()`). */
-    let checkVerdict: VerifyOutcome | null = null;
-    /** The world the last verdict was for: the hint only repeats it while the brain drives in that world (#64). */
-    let checkVerdictEnv: string | null = null;
-    /** What the last finished check found, for the shared brain driving in the world it was checked in. */
-    const checkedHere = (): VerifyOutcome["kind"] | null =>
-      checkVerdict && (cur.envId ?? DEFAULT_ENV_ID) === checkVerdictEnv ? checkVerdict.kind : null;
     /** The check's time limit (tests shorten it with `__paiSim.setCheckTimeout`). */
     let checkTimeoutMs: number | undefined;
     /** For a brain that reads a steering command: how to steer it, for the hint. */
@@ -791,6 +800,8 @@ async function main(): Promise<void> {
       if (!keepCamera) view.frame(sim);
       trackRobot();
       old.dispose();
+      // #64 QA: a scene that isn't a world (Hello, the arm, a file) wasn't what the check verified.
+      remixBar?.setVerdictHere(inVerdictWorld());
       syncUi();
     };
 
@@ -1232,6 +1243,7 @@ async function main(): Promise<void> {
           : ({ kind: "couldnt-verify", reason: "cant-run", message: `Couldn't verify on this device: ${WATCH_FAILED}` } as const);
       checkVerdict = { ...outcome };
       checkVerdictEnv = env;
+      remixBar?.setVerdictHere(inVerdictWorld());
       // #64: a verified line keeps the number it verified; Details and the hint agree with it.
       remixBar?.setChecking("idle", verdictLine(shared, outcome), outcome.kind);
       remixBar?.setDeviceDetails(
@@ -1414,7 +1426,7 @@ async function main(): Promise<void> {
             ? { start: () => void startChecking(shared, policy, shared.result!), stop: () => checking?.abort() }
             : undefined,
         // #64: after "verified", sharing your own copy is the next step.
-        share: () => void shareDialog.open(),
+        share: (opener) => void shareDialog.open(opener),
         afterDismiss: $<HTMLButtonElement>("#share-toggle"),
       });
       refreshPolicyFit();

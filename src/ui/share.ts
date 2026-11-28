@@ -106,7 +106,10 @@ export class ShareDialog {
     if (opts.makeModelFile) this.linkPart.append(this.exportPart(opts.makeModelFile));
     body.append(this.linkPart, this.status);
 
-    toggle.addEventListener("click", () => (root.hidden ? void this.open() : this.close()));
+    toggle.addEventListener("click", () => {
+      if (!root.hidden) this.returnTo = null; // closed from the toggle: focus stays on it
+      return root.hidden ? void this.open() : this.close();
+    });
     root.querySelector("[data-share-close]")!.addEventListener("click", () => this.close());
     root.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -154,9 +157,17 @@ export class ShareDialog {
     return !this.root.hidden;
   }
 
-  /** Make a link to the sim as it is now, copy it, and show it. */
-  async open(): Promise<void> {
+  /** Where focus goes back to on close, when something other than the toggle opened it (#64). */
+  private returnTo: HTMLElement | null = null;
+
+  /**
+   * Make a link to the sim as it is now, copy it, and show it. `returnTo`
+   * is the button that opened it, for focus on close (the header's toggle
+   * when absent).
+   */
+  async open(returnTo?: HTMLElement): Promise<void> {
     const req = ++this.request;
+    this.returnTo = returnTo ?? null;
     this.root.hidden = false;
     this.toggle.setAttribute("aria-expanded", "true");
     this.linkPart.hidden = true;
@@ -195,7 +206,11 @@ export class ShareDialog {
     this.request++;
     this.root.hidden = true;
     this.toggle.setAttribute("aria-expanded", "false");
-    this.toggle.focus();
+    const back = this.returnTo;
+    this.returnTo = null;
+    // Back to the opener if it's still on screen; otherwise the header's toggle.
+    if (back && back.isConnected && !back.closest("[hidden]") && back.getClientRects().length > 0) back.focus();
+    else this.toggle.focus();
   }
 
   private async copy(alreadyCopied = false): Promise<void> {
@@ -235,7 +250,7 @@ export interface RemixInfo {
    * #64: opens "Share recipe". After "verified on this device" the bar's next
    * step is sharing your own copy, so a "Share your copy" button then leads.
    */
-  share?: () => void;
+  share?: (opener: HTMLElement) => void;
   /** The claim in one plain line ("The sharer says: …"), shown when there's one. */
   claim?: string | null;
   /** Where focus goes when the bar is dismissed. */
@@ -275,6 +290,8 @@ export class RemixBar {
   private shareBtn: HTMLButtonElement | null = null;
   private checkLeads = false;
   private verified = false;
+  /** #64 QA: false while the world on screen isn't the one the check verified in. */
+  private verdictHere = true;
   /** "Run its program", and whether it sits beside a brain (then it follows, as "… instead"). */
   private runBtn: HTMLButtonElement | null = null;
   private runBesideBrain = false;
@@ -351,6 +368,17 @@ export class RemixBar {
     if (n && n.textContent !== (note ?? "")) n.textContent = note ?? "";
   }
 
+  /**
+   * #64 QA: whether the world on screen is the one the last check ran in.
+   * In another world "Share your copy" steps out of the bar (sharing then
+   * would share a copy that was never checked); back in that world it returns.
+   */
+  setVerdictHere(here: boolean): void {
+    if (this.verdictHere === here) return;
+    this.verdictHere = here;
+    this.syncLead();
+  }
+
   private syncCheckHidden(): void {
     if (this.checkBtn) this.checkBtn.hidden = !this.fits && this.checkState === "idle";
     // With the brain hidden (and no check still stopping), the program is all
@@ -375,7 +403,8 @@ export class RemixBar {
     const share = this.shareBtn;
     if (share) {
       // While the brain doesn't fit the body on screen, the verdict isn't about this robot: no share prompt.
-      share.hidden = !this.verified || !this.fits;
+      // Nor in another world: the verdict was for the world it was checked in.
+      share.hidden = !this.verified || !this.fits || !this.verdictHere;
       share.className = `${buttonClass(this.verified && !runLeads ? "primary" : "secondary")} c-share-copy`;
     }
     const check = this.checkBtn;
@@ -419,12 +448,13 @@ export class RemixBar {
           "p",
           { className: "remix-text", tabIndex: -1 },
           el("strong", {}, "Remixed from ", link(info.name, info.url)),
-          ": you're editing your own copy; that link won't change. Press “Share recipe” for a link to yours.",
+          ": you're editing your own copy; that link won't change. To get a link to your copy, use Share recipe (the share button at the top).",
         );
     if (info.parent && !info.offering) text.append(" ", el("span", { className: "remix-parent" }, "It was itself remixed from ", link(info.parent.name, info.parent.url), "."));
     this.textEl = text;
     this.programRunning = false;
     this.verified = false;
+    this.verdictHere = true;
     this.checkBtn = null;
     this.checkLeads = false;
     const buttons = el("div", { className: "remix-buttons" });
@@ -432,9 +462,11 @@ export class RemixBar {
     this.shareBtn = null;
     if (info.share && info.check) {
       const share = info.share;
+      // Not "Share recipe": that name stays unique to the header's button (tests rely on it).
+      // The bar's sentence says where that button is, so the two read as one step (#64 QA).
       const shareBtn = (this.shareBtn = button("Share your copy", { variant: "primary", className: "c-share-copy" }));
       shareBtn.hidden = true;
-      shareBtn.addEventListener("click", () => share());
+      shareBtn.addEventListener("click", () => share(shareBtn));
       buttons.append(shareBtn);
     }
     // When there's a brain it leads; a program that came along follows (#89).
