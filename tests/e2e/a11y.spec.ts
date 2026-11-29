@@ -280,6 +280,12 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.getByRole("region", { name: "Remix" })).toContainText("Claimed score");
   await audit(page, "the remix bar's Details");
   await shot("remix-details");
+  // #129: Hide folds the bar to one line (the claim and "Show").
+  await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Hide" }).click();
+  await expect(page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Show" })).toBeVisible();
+  await audit(page, "the remix bar, hidden to one line");
+  await shot("remix-hidden");
+  await page.getByRole("region", { name: "Remix" }).getByRole("button", { name: "Show" }).click();
 
   // A3/A4: the shared line follower's brain driving the robot ("Watch it drive itself"),
   // its file served from the checked-in fixture at a Hugging Face-style address.

@@ -173,6 +173,59 @@ for (const size of [
   });
 }
 
+test.describe("hiding the bar after a verified check (#129, phone)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("folds it to one line that keeps the verdict, and Show brings everything back", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = watchErrors(page);
+    await mockHub(page);
+    await open(page, recipe());
+    const openHeight = (await bar(page).boundingBox())!.height;
+    expect(await checkAndWait(page)).toBe("verified");
+    const hide = bar(page).getByRole("button", { name: "Hide" });
+    await expect(hide).toHaveAttribute("aria-expanded", "true");
+    expect((await hide.boundingBox())!.height).toBeGreaterThanOrEqual(44 - 0.5);
+    await hide.tap();
+
+    // Folded: one line, the verdict still on screen (and in the status line), the rest out of the way.
+    const show = bar(page).getByRole("button", { name: "Show" });
+    await expect(show).toHaveAttribute("aria-expanded", "false");
+    await expect(status(page)).toBeVisible();
+    await expect(status(page)).toHaveText(VERIFIED);
+    await expect(checkButton(page)).toBeHidden();
+    await expect(shareCopy(page)).toBeHidden();
+    await expect(bar(page).locator(".remix-text")).toBeHidden();
+    await expect(bar(page).getByText("Details", { exact: true })).toBeHidden();
+    const folded = (await bar(page).boundingBox())!.height;
+    expect(folded).toBeLessThan(80);
+    expect(folded).toBeLessThan(openHeight / 2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/verified-hidden-phone.png` });
+    // The check's result is kept, not forgotten.
+    expect((await page.evaluate(() => window.__paiSim.check())).verdict!.kind).toBe("verified");
+
+    // Show: the same verdict, and sharing still leads.
+    await show.tap();
+    await expect(bar(page).getByRole("button", { name: "Hide" })).toHaveAttribute("aria-expanded", "true");
+    await expect(status(page)).toHaveText(VERIFIED);
+    expect(await actions(page)).toEqual(["*Share your copy", "Check it on this device", "Watch it drive itself", "Hide"]);
+    await expect(bar(page).locator(".remix-text")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("a recipe with no claim folds to its name", async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page, { v: 2, robot: templateSpec("sensor-bot"), env: "line" });
+    await bar(page).getByRole("button", { name: "Hide" }).tap();
+    await expect(bar(page).locator(".remix-mini")).toBeVisible();
+    await expect(bar(page).locator(".remix-mini")).toContainText("“");
+    await expect(bar(page).getByRole("button", { name: "Show" })).toBeVisible();
+    expect((await bar(page).boundingBox())!.height).toBeLessThan(80);
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe("a check that couldn't verify (phone)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
