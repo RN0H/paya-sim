@@ -180,6 +180,11 @@ elements and attributes (anything else is refused):
   text or entities. Comments are allowed and ignored.
 - A `joint` may only go inside a child `body` (it joins that body to the
   part). How the whole part moves on the robot is the card's `joint`.
+- A limited joint's `range` should include 0. The part starts at 0 (as
+  the file draws it); a joint that starts outside its range jumps into it
+  on the first step, and if that kicks the robot, Paya Sim refuses the part
+  when it's put on. The headless checker can't see this, because it checks
+  the part on its own, not on a robot.
 - The card needs a `material` (geoms without their own `mass` or `density`
   are made of it) and no `mass`; to set exact masses, put `mass` on geoms.
 - At least one geom.

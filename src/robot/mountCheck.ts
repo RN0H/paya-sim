@@ -11,8 +11,9 @@
  * No DOM; runs in Node for tests.
  */
 import type { Sim } from "../physics/engine";
+import { ROBOT_BODY } from "./compile";
 import { depthBelowCentre, GROUND_CLEARANCE, groundWords } from "./mount";
-import type { RobotSpec } from "./spec";
+import type { MountSpot, RobotSpec } from "./spec";
 
 /** MuJoCo's geom type numbers, for the primitives `depthBelowCentre` knows. */
 const PRIMITIVES: Record<number, string> = { 2: "sphere", 3: "capsule", 4: "ellipsoid", 5: "cylinder", 6: "box" };
@@ -56,4 +57,137 @@ export function fittedGroundProblems(sim: Sim, spec: RobotSpec, nameOf: (index: 
     if (low < ground + GROUND_CLEARANCE) out.push(groundWords(nameOf(i), mounts[i]!.spot));
   });
   return out;
+}
+
+/** How long the settle check leaves the robot alone, in seconds of simulated time. */
+export const SETTLE_SECONDS = 0.5;
+/** How far the robot may move on its own in that time when a part is put on, in metres (a bare rover moves about 2 mm). */
+export const SETTLE_LIMIT = 0.02;
+/**
+ * The same limit for a recipe someone shared. Links made before the check
+ * existed must keep opening (A3), so a heavy part that only makes the robot
+ * lean a little is let through; a real kick (the issue's jack lifts it
+ * 14 cm or more) is still refused.
+ */
+export const SETTLE_LIMIT_LINK = 0.1;
+/** How far the robot may lean on its own before the words say it tips over, in degrees. */
+const TIP_DEGREES = 3;
+
+/** What the settle check saw. */
+export type Settle =
+  | { kind: "unstable" }
+  | { kind: "jumps"; moved: number; joint: string | null }
+  | { kind: "tips"; moved: number }
+  | { kind: "moves"; moved: number };
+
+/** Plain words for a refused part. `name` is null when the robot has several parts and the check can't tell which one. */
+export function kickWords(name: string | null, spot: MountSpot | null, seen: Settle): string {
+  const cm = seen.kind === "unstable" ? 0 : Math.max(1, Math.round(seen.moved * 100));
+  if (name === null)
+    return seen.kind === "unstable"
+      ? "The robot's physics breaks as soon as it starts: one of its parts causes it. Try taking the parts off one at a time."
+      : `The robot would move on its own as soon as it starts (${cm} cm): one of its parts pushes it. Try taking the parts off one at a time.`;
+  switch (seen.kind) {
+    case "unstable":
+      return `"${name}" breaks the robot's physics as soon as it starts. Check its joints, masses and stiffness, or pick another part.`;
+    case "jumps":
+      return `"${name}" would jump and kick the robot when it starts (it moved ${cm} cm): ${seen.joint ? `its joint "${seen.joint}"` : "one of its joints"} starts outside the range the file allows. Change the range to include 0, or pick another part.`;
+    case "tips":
+      return `"${name}" is too heavy there, so the robot tips over (it moved ${cm} cm). ${spot === "top" ? "Try another attachment point" : "Try it on top"}, or use a lighter part.`;
+    case "moves":
+      return `"${name}" makes the robot move on its own when it starts (${cm} cm). Try another spot or attachment point, a smaller or lighter part, or another world.`;
+  }
+}
+
+/**
+ * The settle check (issue #133): leave the built robot alone for
+ * `SETTLE_SECONDS` with no input, and report it if it moves `limit` or
+ * more, or the physics goes unstable. This catches what the ground check
+ * can't see from the start pose: a part whose joint starts outside its
+ * range and snaps into the floor, a spring that pulls a part down, a part
+ * so heavy the robot tips, and cases nobody has thought of yet.
+ *
+ * Only for wheeled robots with fitted ingredients: it assumes a robot left
+ * alone stands still, which a body that needs a brain to stand (the
+ * humanoid) doesn't. `sim` must be fresh; it is reset to its start
+ * afterwards, bit for bit as if never stepped. Returns null if all is well.
+ */
+export function settle(sim: Sim, spec: RobotSpec, limit = SETTLE_LIMIT): { seen: Settle; part: number | null } | null {
+  const mounts = spec.ingredients ?? [];
+  if (!mounts.length) return null;
+  const id = sim.bodyId(ROBOT_BODY);
+  if (id < 0) return null;
+  const m = sim.model;
+  const d = sim.data;
+  // The first sliding or turning joint of each part that starts outside its limits (MuJoCo snaps it in on the first step).
+  const parts = mounts.map((_, i) => sim.bodyId(`ing${i}_part`));
+  const jumping = new Map<number, string | null>();
+  for (let j = 0; j < m.njnt; j++) {
+    const type = m.jnt_type[j];
+    if ((type !== 2 && type !== 3) || !m.jnt_limited[j]) continue;
+    const q = d.qpos[m.jnt_qposadr[j]!]!;
+    if (q >= m.jnt_range[2 * j]! && q <= m.jnt_range[2 * j + 1]!) continue;
+    let b = m.jnt_bodyid[j]!;
+    while (b > 0 && !parts.includes(b)) b = m.body_parentid[b]!;
+    const i = parts.indexOf(b);
+    if (b > 0 && i >= 0 && !jumping.has(i)) jumping.set(i, jointName(sim, j, `ing${i}_`));
+  }
+  const at = (): [number, number, number] => [d.xpos[3 * id]!, d.xpos[3 * id + 1]!, d.xpos[3 * id + 2]!];
+  const up = (): number => d.xmat[9 * id + 8]!; // how upright the robot is: 1 when level
+  const p0 = at();
+  const up0 = up();
+  let moved = 0;
+  let lean = 0;
+  let broke = false;
+  try {
+    const n = Math.round(SETTLE_SECONDS / sim.timestep);
+    for (let i = 1; i <= n && !broke; i++) {
+      sim.step();
+      const p = at();
+      moved = Math.max(moved, Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]));
+      lean = Math.max(lean, Math.acos(Math.min(1, up())) - Math.acos(Math.min(1, up0)));
+      // MuJoCo's own reset is caught every step; a scan for NaNs every 25 steps keeps this cheap on phones.
+      broke = sim.instabilityCount() > 0 || ((i % 25 === 0 || i === n) && sim.hasInvalidState());
+    }
+  } finally {
+    sim.reset();
+  }
+  if (!broke && moved < limit) return null;
+  // Name the part only when there's one: with several, the robot can't tell which one pushes it.
+  const part = mounts.length === 1 ? 0 : null;
+  if (broke) return { seen: { kind: "unstable" }, part };
+  if (part !== null && jumping.has(part)) return { seen: { kind: "jumps", moved, joint: jumping.get(part)! }, part };
+  if ((lean * 180) / Math.PI > TIP_DEGREES) return { seen: { kind: "tips", moved }, part };
+  return { seen: { kind: "moves", moved }, part };
+}
+
+/** A joint's name as written in the part's file (without the robot's `ing<i>_` prefix), or null if it has none. */
+function jointName(sim: Sim, j: number, prefix: string): string | null {
+  const names = sim.model.names;
+  const adr = sim.model.name_jntadr[j]!;
+  let end = adr;
+  while (end < names.length && names[end] !== 0) end++;
+  const name = new TextDecoder().decode(Uint8Array.from(names.subarray(adr, end)));
+  const own = name.startsWith(prefix) ? name.slice(prefix.length) : name;
+  return own && /^[A-Za-z0-9_-]{1,40}$/.test(own) ? own : null;
+}
+
+/** The settle check's refusal in plain words, or [] if all is well. */
+export function settleProblems(sim: Sim, spec: RobotSpec, nameOf: (index: number) => string, limit = SETTLE_LIMIT): string[] {
+  const found = settle(sim, spec, limit);
+  if (!found) return [];
+  const spot = found.part === null ? null : spec.ingredients![found.part]!.spot;
+  return [kickWords(found.part === null ? null : nameOf(found.part), spot, found.seen)];
+}
+
+/**
+ * Every reason a robot with fitted ingredients can't be used, checked on
+ * the built model `sim` (fresh): a part in the ground (#54), then a part
+ * that moves the robot when it's left alone (#133). `limit` is
+ * `SETTLE_LIMIT` when a part is put on, `SETTLE_LIMIT_LINK` for a shared
+ * recipe. `sim` is left at its start.
+ */
+export function fittedProblems(sim: Sim, spec: RobotSpec, nameOf: (index: number) => string, limit = SETTLE_LIMIT): string[] {
+  const grounded = fittedGroundProblems(sim, spec, nameOf);
+  return grounded.length ? grounded : settleProblems(sim, spec, nameOf, limit);
 }

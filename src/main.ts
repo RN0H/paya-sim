@@ -19,7 +19,7 @@ import { looksLikeIngredientFile, privateIngredientsMessage } from "./ui/myIngre
 import { fetchIngredient, ingredientRef, linkProblem, notTheSameFile, DOWNLOAD_TIMEOUT_MS, PART_CHANGED, PART_MISSING, partUnusable, receiverMessage, recipeIngredients, refsForMounts } from "./ui/shareIngredientModel";
 import { validateIngredient, type PreparedIngredient } from "./robot/ingredient";
 import { mountParts } from "./robot/mount";
-import { fittedGroundProblems } from "./robot/mountCheck";
+import { fittedProblems, SETTLE_LIMIT_LINK } from "./robot/mountCheck";
 import { ROBOT_BODY } from "./robot/compile";
 import { DEFAULT_ENV_ID, ENVIRONMENTS, envScene, findEnv, GoalTracker, simView, type EnvView, type TrackedStatus } from "./envs";
 import { GoalBanner } from "./ui/goalBanner";
@@ -319,7 +319,9 @@ async function main(): Promise<void> {
         if (!built.ok) throw new Error(built.errors.join(" "));
         const sim = new Sim(mj, built.xml);
         const robot = opened.robot;
-        const grounded = fittedGroundProblems(sim, robot, (i) => checkedParts.get(robot.ingredients![i]!.id)?.pkg.card.name ?? "This part");
+        const partName = (i: number) => checkedParts.get(robot.ingredients![i]!.id)?.pkg.card.name ?? "This part";
+        // Refused before it's shown: a part in the ground, or one that kicks the robot when left alone (#54, #133).
+        const grounded = fittedProblems(sim, robot, partName, SETTLE_LIMIT_LINK);
         if (grounded.length) {
           sim.dispose();
           throw new Error(grounded.join(" "));
@@ -853,7 +855,9 @@ async function main(): Promise<void> {
         return friendlyLoadError(err);
       }
       // A mesh part collides as the shape fitted around it, which can reach lower than the mesh (#54).
-      const grounded = fittedGroundProblems(sim, spec, (i) => checkedParts.get(spec.ingredients![i]!.id)?.pkg.card.name ?? "This part");
+      const partName = (i: number) => checkedParts.get(spec.ingredients![i]!.id)?.pkg.card.name ?? "This part";
+      // A part whose joint snaps into the floor, or anything else that moves the robot left alone (#133).
+      const grounded = fittedProblems(sim, spec, partName);
       if (grounded.length) {
         sim.dispose();
         return grounded.join(" ");
