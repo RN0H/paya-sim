@@ -85,3 +85,5 @@ export async function policyClaim(mj: Mujoco, req: PolicyClaimRequest): Promise<
   const { score, traceHash, runs } = out.result;
   return { error: null, score, traceHash, laps: runs.map(({ seed, lap, instabilities }) => ({ seed, lap, instabilities })) };
 }
+
+export { humanoidCheck, type HumanoidReply } from "./humanoidTrial";
