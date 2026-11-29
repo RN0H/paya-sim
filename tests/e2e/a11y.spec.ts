@@ -4,7 +4,7 @@
  * axe-core checks every screen (the sim, "Find my robot" (#25), the start screen, Offerings (A8) and the tour (A2;
  * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
- * error, a toast, a shared recipe's Details, A6's check verdict and A6's "Give it a brain", with its lap time) on desktop and on a 390×844 touch phone, in light and
+ * error, a toast, a shared recipe's Details, A6's check verdict and A6's "Give it a brain", with its lap time, and A7's humanoid recipe) on desktop and on a 390×844 touch phone, in light and
  * dark mode: zero serious or critical violations. A recipe opened from Offerings (#79) has its own test, and so does a 360×640 phone (#109). Each state is
  * screenshotted for a by-eye check. Separate checks: light/dark follow the
  * device setting (page and 3D sky), and reduced motion stops animations and
@@ -252,6 +252,13 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.locator("#goal")).toContainText("finish line");
   await audit(page, "the walkway");
   await shot("walkway");
+  // A7: a humanoid recipe, standing on the walkway, with its remix bar and Details.
+  await open(page, `./#s=${await encodeShare({ v: 2, humanoid: { kind: "humanoid", version: 1, body: "g1", name: "Walker" }, env: "walk" })}`);
+  await expect(page.getByRole("region", { name: "Remix" })).toContainText("Walker");
+  await page.getByRole("region", { name: "Remix" }).getByText("Details", { exact: true }).click();
+  await expect(page.getByRole("region", { name: "Remix" })).toContainText("BSD-3-Clause");
+  await audit(page, "a humanoid recipe");
+  await shot("humanoid-recipe");
 
   // A page opened from a link: the remix bar.
   await open(page, link.replace(/^https?:\/\/[^/]+\/pai-sim\//, "./"));

@@ -8,6 +8,7 @@
  * Pure: no DOM, no Three.js. The same recipe always gives the same bytes.
  */
 import { envScene, findEnv } from "../envs";
+import { humanoidScene } from "../robot/humanoidSpec";
 import { SCENES } from "../scenes";
 import { writeZip } from "./zip";
 import type { ShareCore } from "./link";
@@ -18,7 +19,12 @@ export const MJZ_ROOT = "model.xml";
 export type MjzResult = { ok: true; fileName: string; bytes: Uint8Array; xml: string } | { ok: false; reason: string };
 
 /** The MJCF a recipe's sim loads (robot in its environment, or a bundled scene), or why there is none. */
-export function recipeModelXml(core: Pick<ShareCore, "robot" | "env" | "scene">): { ok: true; xml: string; name: string } | { ok: false; reason: string } {
+export function recipeModelXml(core: Pick<ShareCore, "robot" | "humanoid" | "env" | "scene">): { ok: true; xml: string; name: string } | { ok: false; reason: string } {
+  if (core.humanoid) {
+    const built = humanoidScene(findEnv(core.env), core.humanoid);
+    if (!built.ok) return { ok: false, reason: `This humanoid can't be exported: ${built.errors[0] ?? "it isn't valid."}` };
+    return { ok: true, xml: built.xml, name: core.humanoid.name };
+  }
   if (core.robot) {
     const built = envScene(findEnv(core.env), core.robot);
     if (!built.ok) return { ok: false, reason: `This robot can't be exported: ${built.errors[0] ?? "it isn't valid."}` };
@@ -46,7 +52,7 @@ const NOTE =
   "<!-- Made with Paya Sim. This file is the robot and its environment only: its program or trained policy stays in the Paya Sim recipe link. -->\n";
 
 /** Build the `.mjz` for a recipe. */
-export function recipeMjz(core: Pick<ShareCore, "robot" | "env" | "scene">): MjzResult {
+export function recipeMjz(core: Pick<ShareCore, "robot" | "humanoid" | "env" | "scene">): MjzResult {
   const model = recipeModelXml(core);
   if (!model.ok) return model;
   const decl = /^\s*<\?xml[^>]*\?>\s*/.exec(model.xml);

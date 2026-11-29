@@ -24,7 +24,7 @@
 import { simView, type Environment } from "../envs";
 import type { Mujoco } from "../physics/engine";
 import { ROBOT_BODY } from "../robot/compile";
-import type { RobotSpec } from "../robot/spec";
+import type { AnyRobotSpec } from "../robot/humanoidSpec";
 import { sha256Hex } from "../share/hash";
 import type { ClaimedResult, PolicyIO } from "../share/link";
 import { currentEngine } from "../share/version";
@@ -59,7 +59,7 @@ export interface ClaimRun {
 export type ClaimOutcome = { ok: true; result: ClaimRun } | { ok: false; errors: string[] };
 
 export interface ClaimOptions {
-  spec: RobotSpec;
+  spec: AnyRobotSpec;
   env: Environment;
   mlp: Mlp;
   io: PolicyIO;

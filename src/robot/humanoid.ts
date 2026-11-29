@@ -42,6 +42,11 @@ import { ROBOT_BODY, xmlAttr } from "./compile";
 export const HUMANOIDS = ["g1"] as const;
 export type HumanoidId = (typeof HUMANOIDS)[number];
 
+/** Where each humanoid body comes from and its licenses, in plain words (shown in a recipe's Details). */
+export const HUMANOID_CREDITS: Readonly<Record<HumanoidId, string>> = {
+  g1: "Unitree G1 humanoid. Model by Unitree Robotics (BSD-3-Clause), as adapted by mjlab (Apache-2.0).",
+};
+
 /** Physics step for the humanoid (mjlab's G1 tasks), in seconds. */
 export const G1_TIMESTEP = 0.005;
 /** How often a walking brain acts (mjlab: every 4 physics steps). */

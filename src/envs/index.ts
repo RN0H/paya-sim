@@ -3,6 +3,7 @@
  * put a robot into one. Pure: no DOM.
  */
 import { tryCompile, type MountedParts } from "../robot/compile";
+import { humanoidScene, isHumanoidSpec, type AnyRobotSpec } from "../robot/humanoidSpec";
 import type { RobotSpec } from "../robot/spec";
 import type { Sim } from "../physics/engine";
 import { PLAYGROUND } from "./playground";
@@ -31,6 +32,15 @@ export function findEnv(id: string | null | undefined): Environment {
  */
 export function envScene(env: Environment, spec: RobotSpec, mounted?: MountedParts): ReturnType<typeof tryCompile> {
   return tryCompile(spec, { pose: env.start, world: env.world, floor: true, ...(mounted ? { mounted } : {}) });
+}
+
+/**
+ * Any robot a recipe carries, in `env`: a rover through `envScene`, a
+ * humanoid (A7) through `humanoidScene` (the walkway only, for now). No
+ * home-made parts here. Never throws.
+ */
+export function bodyScene(env: Environment, spec: AnyRobotSpec): { ok: true; xml: string } | { ok: false; errors: string[] } {
+  return isHumanoidSpec(spec) ? humanoidScene(env, spec) : envScene(env, spec);
 }
 
 /** Sensors the environment needs that the robot doesn't have. */

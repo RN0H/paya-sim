@@ -70,6 +70,14 @@ const MAX_SENSORS = 16;
 /** Characters XML can't hold (C0 controls, DEL) and unpaired UTF-16 surrogates. */
 const BAD_NAME_CHARS = /[\u0000-\u001f\u007f]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
+/** What's wrong with a robot's name, in one plain sentence, or null when it's fine (every kind of robot uses these rules). */
+export function nameProblem(name: unknown): string | null {
+  if (typeof name !== "string" || name.trim() === "") return "Give the robot a name.";
+  if (name.length > MAX_NAME_LENGTH) return `The robot's name is too long (${name.length} characters); keep it to ${MAX_NAME_LENGTH}.`;
+  if (BAD_NAME_CHARS.test(name)) return "The robot's name has a hidden or broken character in it (like a line break); use plain text.";
+  return null;
+}
+
 export type ValidationResult = { ok: true; spec: RobotSpec } | { ok: false; errors: string[] };
 
 /** Thrown by `compile()` for a spec that doesn't validate (before MuJoCo sees anything). */
@@ -124,13 +132,8 @@ function check(input: unknown): ValidationResult {
   if (s.version !== SPEC_VERSION) {
     errors.push(`This robot was saved in format version ${JSON.stringify(s.version)}, but only version ${SPEC_VERSION} is supported.`);
   }
-  if (typeof s.name !== "string" || s.name.trim() === "") {
-    errors.push("Give the robot a name.");
-  } else if (s.name.length > MAX_NAME_LENGTH) {
-    errors.push(`The robot's name is too long (${s.name.length} characters); keep it to ${MAX_NAME_LENGTH}.`);
-  } else if (BAD_NAME_CHARS.test(s.name)) {
-    errors.push("The robot's name has a hidden or broken character in it (like a line break); use plain text.");
-  }
+  const badName = nameProblem(s.name);
+  if (badName) errors.push(badName);
   checkPart(errors, s.chassis, "chassis", "chassis", CHASSIS);
   checkPart(errors, s.wheels, "wheel size", "wheel", WHEELS);
   checkPart(errors, s.motor, "motor", "motor", MOTORS);

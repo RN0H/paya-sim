@@ -16,10 +16,10 @@
  * This is what a claimed result is measured with (A5) and what "Check it on
  * this device" re-runs (A6). Pure: no DOM, no Three.js.
  */
-import { envScene, GoalTracker, simView, type Environment, type TrackedStatus } from "../envs";
+import { bodyScene, GoalTracker, simView, type Environment, type TrackedStatus } from "../envs";
 import { Sim, type Mujoco } from "../physics/engine";
 import { ROBOT_BODY, type Pose } from "../robot/compile";
-import type { RobotSpec } from "../robot/spec";
+import type { AnyRobotSpec } from "../robot/humanoidSpec";
 import type { PolicyIO } from "../share/link";
 import { PolicyDriver, TraceHasher } from "./driver";
 import { bindPolicy, type SteerSource } from "./io";
@@ -60,7 +60,8 @@ export function seedPose(start: Pose, seed: number): Pose {
 }
 
 export interface RolloutOptions {
-  spec: RobotSpec;
+  /** A rover, or a humanoid (A7). */
+  spec: AnyRobotSpec;
   env: Environment;
   mlp: Mlp;
   io: PolicyIO;
@@ -102,7 +103,7 @@ export type RolloutOutcome = { ok: true; result: RolloutResult } | { ok: false; 
 export function rollout(mj: Mujoco, opts: RolloutOptions): RolloutOutcome {
   if (!isSeed(opts.seed)) return { ok: false, errors: [`${String(opts.seed).slice(0, 20)} isn't a seed (a whole number from 0 to ${MAX_SEED}).`] };
   const env: Environment = { ...opts.env, start: seedPose(opts.env.start, opts.seed) };
-  const built = envScene(env, opts.spec);
+  const built = bodyScene(env, opts.spec);
   if (!built.ok) return { ok: false, errors: built.errors };
   const sim = new Sim(mj, built.xml);
   try {
