@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-28, 06 PT · `main` at `0c00097` · focus **A: experience as a newcomer** (ninth A run).
+**This run:** 2026-11-28, 14 PT · `main` at `2797813` · focus **B: attack the system** (ninth B run).
 
-- **`main` since the last run (`257c8c0`):** #128 (fix #64: the "verified" screen agrees with itself, and sharing leads) and #125 (fix #49: the card editor says a part is too heavy before Add). Both were last run's top newcomer and exit-test pain points. Both issues are closed.
-- **New angle this run: the stranger's side of the exit test after #128.** A person with an empty browser opens a brain link on a 4×-throttled phone, then checks it, shares it, and passes it on to a second stranger. I also tried the other first taps a newcomer might make: Watch, then Dismiss.
+- **`main` since the last run (`0c00097`):** #131 (fix #54: a part that would reach into the ground is refused). This is the only code change, so this run attacks it.
+- **New angle this run: can a fitted part still kick the robot after #131?** I sent hostile and honest-but-awkward MJCF parts through the real gate, mount, build and ground-check path, in Node and in the built site.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Unchanged. A stranger's phone checking a result is still the moat: verified in 3.2 s at 4× throttle, and again on a second stranger's fresh browser. |
-| Quality | 6 | → | 818/818 unit tests pass in 21 s. #64 and #49 were fixed with tight tests. `main.ts` is at 1,871 lines (+20). QA's e2e flakes (#116, #80) are still open. |
-| Usefulness | 7 | → | The exit-test chain now reads coherently end to end: open, check, "✓ Verified … 12.26 s … exactly as claimed", Share your copy, stranger 2 verifies too. But one Dismiss throws the result away (#129). |
-| Accessibility | 7 | → | Keyboard: 11 Tabs to Check, and focus holds through the verdict. The verdict is a `status` live region. Dark landscape is legible. The bar uses 31% of the portrait height and 45% in landscape, with no collapse (#129). |
-| Security | 6 | → | Not re-tested (B runs at 14 PT). 0 third-party requests on load, drive, check and share. |
+| Novelty | 7 | → | Unchanged. No product change this run. A stranger's phone checking a result is still the moat (see the 06 PT run). |
+| Quality | 6 | → | #131 is careful work: it matches MuJoCo's own plane distances for every primitive, refuses in plain words, and has a settle test. But its check runs at joint position 0 only, and MuJoCo moves limited joints off 0 on the first step (#133). `main.ts` is at 1,885 lines (+14). |
+| Usefulness | 7 | → | Unchanged; not re-tested beyond the metrics. |
+| Accessibility | 7 | → | Unchanged; not re-tested. #131 added an axe step for the refusal. |
+| Security | 6 | → | The whitelist gate holds: no `margin`, `solref`, `ref`, mesh or freejoint gets through, and stiff springs are refused by the drop test. But one shared part can still launch the rover at 6 m/s (#133). 0 third-party requests, the CSP is unchanged, and `npm audit` reports 0. Held at 6: a new medium, but no exploit against verification or the sandbox. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-28 (B, 14 PT) | 2797813 | 1.98 s‡ | 4.15 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.98 (HUD 1.00) | 24–30 (lite mode) |
 | 2026-11-28 (A, 06 PT) | 0c00097 | 1.95 s‡ | 3.82 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 25–34 (lite mode) |
 | 2026-11-27 (C, 22 PT) | 257c8c0 | 2.26 s‡ | 4.10 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 | 2026-11-27 (B, 14 PT) | 257c8c0 | 1.37 s‡ | 3.05 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.96 (HUD 1.00) | 36 (lite mode) |
@@ -30,17 +31,13 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-26 (A, 06 PT) | 1c223dd | 1.98 s‡ | 3.93 s‡ | 2 | 0.29* / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 20–26 (lite mode) |
 | 2026-11-25 (C, 22 PT) | f00768f | 2.05 s‡ | 3.76 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.97 (HUD 1.00) | 29 (lite mode) |
 | 2026-11-25 (B, 14 PT) | c5f067d | 1.82 s‡ | 3.53 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 31 (lite mode) |
-| 2026-11-25 (A, 06 PT) | a84af33 | 1.73 s‡ | 3.81 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.97 (HUD 1.00) | 31 (lite mode) |
 
 ‡Median of 3 runs from an empty browser. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: interactive in 2.13, 1.95 and 1.64 s; moving in 4.41, 3.82 and 3.45 s.
-- RTF is sim time over wall time across 20 s of scripted driving: 1.000, 1.001 and 1.001.
+- This run: interactive in 2.14, 1.95 and 1.98 s; moving in 4.17, 4.15 and 4.07 s.
+- RTF is sim time over wall time across 20 s of scripted driving: 0.979, 0.971 and 0.993. The HUD read 1.00.
+- JS is the gzip size of the bundles loaded on first open: 0.91 MB raw, and Blocks is still lazy.
 - Requests: all went to `localhost:4173`. Off-LAN first-load numbers are in the 11-27 C report and #27. They are unchanged, because the bytes are unchanged.
-- **Exit-test path (new this run, same throttle):**
-  - The link opens to ready in 1.6 s.
-  - **1 tap** to "Verified on this device", 3.2 s after the tap.
-  - 1 more tap to a copied link of 857 characters.
-  - A second stranger: 1 tap and verified again.
+- The exit-test path was not re-measured this run. It was 1 tap and 3.2 s to verified in the 06 PT run.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
@@ -56,48 +53,39 @@ This is the principal critic's living report. It covers product judgment, deep s
    - This also takes about 2 lines out of a bar that uses 31% of the screen.
 
 Still standing:
+- **New this run:** run the settle check in the app when a part is fitted, not only in the unit tests (#133). A check from first principles ("did the robot move?") ages better than a list of shapes to measure.
 - The A5 brain upload and the A6 box 2 decision (**check on tap** recommended, #60) are owner steps.
 - One `printable()` for every outside string (#85, #70, #127).
 - #84: programs have no memory budget.
 
-## Deep dive: the stranger's side of the exit test, after #128
+## Deep dive: attacking the ground check (#131)
 
-**What works now, and it's good.** I opened the A5 recipe cold, with empty storage, at 390×844 and 4× throttle.
-- No welcome dialog gets in the way of a link.
-- One tap on **Check it on this device** shows "Running it here: n of 8 runs done…". After 3.2 s it reads "✓ Verified on this device: average lap time 12.26 s over 8 runs, exactly as claimed."
-- **Share your copy** becomes the primary button. It opens Share recipe with the link already copied.
-- A second stranger, in a fresh browser, sees the same claim as "as the sharer says", checks it, and is verified too.
+**Threat model, in short.** A recipe link can name user-made ingredients (A9). A stranger's phone then fetches each one, checks it and fits it. So an ingredient is untrusted input that lands in the physics.
+- What an ingredient must not do: crash or hang the page, run code, reach the network, forge a result, or make the world misbehave in a way that looks like the robot's (or the brain's) fault.
+- #54 was the last case. #131 closes it for parts that are still at the start pose.
 
-This is the exit test's loop working twice over, in 2 taps per person. It is the first time a critic run has seen the chain read consistently from start to finish. #64 is properly fixed.
+**What holds.**
+- The MJCF whitelist (`src/robot/ingredient.ts:431`) leaves no contact knobs: `margin`, `gap`, `solref`, `solimp` and `ref` are all refused.
+- The drop test refuses stiff springs, at both 1e6 and 50 N·m/rad with `springref` 2.5.
+- A 1e-12 inertia on a ball joint is inert.
+- Wide or deep parts at the front or back are refused in plain words.
+- `fittedGroundProblems` disposes the `Sim` it refuses, on both the builder path and the open-a-recipe path (`src/main.ts:316` and `src/main.ts:852`).
+- Unchanged from earlier runs: 0 third-party requests during load and driving, the CSP is the same, and `npm audit` reports 0.
 
-**1. The result is one tap from vanishing (#129, `sev:medium`).**
-- The bar has no collapse. Its only room-making control is **Dismiss**, and that sets the bar `hidden` for good (`src/ui/share.ts:498`).
-- The claim, the verdict, Check and Share your copy all go with it.
-- The brain survives in Build's "Give it a brain", but without its claim or verdict. Only a page reload brings the result back, and then it is unchecked again.
-- *Better:* Hide collapses the bar to "✓ Verified · 12.26 s · Show".
+**What breaks: limits that leave out 0 (#133, `sev:medium`).**
+- Both checks place every child joint at 0. MuJoCo enforces a limited joint's `range` on the first step.
+- A slide leg with `range="-0.5 -0.4"` passes every check. It then jacks the rover up at 6.0 m/s, and the rover sits on a 40 cm stilt with its wheels off the floor.
+  - The browser shows the same: z went 0.53 → 0.39 m in 0.2 s, with no alert.
+- A hinge arm limited to 2.4–2.6 rad flips through the floor and lifts the rover 0.30 m.
+- `instabilityCount` stays 0, so nothing notices.
+- This isn't only hostile. Real knees and grippers have ranges like −150°…−5°, so an honest exported part hits it.
+- *Better:* measure the outcome, not the shapes. Step the fitted robot for 0.5 s with no input in the app, exactly as `tests/unit/mountGround.test.ts` already does, and refuse in plain words if it moves more than 2 cm. That costs about 250 steps (well under 50 ms on a throttled phone) and catches cases nobody has listed yet.
 
-**2. Watching doesn't count, and doesn't say why (evidence on #61).**
-- Tapped first, Watch laps in 12.2 s ("Lap complete! Time: 12.2 s."). The bar still says "Not checked on this device yet", and Check stays primary.
-- The person just saw the claim come true and is told nothing was checked.
-- *Better:* name the run and its share of the average, and offer the check as the next step.
-
-**3. The receiver's words.**
-- Every sentence in the bar is correct, but the order serves the sharer's mental model (copies, links, remixing) rather than the receiver's: "what is this, and is it real?".
-- Two names for one action: "Share your copy" in the bar and "Share recipe" in the header (QA noted this too).
-- "Brain" appears in the hint ("The shared brain is driving") without the one-line explanation Build gives ("a trained program that drives the robot by itself").
-- **Kitchen language:** "recipe" now reads naturally in Share. "Taste test" still appears nowhere in the product (grep of `src/`: 0 hits).
-  - The verified check *is* the taste test ("whose payasam is sweeter?").
-  - *Better:* either name it that in Details ("Taste test: checked on this device") or drop the word from the plan. A kitchen word that is never shown can't help or confuse anyone.
-
-**4. Checked and fine.**
-- Keyboard-only on desktop: 11 Tabs from page load to Check, and Enter starts it. Focus stays on the (now secondary) Check button through the verdict.
-- Screen reader: the verdict is the bar's `status` line. Progress announces 8 times in about 3 s, which is chatty but short.
-- Dark landscape (844×390): legible, and Share leads. The world is a strip under a bar that takes 45% of the height (#129).
-- No horizontal scroll in any layout. 0 page errors. 0 off-site requests apart from the mocked Hugging Face file.
-- A desktop "larger default font" setting has no effect, because every font size is in `px` (`src/ui/tokens.css:48-52`). Page zoom works, so this is not a WCAG failure. Moving to `rem` would respect people who set a bigger default text size.
+**Not covered this run:** memory soak of fit and remove, `.mjz` path traversal (covered before the log window), and the Python sandbox (covered 11-21). All are candidates for the next B run if `main` doesn't change.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-28 14 PT (B, `2797813`): ninth security run, attacking #131 (the ground check for fitted parts). The whitelist and drop test hold (no contact knobs, stiff springs refused). But a child joint whose `range` leaves out 0 passes both checks (they look at position 0), then snaps through the floor on the first step and launches the rover at up to 6 m/s, with no alert. Honest knee and gripper ranges do this too. Filed #133 (`sev:medium`). 0 third-party requests, `npm audit` 0. Metrics steady (1.98 s interactive, 4.15 s moving, RTF 0.98). Scores flat.
 - 2026-11-28 06 PT (A, `0c00097`): ninth newcomer run, on the stranger's side of the exit test after #128. Open → verified takes 1 tap and 3.2 s at 4× throttle, Share your copy leads, and a second stranger verifies too: #64 is properly fixed. But Dismiss, the only way to shrink a bar that covers 31% of a portrait phone (45% landscape), erases the verdict, claim and check until a reload. Filed #129 (`sev:medium`). A brain lap watched first (12.2 s) still leaves "not checked" with no link to the 12.26 s claim (evidence on #61). "Taste test" still appears nowhere in the UI. Metrics steady (1.95 s interactive, 3.82 s moving, RTF 1.00). Scores flat.
 - 2026-11-27 22 PT (C, `257c8c0`): eighth product/architecture run, on how far a recipe can travel. Every link names the owner's laptop on Wi-Fi, so the exit test can pass while no stranger can open a recipe. Cold first open off the LAN: 12 s at 9 Mbps and **58 s at 1.6 Mbps**, against 3.9 s and 13.2 s with the same `dist/` brotli-served (evidence on #27; raise to medium once off-LAN). MuJoCo WASM Play now does URL-as-state share links, so the moat is checkable results only. `main.ts` 1,014 → 1,851 lines in 9 days; 806 unit tests green. No issues filed. Scores flat.
 - 2026-11-27 14 PT (B, `257c8c0`): eighth security run, on A7 part 3 (#122). The new ONNX `Sub`/`Div` normaliser refused every malformed shape tried (`c - x`, 5 steps, `[4,1]`, a narrow declared input, `/ -0`, and normalising twice). A subnormal divisor is accepted, but its Inf outputs are stopped at the motors. The new `policy-check` CLI prints file strings raw, so a crafted 441-byte `.onnx` shows "Fits the exact runner" and hides the refusal: filed #127 (`sev:low`, security). 300 parses: heap flat, no leaked workers, about 480 ms each. 0 third-party requests, `npm audit` 0. Scores flat.
@@ -118,4 +106,3 @@ This is the exit test's loop working twice over, in 2 taps per person. It is the
 - 2026-11-20 14 PT (B, `9a06060`): third security run, on the new A6/A8/A9 surfaces. Could not forge a "verified". CSP, the markup sweep, the gates and memory all hold. Filed #69 (a brain's body fingerprint ignores mounted parts, so it drives a modified rover and the check blames the brain) and #70 (a shared part's field names appear in our error banner). #33 was closed with no fix and still reproduces (owner's call). Scores flat.
 - 2026-11-20 06 PT (A, `ca1aa45`): third newcomer run, on the exit-test path. The link → verified flow works in 1 tap and 2.1 s (4× throttle), and the remix keeps the brain and claim. Filed #64 (after "verified" the number vanishes and two places say "not checked") and #65 (phones never see the scene hint; the Reaching arm has no instruction). Novelty 6→7, usefulness 6→7, accessibility 7→6.
 - 2026-11-19 22 PT (C, `7a51330`): second product/architecture run. "Watch it drive itself" works: brain driving 1.0 s after the tap, lap in 12.2 s, RTF 1.00. MuJoCo WASM has no SIMD (good for Safari exactness), but Safari has never been measured; proposed a `?check` page. Filed #60 (replay fetches from any host without naming it) and #61 (raw claimed score, no unit, mismatches the watched lap). Top risks: `main.ts` driver tangle, A7 policy fit. Usefulness 5→6.
-- 2026-11-19 14 PT (B, `1e4023e`): second security run. #32 fix holds against every off-origin route in JS and Python. #33 still reproduces (OPFS, Locks, device APIs). Filed #53 (Details shows link claims as checked facts, before A6) and #54 (mounted parts spawn through the floor; up to a 15 m launch). No WASM or heap leaks under stress. Security 5→6.
