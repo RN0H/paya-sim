@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { loadEngine, Sim, type Mujoco } from "../../src/physics/engine";
 import { validateIngredient, type IngredientPackage, type PreparedIngredient } from "../../src/robot/ingredient";
 import { mountParts } from "../../src/robot/mount";
-import { fittedGroundProblems, kickWords, settleProblems } from "../../src/robot/mountCheck";
+import { fittedGroundProblems, fittedProblems, kickWords, settleProblems, SETTLE_LIMIT_LINK } from "../../src/robot/mountCheck";
 import { MOUNT_SPOTS, SPEC_VERSION, type MountSpot, type RobotSpec } from "../../src/robot/spec";
 import { ENVIRONMENTS, envScene, findEnv } from "../../src/envs";
 
@@ -39,7 +39,7 @@ const part = (name: string, xml: string): IngredientPackage => ({
 });
 
 /** The issue's jack: a heavy block on a slide whose range (-0.5 … -0.4 m) leaves out 0. */
-const JACK = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.01"><joint type="slide" axis="0 0 1" limited="true" range="-0.5 -0.4"/><geom type="box" size="0.03 0.03 0.03" mass="5"/></body>`;
+const JACK = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.01"><joint name="lift" type="slide" axis="0 0 1" limited="true" range="-0.5 -0.4"/><geom type="box" size="0.03 0.03 0.03" mass="5"/></body>`;
 /** The issue's hinge arm: a 25 cm arm whose range (2.4 … 2.6 rad, about 140°) leaves out 0, so it flips into the floor. */
 const ARM = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.02"><joint type="hinge" axis="0 1 0" limited="true" range="2.4 2.6"/><geom type="capsule" size="0.01" fromto="0 0 0 0 0 0.25" mass="1"/></body>`;
 /** A real knee: its range leaves out 0, but the leg swings in the air and never kicks the robot. Allowed. */
@@ -54,7 +54,7 @@ function gate(pkg: IngredientPackage): PreparedIngredient {
 }
 
 /** Fit `preps` (one per spot, in order) and run both of the app's checks on the built robot, as main.ts does. */
-function fit(preps: PreparedIngredient[], spots: MountSpot[], env = "playground", spec = base()): { mounted: boolean; ground: string[]; settle: string[] } {
+function fit(preps: PreparedIngredient[], spots: MountSpot[], env = "playground", spec = base(), limit?: number): { mounted: boolean; ground: string[]; settle: string[] } {
   const ingredients = preps.map((_, i) => ({ id: String(i).repeat(64), spot: spots[i]!, point: 0 }));
   const robot: RobotSpec = { ...spec, ingredients };
   const byId = new Map(ingredients.map((m, i) => [m.id, preps[i]!]));
@@ -66,7 +66,10 @@ function fit(preps: PreparedIngredient[], spots: MountSpot[], env = "playground"
   try {
     const name = (i: number) => preps[i]!.pkg.card.name;
     const ground = fittedGroundProblems(sim, robot, name);
-    return { mounted: true, ground, settle: ground.length ? [] : settleProblems(sim, robot, name) };
+    const all = fittedProblems(sim, robot, name, limit);
+    // fittedProblems is the app's one entry point (main.ts): the ground check first, then the settle check.
+    if (ground.length) expect(all).toEqual(ground);
+    return { mounted: true, ground, settle: ground.length ? [] : all };
   } finally {
     sim.dispose();
   }
@@ -78,7 +81,7 @@ describe("a part that kicks the robot when it's left alone is refused (#133)", (
     expect(r.mounted).toBe(true);
     expect(r.ground).toEqual([]);
     expect(r.settle).toHaveLength(1);
-    expect(r.settle[0]).toMatch(/^"Jack" would kick the robot as soon as it starts \(it moved \d+ cm on its own\): one of its joints starts outside the range the file allows, so it jumps\. Change that joint's range in the file so it includes 0, or pick another part\.$/);
+    expect(r.settle[0]).toMatch(/^"Jack" would jump and kick the robot when it starts \(it moved \d+ cm\): its joint "lift" starts outside the range the file allows\. Change the range to include 0, or pick another part\.$/);
   });
 
   it("the issue's hinge arm is refused on every spot where it fits", () => {
@@ -88,7 +91,8 @@ describe("a part that kicks the robot when it's left alone is refused (#133)", (
       const r = fit([arm], [spot]);
       if (!r.mounted || r.ground.length) continue;
       expect(r.settle, spot).toHaveLength(1);
-      expect(r.settle[0]).toContain(`"Arm" would kick the robot`);
+      expect(r.settle[0]).toContain(`"Arm" would jump and kick the robot when it starts`);
+      expect(r.settle[0]).toContain("one of its joints starts outside the range"); // unnamed in the file
       refused++;
     }
     expect(refused).toBeGreaterThan(0);
@@ -98,7 +102,7 @@ describe("a part that kicks the robot when it's left alone is refused (#133)", (
     const r = fit([gate(part("Spring", SPRING))], ["top"]);
     expect(r.ground).toEqual([]);
     expect(r.settle).toHaveLength(1);
-    expect(r.settle[0]).toMatch(/^"Spring" would kick the robot as soon as it starts \(it moved \d+ cm on its own\)\. Try another spot or attachment point, or a lighter part\.$/);
+    expect(r.settle[0]).toMatch(/^"Spring" makes the robot move on its own when it starts \(\d+ cm\)\. Try another spot or attachment point, a smaller or lighter part, or another world\.$/);
   });
 
   it("a knee whose range leaves out 0 but swings in the air is allowed", () => {
@@ -106,14 +110,38 @@ describe("a part that kicks the robot when it's left alone is refused (#133)", (
     expect(r).toEqual({ mounted: true, ground: [], settle: [] });
   });
 
-  it("with two parts, the only one whose joint jumps is named; otherwise the words don't guess", () => {
+  it("with two parts the words don't guess which one pushes: a harmless knee is never blamed for a spring", () => {
     const plain = gate(part("Block", `<geom type="box" size="0.01 0.01 0.01"/>`));
-    const two = fit([plain, gate(part("Jack", JACK))], ["front", "top"]);
-    expect(two.settle).toHaveLength(1);
-    expect(two.settle[0]).toContain(`"Jack" would kick the robot`);
-    const spring = fit([plain, gate(part("Spring", SPRING))], ["front", "top"]);
-    expect(spring.settle).toHaveLength(1);
-    expect(spring.settle[0]).toMatch(/^The robot would move on its own as soon as it starts \(\d+ cm\): one of its parts kicks it\. Try taking the parts off one at a time\.$/);
+    const generic = /^The robot would move on its own as soon as it starts \(\d+ cm\): one of its parts pushes it\. Try taking the parts off one at a time\.$/;
+    for (const [first, second] of [[plain, gate(part("Jack", JACK))], [plain, gate(part("Spring", SPRING))], [gate(part("Knee", KNEE)), gate(part("Spring", SPRING))]] as const) {
+      const r = fit([first, second], ["front", "top"]);
+      expect(r.settle).toHaveLength(1);
+      expect(r.settle[0]).toMatch(generic);
+      expect(r.settle[0]).not.toContain("Knee");
+    }
+  });
+
+  it("a heavy part that tips the robot says so, and suggests the top", () => {
+    const heavy = gate(part("Weight", `<geom type="capsule" size="0.01" fromto="0 0 0 0.3 0 0" mass="5"/>`));
+    const r = fit([heavy], ["back"]);
+    expect(r.ground).toEqual([]);
+    expect(r.settle).toHaveLength(1);
+    expect(r.settle[0]).toMatch(/^"Weight" is too heavy there, so the robot tips over \(it moved \d+ cm\)\. Try it on top, or use a lighter part\.$/);
+    expect(kickWords("Weight", "top", { kind: "tips", moved: 0.05 })).toBe(`"Weight" is too heavy there, so the robot tips over (it moved 5 cm). Try another attachment point, or use a lighter part.`);
+  });
+
+  it("a part that breaks the physics is refused in honest words, with no made-up distance", () => {
+    // A stiff, undamped spring on a feather-light child: the gate's drop test sees it settle on its own (no robot), but
+    // the check must never report a distance when the physics fails. Driven here through the words directly.
+    expect(kickWords("Wobbly", "top", { kind: "unstable" })).toBe(`"Wobbly" breaks the robot's physics as soon as it starts. Check its joints, masses and stiffness, or pick another part.`);
+    expect(kickWords(null, null, { kind: "unstable" })).not.toMatch(/cm/);
+  });
+
+  it("a shared recipe is only refused for a real kick: the jack still is, a part that just leans a little isn't", () => {
+    expect(fit([gate(part("Jack", JACK))], ["top"], "playground", base(), SETTLE_LIMIT_LINK).settle).toHaveLength(1);
+    const lean = gate(part("Weight", `<geom type="capsule" size="0.01" fromto="0 0 0 0.3 0 0" mass="2"/>`));
+    expect(fit([lean], ["top"]).settle).toHaveLength(1);
+    expect(fit([lean], ["top"], "playground", base(), SETTLE_LIMIT_LINK).settle).toEqual([]);
   });
 
   it("a robot with no parts, or with a harmless part, is never refused, in every environment", () => {
@@ -135,8 +163,8 @@ describe("a part that kicks the robot when it's left alone is refused (#133)", (
     }
   });
 
-  it("the sim is reset afterwards bit for bit: it then runs exactly as a fresh one", () => {
-    const block = gate(part("Block", `<geom type="box" size="0.01 0.01 0.01"/>`));
+  it("the sim is reset afterwards bit for bit: it then runs exactly as a fresh one (with a knee the check really moved)", () => {
+    const block = gate(part("Knee", KNEE));
     const ingredients = [{ id: "a".repeat(64), spot: "top" as const, point: 0 }];
     const robot: RobotSpec = { ...base(), ingredients };
     const mounted = mountParts(robot, () => block);
@@ -146,7 +174,7 @@ describe("a part that kicks the robot when it's left alone is refused (#133)", (
     const checked = new Sim(mj, built.xml);
     const fresh = new Sim(mj, built.xml);
     try {
-      expect(settleProblems(checked, robot, () => "Block")).toEqual([]);
+      expect(settleProblems(checked, robot, () => "Knee")).toEqual([]);
       expect(checked.time).toBe(0);
       expect(checked.instabilityCount()).toBe(0);
       const ctrl = (s: Sim) => {
@@ -200,7 +228,7 @@ describe("a part that kicks the robot when it's left alone is refused (#133)", (
   });
 
   it("words: at least 1 cm, never 0", () => {
-    expect(kickWords("P", 0.004, false)).toContain("1 cm");
-    expect(kickWords("P", 0.4, false)).toContain("40 cm");
+    expect(kickWords("P", "front", { kind: "moves", moved: 0.004 })).toContain("(1 cm)");
+    expect(kickWords("P", "front", { kind: "moves", moved: 0.4 })).toContain("(40 cm)");
   });
 });

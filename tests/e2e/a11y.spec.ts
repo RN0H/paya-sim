@@ -566,7 +566,7 @@ for (const scheme of ["light", "dark"] as const) {
         const builder = panel(page, "Build your robot");
         await builder.getByRole("region", { name: "My ingredients" }).locator('input[type="file"]').setInputFiles({ name: "jack.json", mimeType: "application/json", buffer: Buffer.from(JACK) });
         await builder.getByRole("button", { name: "Put on robot: Jack" }).click();
-        const alert = builder.getByRole("alert").filter({ hasText: "would kick the robot" });
+        const alert = builder.getByRole("alert").filter({ hasText: "would jump and kick the robot" });
         await expect(alert).toBeVisible();
         await alert.scrollIntoViewIfNeeded();
         await audit(page, "a part refused because it would kick the robot");
