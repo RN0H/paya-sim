@@ -1642,3 +1642,15 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   wheels (older behaviour). The goal clock still starts
   on any motion rather than driver input (the issue's last suggestion; not
   needed once nothing kicks the robot, so left for the owner to decide).
+- 2026-11-28 (fix #129, experience lane): the Remix bar's "Dismiss" is now
+  "Hide", which folds the bar to one line instead of removing it. The folded
+  line keeps the claim or the verdict ("✓ Verified on this device: …", still
+  the bar's status line, never cut) and a "Show" button (`aria-expanded`);
+  with no claim it shows the recipe's name. Nothing is stopped or forgotten:
+  a driving brain or a running check keeps its Stop button in the folded
+  line, and a check's verdict arrives there. No milestone box was open in
+  this lane (A8 box 1 waits on A7 and the owner's upload) and no `sev:high`
+  issue was open, so this fixes the oldest `sev:medium` one. Tests: new
+  folded-bar tests in `tests/e2e/verifiedAgrees.spec.ts` (phone, desktop,
+  phone on its side), an axe step in `a11y.spec.ts`; label changes and one
+  rewritten test (Hide no longer stops the brain) listed in the PR.
