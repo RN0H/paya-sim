@@ -97,14 +97,14 @@ for (const size of [
       const errors = watchErrors(page);
       await mockHub(page);
       await open(page, recipe());
-      expect(await actions(page)).toEqual(["*Check it on this device", "Watch it drive itself", "Dismiss"]);
+      expect(await actions(page)).toEqual(["*Check it on this device", "Watch it drive itself", "Hide"]);
       await expect(shareCopy(page)).toBeHidden();
 
       expect(await checkAndWait(page)).toBe("verified");
       // 1. The verdict keeps the number it verified.
       await expect(status(page)).toHaveText(VERIFIED);
       // 4. The next step leads; checking again steps back.
-      expect(await actions(page)).toEqual(["*Share your copy", "Check it on this device", "Watch it drive itself", "Dismiss"]);
+      expect(await actions(page)).toEqual(["*Share your copy", "Check it on this device", "Watch it drive itself", "Hide"]);
       expect(await isPrimary(page, "Check it on this device")).toBe(false);
       if (size.name === "phone") expect((await shareCopy(page).boundingBox())!.height).toBeGreaterThanOrEqual(44 - 0.5);
 
@@ -172,6 +172,96 @@ for (const size of [
     });
   });
 }
+
+test.describe("hiding the bar after a verified check (#129, phone)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("folds it to one line that keeps the verdict, and Show brings everything back", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = watchErrors(page);
+    await mockHub(page);
+    await open(page, recipe());
+    const openHeight = (await bar(page).boundingBox())!.height;
+    // Hidden while the check runs: its Stop stays in the folded line, and the verdict arrives there.
+    // The brain's file is held back until the bar is folded, so the check is surely still running.
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    await page.route(`${HF}/model.safetensors`, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await checkButton(page).tap();
+    const hide = bar(page).getByRole("button", { name: "Hide" });
+    await expect(hide).toHaveAttribute("aria-expanded", "true");
+    expect((await hide.boundingBox())!.height).toBeGreaterThanOrEqual(44 - 0.5);
+    await hide.tap();
+    await expect(bar(page).getByRole("button", { name: "Stop checking" })).toBeVisible();
+    release();
+    await expect.poll(async () => (await page.evaluate(() => window.__paiSim.check())).verdict?.kind ?? null, { timeout: 120_000 }).toBe("verified");
+
+    // Folded: one line, the verdict still on screen (and in the status line), the rest out of the way.
+    const show = bar(page).getByRole("button", { name: "Show" });
+    await expect(show).toHaveAttribute("aria-expanded", "false");
+    await expect(status(page)).toBeVisible();
+    await expect(status(page)).toHaveText(VERIFIED);
+    await expect(checkButton(page)).toBeHidden();
+    await expect(bar(page).getByRole("button", { name: "Stop checking" })).toBeHidden();
+    await expect(shareCopy(page)).toBeHidden();
+    // The number stays in sight (never cut after "average la…").
+    expect(await status(page).evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+    await expect(bar(page).locator(".remix-text")).toBeHidden();
+    await expect(bar(page).getByText("Details", { exact: true })).toBeHidden();
+    const folded = (await bar(page).boundingBox())!.height;
+    expect(folded).toBeLessThan(80);
+    expect(folded).toBeLessThan(openHeight / 2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/verified-hidden-phone.png` });
+    // The check's result is kept, not forgotten.
+    expect((await page.evaluate(() => window.__paiSim.check())).verdict!.kind).toBe("verified");
+
+    // Show: the same verdict, and sharing still leads.
+    await show.tap();
+    await expect(bar(page).getByRole("button", { name: "Hide" })).toHaveAttribute("aria-expanded", "true");
+    await expect(status(page)).toHaveText(VERIFIED);
+    expect(await actions(page)).toEqual(["*Share your copy", "Check it on this device", "Watch it drive itself", "Hide"]);
+    await expect(bar(page).locator(".remix-text")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("a recipe with no claim folds to its name", async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page, { v: 2, robot: templateSpec("sensor-bot"), env: "line" });
+    await bar(page).getByRole("button", { name: "Hide" }).tap();
+    await expect(bar(page).locator(".remix-mini")).toBeVisible();
+    const name = (await bar(page).locator(".remix-text a").first().textContent())!;
+    expect(name.length).toBeGreaterThan(2);
+    await expect(bar(page).locator(".remix-mini")).toHaveText(name);
+    await expect(bar(page).getByRole("button", { name: "Show" })).toBeVisible();
+    expect((await bar(page).boundingBox())!.height).toBeLessThan(80);
+    await page.screenshot({ path: `${SHOTS}/remix-hidden-name-phone.png` });
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("hiding the bar after a verified check (#129, desktop and phone on its side)", () => {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 844, height: 390 }]) {
+    test(`${viewport.width}×${viewport.height}: one short line that keeps the verdict`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize(viewport);
+      const errors = watchErrors(page);
+      await mockHub(page);
+      await open(page, recipe());
+      expect(await checkAndWait(page)).toBe("verified");
+      await bar(page).getByRole("button", { name: "Hide" }).click();
+      await expect(status(page)).toHaveText(VERIFIED);
+      expect(await status(page).evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+      expect((await bar(page).boundingBox())!.height).toBeLessThan(80);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.screenshot({ path: `${SHOTS}/verified-hidden-${viewport.width}x${viewport.height}.png` });
+      expect(errors).toEqual([]);
+    });
+  }
+});
 
 test.describe("a check that couldn't verify (phone)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

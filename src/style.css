@@ -1275,6 +1275,46 @@ a {
   display: none;
 }
 
+/* #129: "Hide" folds the bar to one line: the claim or verdict (or the
+   recipe's name) and "Show". Screen readers still get the whole line. */
+.remix-mini {
+  display: none;
+  margin: 0;
+}
+
+.remix--collapsed {
+  flex-wrap: nowrap;
+}
+
+.remix--collapsed > .remix-text,
+.remix--collapsed > .remix-details,
+.remix--collapsed .remix-buttons > :not(.c-remix-toggle):not(.remix-live) {
+  display: none;
+}
+
+/* Folded, the fit note leaves the layout but stays a live region (so a change is still announced). */
+.remix--collapsed > .remix-fit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Small type and never cut, so on a phone the verdict keeps its number. */
+.remix--collapsed > .remix-mini,
+.remix--collapsed > .remix-check {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.remix--collapsed > .remix-buttons {
+  flex: none;
+}
+
 .remix-details-heading {
   margin: var(--space-2) 0 var(--space-1);
   font-size: var(--text-sm);

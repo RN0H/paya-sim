@@ -122,18 +122,18 @@ test.describe("#89 on a phone", () => {
     const freshErrors = watchErrors(fresh);
     await mockHub(fresh);
     await openUrl(fresh, `./${linked.link.slice(linked.link.indexOf("#s="))}`);
-    expect(await actions(fresh)).toEqual(["*Watch it drive itself", "Dismiss"]);
+    expect(await actions(fresh)).toEqual(["*Watch it drive itself", "Hide"]);
     await expect(bar(fresh).getByRole("button", { name: /Run its program/ })).toHaveCount(0);
     await fresh.screenshot({ path: `${SHOTS}/brain-leads-phone-watch.png` });
     await audit(fresh, "brain link, watch leads");
 
     // An older link that carried the starter code along with a claim: Check leads, still no "Run its program".
     await openUrl(fresh, await variant(linked, { program: { language: "javascript", code: STARTER_CODE }, result: a5Claim }));
-    expect(await actions(fresh)).toEqual(["*Check it on this device", "Watch it drive itself", "Dismiss"]);
+    expect(await actions(fresh)).toEqual(["*Check it on this device", "Watch it drive itself", "Hide"]);
 
     // A real program travels too, offered after the brain as an alternative, and it still runs.
     await openUrl(fresh, await variant(linked, { program: { language: "javascript", code: PROGRAM }, result: a5Claim }));
-    expect(await actions(fresh)).toEqual(["*Check it on this device", "Watch it drive itself", "Run its program instead", "Dismiss"]);
+    expect(await actions(fresh)).toEqual(["*Check it on this device", "Watch it drive itself", "Run its program instead", "Hide"]);
     for (const b of await bar(fresh).locator(".remix-buttons .ui-btn:visible").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44 - 0.5);
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await fresh.screenshot({ path: `${SHOTS}/brain-leads-phone-check.png` });
@@ -151,7 +151,7 @@ test.describe("#89 on a phone", () => {
     await large.scrollIntoViewIfNeeded();
     await large.check();
     await expect(bar(fresh).locator(".remix-fit")).toContainText("won't drive this one");
-    await expect.poll(() => actions(fresh)).toEqual(["*Run its program", "Dismiss"]);
+    await expect.poll(() => actions(fresh)).toEqual(["*Run its program", "Hide"]);
     await fresh.getByRole("button", { name: "Close the builder" }).tap();
     await fresh.screenshot({ path: `${SHOTS}/brain-leads-phone-other-body.png` });
     await audit(fresh, "brain hidden, program leads");
@@ -172,7 +172,7 @@ test.describe("#89 on a desktop", () => {
     await openUrl(page, "./?env=line");
     const linked = await attachAndShare(page);
     await openUrl(page, await variant(linked, { program: { language: "javascript", code: PROGRAM }, result: a5Claim }));
-    expect(await actions(page)).toEqual(["*Check it on this device", "Watch it drive itself", "Run its program instead", "Dismiss"]);
+    expect(await actions(page)).toEqual(["*Check it on this device", "Watch it drive itself", "Run its program instead", "Hide"]);
     await page.screenshot({ path: `${SHOTS}/brain-leads-desktop-check.png` });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });

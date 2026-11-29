@@ -1441,7 +1441,6 @@ async function main(): Promise<void> {
             : undefined,
         // #64: after "verified", sharing your own copy is the next step.
         share: (opener) => void shareDialog.open(opener),
-        afterDismiss: $<HTMLButtonElement>("#share-toggle"),
       });
       refreshPolicyFit();
       // #79: keyboard and screen-reader users land on what they opened, not back at the top of the page.

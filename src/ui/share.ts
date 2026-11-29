@@ -253,8 +253,6 @@ export interface RemixInfo {
   share?: (opener: HTMLElement) => void;
   /** The claim in one plain line ("The sharer says: …"), shown when there's one. */
   claim?: string | null;
-  /** Where focus goes when the bar is dismissed. */
-  afterDismiss?: HTMLElement;
   /**
    * A6: the recipe has a brain, but it was made for a different body, so it
    * isn't offered ("made for a different body"); the plain reason, or null.
@@ -302,8 +300,26 @@ export class RemixBar {
   private detailsEl: HTMLDetailsElement | null = null;
   private fitNote: HTMLElement | null = null;
   private fits = true;
+  /** #129: "Hide" / "Show": the bar folds to one line; it never vanishes. */
+  private toggleBtn: HTMLButtonElement | null = null;
+  private collapsed = false;
 
   constructor(private readonly root: HTMLElement) {}
+
+  /**
+   * #129: fold the bar to one line (the claim or verdict, and "Show"), or
+   * open it again. Nothing is stopped or forgotten: a brain keeps driving and
+   * a check keeps running (their Stop buttons stay in the line), and the
+   * verdict stays in the line.
+   */
+  setCollapsed(collapsed: boolean): void {
+    this.collapsed = collapsed;
+    this.root.classList.toggle("remix--collapsed", collapsed);
+    const t = this.toggleBtn;
+    if (!t) return;
+    t.textContent = collapsed ? "Show" : "Hide";
+    t.setAttribute("aria-expanded", String(!collapsed));
+  }
 
   /**
    * Show the check's progress or verdict. `text` goes in the status line
@@ -408,7 +424,8 @@ export class RemixBar {
       share.className = `${buttonClass(this.verified && !runLeads ? "primary" : "secondary")} c-share-copy`;
     }
     const check = this.checkBtn;
-    if (check) check.className = `${buttonClass(this.checkLeads && !this.verified ? "primary" : "secondary")} c-check`;
+    // #129: a running check keeps its Stop when the bar is folded ("remix-live").
+    if (check) check.className = `${buttonClass(this.checkLeads && !this.verified ? "primary" : "secondary")} c-check${this.checkState === "running" ? " remix-live" : ""}`;
   }
 
   /** #79: while the program runs, "Run its program" becomes "Stop the program" (like "Stop watching"). */
@@ -437,6 +454,8 @@ export class RemixBar {
     b.textContent = WATCH_LABELS[state];
     if (state === "loading") b.setAttribute("aria-busy", "true");
     else b.removeAttribute("aria-busy");
+    // #129: a driving (or loading) brain keeps its Stop when the bar is folded.
+    b.classList.toggle("remix-live", state !== "idle");
   }
 
   show(info: RemixInfo): void {
@@ -495,17 +514,14 @@ export class RemixBar {
       },
     };
     for (const { action, primary } of remixActions({ run: !!info.run, watch: !!info.watch, check: !!info.check })) buttons.append(make[action](primary));
-    const close = button("Dismiss");
-    close.setAttribute("aria-label", "Dismiss the remix note");
-    close.addEventListener("click", () => {
-      // Without the bar there'd be no way to stop the shared brain: it stops with it.
-      if (this.watchState !== "idle") info.watch?.stop();
-      if (this.checkState !== "idle") info.check?.stop();
-      this.root.hidden = true;
-      info.afterDismiss?.focus();
-    });
-    buttons.append(close);
+    // #129: "Hide" folds the bar to one line instead of removing it, so the
+    // claim, the verdict and the check stay one tap away ("Show").
+    const toggle = (this.toggleBtn = button("Hide", { className: "c-remix-toggle" }));
+    toggle.addEventListener("click", () => this.setCollapsed(!this.collapsed));
+    buttons.append(toggle);
     this.root.replaceChildren(text);
+    // Folded, the bar still says what it is: the claim line when there is one, else this.
+    if (!info.claim) this.root.append(el("p", { className: "remix-mini" }, el("strong", {}, info.offering ? info.offering.title : `“${info.name}”`)));
     this.checkStatus = null;
     if (info.claim) {
       // One plain line with the claim; it becomes the check's progress and verdict.
@@ -523,6 +539,7 @@ export class RemixBar {
     const rows = info.details ?? [];
     this.detailsEl = rows.length ? detailsList(rows) : null;
     if (this.detailsEl) this.root.append(this.detailsEl);
+    this.setCollapsed(false);
     this.root.hidden = false;
   }
 }
