@@ -264,11 +264,13 @@ test.describe("share links", () => {
     await page.waitForFunction(() => window.__paiSim?.ready, null, { timeout: 30_000 });
     expect(await page.evaluate(() => window.__paiSim.env())).toBe("maze");
     await expect(remixBar(page)).toBeHidden();
-    // The remix bar's Dismiss leaves focus somewhere sensible.
+    // #129: the remix bar's Hide folds it to one line (it no longer vanishes); focus stays on its toggle, now "Show".
     await open(page, link);
-    await remixBar(page).getByRole("button", { name: "Dismiss the remix note" }).click();
-    await expect(remixBar(page)).toBeHidden();
-    await expect(shareButton(page)).toBeFocused();
+    await remixBar(page).getByRole("button", { name: "Hide" }).click();
+    const show = remixBar(page).getByRole("button", { name: "Show" });
+    await expect(show).toBeFocused();
+    await expect(show).toHaveAttribute("aria-expanded", "false");
+    await expect(remixBar(page).locator(".remix-text")).toBeHidden();
     expect(errors).toEqual([]);
   });
 

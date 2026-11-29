@@ -97,14 +97,14 @@ for (const size of [
       const errors = watchErrors(page);
       await mockHub(page);
       await open(page, recipe());
-      expect(await actions(page)).toEqual(["*Check it on this device", "Watch it drive itself", "Dismiss"]);
+      expect(await actions(page)).toEqual(["*Check it on this device", "Watch it drive itself", "Hide"]);
       await expect(shareCopy(page)).toBeHidden();
 
       expect(await checkAndWait(page)).toBe("verified");
       // 1. The verdict keeps the number it verified.
       await expect(status(page)).toHaveText(VERIFIED);
       // 4. The next step leads; checking again steps back.
-      expect(await actions(page)).toEqual(["*Share your copy", "Check it on this device", "Watch it drive itself", "Dismiss"]);
+      expect(await actions(page)).toEqual(["*Share your copy", "Check it on this device", "Watch it drive itself", "Hide"]);
       expect(await isPrimary(page, "Check it on this device")).toBe(false);
       if (size.name === "phone") expect((await shareCopy(page).boundingBox())!.height).toBeGreaterThanOrEqual(44 - 0.5);
 

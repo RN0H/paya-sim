@@ -212,13 +212,17 @@ test.describe("on a phone, when things go wrong", () => {
     expect(errors).toEqual([]);
   });
 
-  test("dismissing the bar stops the brain (it's the only Stop)", async ({ page }) => {
+  test("hiding the bar keeps the brain driving, and Show brings its Stop back (#129)", async ({ page }) => {
     const errors = watchErrors(page);
     await mockHub(page);
     await open(page, recipe());
     await remixBar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
     await expect.poll(async () => (await policy(page)).state, { timeout: 30_000 }).toBe("running");
-    await remixBar(page).getByRole("button", { name: "Dismiss" }).tap();
+    await remixBar(page).getByRole("button", { name: "Hide" }).tap();
+    expect((await policy(page)).state).toBe("running");
+    await expect(remixBar(page).getByRole("button", { name: "Stop watching" })).toBeHidden();
+    await remixBar(page).getByRole("button", { name: "Show" }).tap();
+    await remixBar(page).getByRole("button", { name: "Stop watching" }).tap();
     expect((await policy(page)).state).toBe("none");
     await expect(page.locator("#drive-pad")).toBeVisible();
     expect(errors).toEqual([]);
