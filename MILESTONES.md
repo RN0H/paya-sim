@@ -1703,3 +1703,31 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     that way, and its goldens depend on it. mjlab may read them fresh
     (after `forward`). If the trial fails with a correct-looking contract,
     this is the first thing to check.
+- 2026-11-29 (A7 part 5, share & policy lane): a humanoid recipe. A link can
+  now carry the G1, and the page opens it. No A7 box is ticked yet: there is
+  still no walking brain (the owner's download and trial).
+  - Link format: a third kind of robot, `humanoid`, beside `robot` and
+    `scene` (`{ kind: "humanoid", version: 1, body: "g1", name }`,
+    `src/robot/humanoidSpec.ts`). Still `SHARE_VERSION` 2: the slot is
+    optional and v1 links ignore it. A build from before this reads a
+    humanoid link as broken.
+    - Humanoids go on the walkway only for now. A humanoid link with a
+      program or home-made parts is refused in plain words.
+  - Body fingerprint: `hashHumanoidSpec()` (tag `paya/humanoid`, name
+    ignored; golden in `tests/unit/humanoidRecipe.test.ts`). `hashBody()`
+    picks the rover or humanoid hash. A G1 brain never fits a rover, and a
+    rover brain never fits the G1.
+  - Runs, claims, checks and live driving take any body (`AnyRobotSpec`):
+    `rollout()`, `measureClaim()`, `checkClaim()` and `startLivePolicy()`.
+    A humanoid scene is exactly the model `policy-check --humanoid` tries.
+    Golden trace hashes for a humanoid rollout and claim are checked in.
+  - Page: a humanoid link opens the G1 standing on the walkway, with its
+    name ("Humanoid: <name>" in the scene picker). Its brain plays with
+    "Watch it drive itself", steered with the pad. "Check it on this
+    device" runs the claim's seeds on it. Share keeps the humanoid and its
+    brain. Details name the body's source and licenses.
+  - Left for A7:
+    - The brain. Then a recipe link with its claim, made with
+      `npm run policy-check -- --humanoid g1 <file>` and `measureClaim`.
+    - Box 4's real-time measurements (needs the brain walking).
+    - A humanoid Offering (A8, experience lane).
