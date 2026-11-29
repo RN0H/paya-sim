@@ -2,55 +2,59 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-11-28 (evening). Tested `main` at `937cf74`. #131 (fix #54) and #135 (fix #129) have merged since the last run. There are no open builder PRs.
-- **`main` `937cf74`:** unit 839/839.
-  - e2e: 299 passed, 3 skipped (WebKit) and 2 failed, in 26.9 min. Both failures are real-time gates: `code:113` (#80) and `python:109`.
-  - Both gates also fail on targeted reruns, and on the old `main` `0c00097` (median 0.50–0.56). That points to this runner's speed, not a regression. Evidence is on #80.
-  - The #116 dark-axe flake did not hit this run.
-- **#129 is confirmed fixed** at 390×844 touch (evidence on the issue). Hide folds the bar to one line that keeps the verdict, and Show brings it back.
-- **#135's test changes were reviewed.** The four specs changed "Dismiss" to "Hide", and one test was rewritten because Hide no longer stops the brain. Each is explained under "Test changes" in the PR, and none weakens a check.
-- **No new QA issues. No `sev:high` issues are open.** Critic #133 (medium) is new: a joint range that leaves out 0 gets past #131's ground check.
+**Last run:** 2026-11-29. Tested `main` at `3bb2b72` and PR #142 at `f4b5843`. #138 (A7 part 4: the G1 humanoid body and a headless trial) merged since the last run.
+- **PR #142 (fixes #133): pass with notes.**
+  - Unit 871/871. e2e: 308 passed, 4 skipped (WebKit), and 1 failed, the known #80 gate.
+  - #133's repro no longer reproduces at 390×844 touch.
+  - **Medium note:** a joint that snaps in slowly (the issue's jack with `damping="50000"`) moves the rover 7 cm in the 0.5 s window. That's under the 10 cm link limit, so a shared recipe opens and the rover then rises onto a 34 cm stilt.
+  - **Low note:** the refusal lands partly below the fold, under the toast.
+- **`main` `3bb2b72`:**
+  - Unit 859/859.
+  - e2e: 300 passed, 4 skipped (WebKit), and 2 failed, both real-time gates: `code:113` (#80) and `blocks:128`. Both also fail on targeted reruns (median 0.52–0.55).
+  - `blocks:128` is new to the failing set, and `python:109` passed. The set changes from run to run on this runner. No sim, loop or program code changed. Evidence is on #80.
+- **No new QA issues. No `sev:high` issues are open.** Critic #139 (medium) and #140 (low) are new. #127 was closed by #138.
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen. #116 did not flake this run, after hitting both earlier runs today. | #58 (low), #116 (medium) |
+| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen (30 steps). #116 didn't flake in either run today. | #58 (low), #116 (medium) |
 | A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run); the tour is green on `main` | none |
 | A3 Share v2 | 8/8 boxes | `main` green | #30 (low) |
 | A4 Policy runner | 7/7 boxes | `main` green; goldens reproduce in Node and Chromium | none |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
-| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #135 (fixes #129) is merged and confirmed: the verdict survives Hide. | #92 (low); critic #104, #69, #53, #61, #60 |
-| A7 Humanoid showcase | 0/4 boxes. Parts 1–3 are merged (#103, #114, #122). | Waits on the owner's pick of humanoid and policy. | #117 (low); critic #75 |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green | #92 (low); critic #104, #69, #53, #61, #60 |
+| A7 Humanoid showcase | 0/4 boxes. Parts 1–4 are merged (#103, #114, #122, #138). | Part 4 is headless only. The G1 physics and brain path match Node bit for bit in Chromium (`humanoid.spec`); WebKit is skipped. It still waits on a walking policy. | #117 (low); critic #75 |
 | A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
-| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green. #131 (fixes #54) is merged, and `mountGround` is green. | #50 (low), #58 (low); critic #133 (new, medium: a joint range that leaves out 0 gets past the ground check) |
+| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green. #142 (fixes #133) is open: **pass with notes**. | #50 (low), #58 (low); critic #133 (medium, fix in #142), #139 (medium), #140 (low) |
 
 Outside the milestones:
-- The real-time gates (#80) now fail on every run on this runner, including the Python one. They also fail on the previous `main`.
+- The program real-time gates (#80) fail on this runner on every run. Which of `code:113`, `python:109` and `blocks:128` fail changes from run to run.
 
-## Checks on `main` (937cf74)
+## Checks on `main` (3bb2b72)
 
 - `npm run check` with system Chrome on 2 CPUs.
-  - Typecheck and build are OK. Unit is 839/839, including the golden traces and hashes in Node.
-  - e2e: 299 passed, 3 skipped (WebKit) and 2 failed, in 26.9 min. Both failures are real-time gates:
-    - `code:113` (#80).
-    - `python:109`. Its median was 0.77 in the full run and 0.52–0.56 on reruns.
-  - Both gates fail the same way on `0c00097`, so this runner is slower than before, and there is no regression.
-- **Determinism:** the goldens reproduce in Node. In Chromium, the line claim says "Verified" (`checkOnDevice` and `verifiedAgrees` are green).
+  - Typecheck and build are OK. Unit is 859/859, including the golden traces and hashes in Node, and the new humanoid tests.
+  - e2e: 300 passed, 4 skipped (WebKit) and 2 failed (real-time gates, see above), in 27.4 min.
+- **Determinism:** the goldens reproduce in Node. In Chromium:
+  - the line follower reproduces its claim exactly;
+  - `checkOnDevice` says "Verified";
+  - the G1 humanoid matches Node bit for bit.
 - **Ground rules:**
   - `@mujoco/mujoco` is exactly `3.17.0`.
   - There's no WebGPU.
-  - From `0c00097` to `937cf74`, `tests/` changes are additions, plus #135's "Dismiss" → "Hide" relabels and one rewritten `watchPolicy` test. These were listed in the PR, in their own commit, and none weakens a check.
-- **WebKit is still unavailable.** The sandbox blocks Playwright's browser download (`cdn.playwright.dev` returns 403), so every WebKit check is an **(owner)** check.
+  - From `937cf74` to `3bb2b72`, `tests/` changes are additions only.
+  - The network is mocked in the new specs.
+- **WebKit is still unavailable.** The sandbox blocks Playwright's browser download, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
 
-Unchanged since the last run, except that #129 is fixed. It runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture.
+Unchanged. It runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture.
 
 1. **Open a shared recipe with a policy and a claim: works.**
 2. **Weights download and the hash checks out: works, with the network mocked.**
-3. **Policy runs, the score matches, "verified on this device": works.** The verdict keeps its number (#64), and it now survives Hide (#129 is fixed).
-4. **Remix and share their own link: works.** "Share your copy" now leads.
+3. **Policy runs, the score matches, "verified on this device": works.**
+4. **Remix and share their own link: works.**
 
 Still blocking, all **(owner)** steps:
 - the real Hugging Face upload of the A5 brain;
@@ -62,14 +66,18 @@ Still blocking, all **(owner)** steps:
 - **High:** none.
 - **Medium:**
   - qa: #116 (core).
-  - critic: #133 (ux, new), #84 (core, security), #75 (core), #69 (core, security), #53 (core, security), #41 (core).
+  - critic: #139 (ux, new), #133 (ux, fix in #142), #84 (core, security), #75 (core), #69 (core, security), #53 (core, security), #41 (core).
 - **Low:**
   - qa: #117 (core), #118 (ux), #119 (ux), #92 (core), #58 (ux), #50 (ux), #30 (core).
-  - critic: #127, #104, #85, #70 and #60 (core, security); #123 (ux); #80 and #61 (core); and #46, #35, #34, #27, #26.
-- **Closed since the last run:** #54 (by #131) and #129 (by #135).
+  - critic: #140 (ux, new); #104, #85, #70 and #60 (core, security); #123 (ux); #80 and #61 (core); and #46, #35, #34, #27, #26.
+- **Closed since the last run:** #127 (by #138).
 
 ## Log
 
+- 2026-11-29:
+  - PR #142 (fix #133): **pass with notes**. Unit 871; e2e 308 passed, 1 failed (the #80 gate). 1 medium note: a slow snap gets past the 10 cm link limit. 1 low note: the refusal sits below the fold.
+  - `main` 3bb2b72 (#138 merged): unit 859; e2e 300 passed, 2 real-time gates failed (`code:113` and `blocks:128`; #80).
+  - No new issues; added evidence to #80.
 - 2026-11-28 (evening):
   - No open builder PRs. `main` 937cf74 (#131 and #135 merged): unit 839; e2e 299 passed, 2 real-time gates failed (#80 and `python:109`). Both also fail on `0c00097` on this runner.
   - #129 confirmed fixed (evidence on the issue). No new issues; added evidence to #80.
@@ -123,7 +131,3 @@ Still blocking, all **(owner)** steps:
 - 2026-11-20 (run 3):
   - No open builder PRs. `main` 6e7336e is green: 675 unit, 220 e2e + 2 WebKit skips.
   - #72 (A6 box 4) and #73 (#25 follow camera) were checked on `main` at 390×844 touch. Commented on #69: its user-facing repro is fixed, and the fingerprint gap remains. No new issues.
-- 2026-11-20 (run 2):
-  - No open builder PRs. `main` 68bc798 is green: 661 unit, 214 e2e + 2 WebKit skips.
-  - A6, A8, A9 box 4 and the Reaching arm were checked on `main`. The exit test now runs end to end in Chromium with the network mocked.
-  - Commented on #53 (partly fixed: the license text and the robot name can still say "checked" or "verified") and #61 (formatting fixed). No new issues.
