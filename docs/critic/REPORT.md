@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-11-28, 22 PT · `main` at `937cf74` · focus **C: product, architecture and novelty** (ninth C run).
+**This run:** 2026-11-29, 06 PT · `main` at `3bb2b72` · focus **A: experience as a newcomer** (tenth A run).
 
-- **`main` since the last C run (`257c8c0`):** #128 (fix #64), #125 (fix #49), #131 (fix #54), #135 (fix #129: Hide folds the Remix bar to one line, so the verdict is never lost). All four were fixes, with no milestone work. A7 part 4 (the G1 humanoid body plus mjlab's brain contract, 1,493 lines) is on `daily/core-2026-11-28-a7-humanoid-body` with no PR yet.
-- **New angle this run: will a result shared today still check out in a year?** A3 promises that "links made today keep opening forever". Opening isn't enough: the product is a result that someone else can *check*. I tested that promise against the two changes that are certain to come: retuning our own parts and worlds, and upgrading MuJoCo (ground rule 6).
+- **`main` since the last A run (`0c00097`):** #131 (fix #54), #135 (fix #129) and #138 (A7 part 4: the G1 humanoid body and a headless trial, not visible in the UI).
+- **New angle this run: "Build your own", cold.** Earlier A runs covered the tour, Offerings, programming, the stranger's link and the challenges. This one follows the second start-screen choice: make a robot that's yours, drive it, share it, then come back to it.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Unchanged. A stranger's phone checking a result is still the moat. This run shows it can also last across engine versions (below), which nobody else offers. |
-| Quality | 6 | → | #129 is fixed properly (the bar folds and keeps the verdict). 839 unit tests pass in 25 s. But #41 (claims don't record the world or parts generation) has been open 10 days, and `main.ts` is 1,884 lines (+4,250/−131 since 11-18). |
-| Usefulness | 7 | → | Unchanged; not re-tested beyond the metrics. |
-| Accessibility | 7 | → | Unchanged; not re-tested this run. |
-| Security | 6 | → | Unchanged; not attacked this run. Load and 20 s of driving made 0 third-party requests. |
+| Novelty | 7 | → | Unchanged. A7 part 4 adds a humanoid body, but only headless; checkable results are still the moat. |
+| Quality | 6 | → | Build → drive → share → open works, in 7 taps. But nothing you make survives a reload or a peek at an Offering (#139), and a template tap wipes your edits (#140). |
+| Usefulness | 7 | → | A self-built robot reaches the Playground circle in 4.6 s with the camera following. The win still isn't carried in the link. |
+| Accessibility | 7 | → | The builder's accessibility tree is clean (labelled radios and groups, a named sheet). Keys stay with form controls (`keysBelongTo`). Landscape uses a side panel with no sideways scroll. |
+| Security | 6 | → | Not attacked this run. Load and 20 s of driving made 0 third-party requests. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-11-29 (A, 06 PT) | 3bb2b72 | 2.12 s‡ | 3.97 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 26 (lite mode) |
 | 2026-11-28 (C, 22 PT) | 937cf74 | 2.12 s‡ | 3.95 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 20–28 (lite mode) |
 | 2026-11-28 (B, 14 PT) | 2797813 | 1.98 s‡ | 4.15 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.98 (HUD 1.00) | 24–30 (lite mode) |
 | 2026-11-28 (A, 06 PT) | 0c00097 | 1.95 s‡ | 3.82 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 25–34 (lite mode) |
@@ -30,81 +31,76 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-26 (C, 22 PT) | 9776e67 | 2.03 s‡ | 3.64 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 26 (lite mode) |
 | 2026-11-26 (B, 14 PT) | df62dee | 1.97 s‡ | 4.32 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.99 (HUD 1.00) | 22–24 (lite mode) |
 | 2026-11-26 (A, 06 PT) | 1c223dd | 1.98 s‡ | 3.93 s‡ | 2 | 0.29* / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 20–26 (lite mode) |
-| 2026-11-25 (C, 22 PT) | f00768f | 2.05 s‡ | 3.76 s‡ | 2 | 0.25 / 10.93 / 0.01 MB (#27) | 0.97 (HUD 1.00) | 29 (lite mode) |
 
 ‡Median of 3 runs from an empty browser. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: interactive in 2.12, 2.09 and 2.27 s; moving in 4.10, 3.78 and 3.95 s.
-- RTF is sim time over wall time across 20 s of scripted driving: 1.000, 1.000 and 1.000. The HUD read 1.00.
+- This run: interactive in 2.05, 2.12 and 2.14 s; moving in 3.92, 4.10 and 3.97 s.
+- RTF is sim time over wall time across 20 s of scripted driving: 1.000. The HUD read 1.00, fps 26.
+- **Build-your-own journey:** 7 taps from open to a copied link (Build your own → 2 parts → Close → hold ▲ → Share → Copy link). By hand, it reached the circle in 4.6 s of sim time.
 - Transfer is the encoded bytes on the wire from `vite preview`. The WASM is still sent uncompressed (#27).
 - Requests: all went to `localhost:4173`.
-- Tests: 839 unit tests in 53 files take 25 s. There are about 211 e2e tests (the e2e suite was not run this run).
+- The test suites were not run this run (QA covers them).
 
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Decide where recipes live: off the owner's Wi-Fi, on HTTPS** (carried over; needs the owner's decision).
-   - Every link still names the owner's laptop. The exit test can pass while no stranger can open a recipe.
-   - The 15-minute static-host test still answers the two biggest open questions at once: can a stranger open a link at all, and does an iPhone verify bit-for-bit? Serving brotli also fixes #27.
-2. **Make results checkable forever, before the first real claim is shared** (#41, plus a change to ground rule 6; needs the owner's decision on the rule).
-   - Fix #41 now. Record a world-and-parts generation in every claim, guarded by a golden fingerprint test. It costs one constant and one test today. Later it costs every link already shared.
-   - **Keep every checker you ship.** On a static host, the check worker (149 KB) plus its MuJoCo WASM (10.9 MB) can stay online forever at `checkers/<engine>/` for about 11 MB each. A claim made on 3.17.0 is then checked on 3.17.0, bit-for-bit, years later, and only people checking an old claim download it.
-   - Add a second honest verdict for the current engine: "Same score on today's Paya Sim (tiny rounding differences in the path)". This run measured exactly that case on MuJoCo 4.0.1 (below).
-   - Reword ground rule 6. "The real test of A3's version handling" should mean that old claims **still verify** after the upgrade, not that they get a polite "may differ".
-3. **Make watching lead to checking, and lead with what the robot does** (#61, carried over). #129 is fixed, so the verdict now stays.
-   - A watched lap should end with "that was run 1 of 8: 12.23 s. The claim is the average of all 8. Check all 8 →".
-   - The receiver's first sentence should be "**Sensor bot** laps the line track by itself in 12.26 s", not 34 words about copies and links.
+   - Every link still names the owner's laptop. The exit test can pass while no stranger can open a recipe. A 15-minute static-host test answers this, and whether an iPhone verifies bit-for-bit. Serving brotli also fixes #27.
+2. **Never lose what someone made** (#139, new; plus #140).
+   - Autosave a draft recipe, and offer "Continue *Rosie*" on the start screen.
+   - Opening an Offering should push a history entry, not replace one.
+   - It's cheap (the share payload already exists) and it protects the moment people care most.
+3. **Make results checkable forever, before the first real claim is shared** (#41, carried over).
+   - Record a world-and-parts generation in every claim.
+   - Keep old checkers on the static host.
+   - Add a "same score on today's version" verdict (evidence in the 11-28 C run).
 
 Still standing:
-- The A5 brain upload and the A6 box 2 decision (**check on tap** recommended, #60) are owner steps.
-- #133: run the settle check in the app when a part is fitted.
-- One `printable()` for every outside string (#85, #70, #127).
-- #84: programs have no memory budget.
+- Owner steps: the A5 brain upload, and the A6 box 2 decision (#60).
+- Lead with what the robot did, and carry hand-driven wins in the link (#61, #123).
+- #133: run the settle check in the app.
+- One `printable()` for every outside string (#85, #70).
+- #84: program memory budget.
 
-## Deep dive: will a result shared today still check out in a year?
+## Deep dive: "Build your own", cold, on a throttled phone
 
-**Why this matters.** Paya Sim's one unique promise is a result that a stranger's phone can check. A result is only worth sharing if it stays checkable for as long as the link circulates: in a class, a competition or a paper. A link carries the robot as part ids (`"wheels": "wheel_small"`) and the world as an id (`"env": "line"`). It claims `{ score, traceHash, seeds, engine: { mujoco, runner } }` (`src/share/link.ts:92-100`). Everything else that shapes the physics lives in our code, so a claim can break when **we** change either of two things. I tested both in a throwaway checkout, using the A5 claim (`node scripts/train-line-policy.mjs --check`).
+**Why this matters.** "Build your own" is the second big choice on the first screen. It's where someone stops trying a robot and starts owning one. Ownership is what makes people share, and come back.
 
-**1. Changing our own parts and worlds (#41, open since 11-19).**
+**What works (keep it).**
+- **One tap gets you somewhere real.** The builder opens over a live Playground with a goal ("Drive into the green circle"), not an empty editor.
+- **Ingredients read as plain things.** "Small wheels 7 cm across" and "Fast motors: quick, but weak when pushing" are plain words, and "Ingredients (parts)" follows the kitchen rule. A screen reader hears labelled radio groups. Arrow keys stay with the form (`src/app/drive.ts:39-56`), so the parts don't change while you drive.
+- **Driving is good.** I changed to large wheels and fast motors, closed the builder and held ▲. The camera follows the robot, and the circle comes into view. It reached the goal in 4.6 s of sim time, with 0 instabilities.
+- **Sharing is short and honest.** It takes 7 taps from open to a copied link. The dialog says "Nothing is uploaded: the whole recipe is in the link." Opening that link fresh shows Rosie, with her parts, in the Playground.
 
-| Change in a throwaway checkout | Claim still reproduces? |
-|---|---|
-| Recolour the wheel hubs (`src/robot/compile.ts:120`) | yes, bit-for-bit |
-| Remove the decorative "nose" geom (`compile.ts:178`) | yes |
-| Add a decorative flag to the line track (`src/envs/line.ts:64`) | yes |
-| Wheel friction 1.2 → 1.25 (`src/robot/parts.ts:73-74`) | **no**: score 12.2195 s vs claimed 12.2598 s |
+**Where it breaks (with what better looks like).**
 
-- Cosmetic edits are safe. The trace follows physics, not looks, so a fingerprint taken from the compiled physics would never cry wolf over a colour change.
-- A 4% grip tweak makes the same brain lap 0.04 s **faster**, and the receiver is told "Couldn't verify on this device: it ran differently from what was claimed" (`src/share/version.ts:149-153`). The engine label is identical, so the sharer gets the blame for our change.
-- Today the only guard is the protected A5 golden test. That guard really just freezes the parts catalogue: every future grip or mass fix will collide with it.
-- *Better:* do #41 as filed. Add a `world` generation next to `runner`, derived from a canonical hash of the parts table, the compiler and the environments. Add a golden test that fails when the hash moves without a bump. `compareEngine` then says "made with an older version of Paya Sim's parts" in plain words.
+1. **Nothing you make is kept (#139, `sev:medium`).** The robot, the program and the world live only in memory.
+   - **Reload:** after a reload you're back to "Hello rover" and a default Hauler, and the typed program is gone.
+   - **Offerings:** peeking at an Offering is worse. `onOpen` *replaces* the history entry before navigating (`src/main.ts:1819-1825`), so Back lands in the gallery with Hauler, and one more Back leaves the site.
+   - **Why it bites on phones:** they discard background tabs routinely, and sharing sends you to another app. So the robot can vanish during the very act of sharing it.
+   - **Better:** save a draft to storage on every change, and make "Continue *Rosie*" the first choice on the start screen. When a newcomer returns to their own unfinished robot, the product starts to feel like theirs.
+2. **Templates erase without asking (#140, `sev:low`).**
+   - The template cards are the most tappable thing in the panel, and they read like descriptions. One tap replaces the name, colour and all the parts, with no undo.
+   - **Better:** a template swaps parts only and keeps the name and colour, with an "Undo" toast.
+3. **"Your own" is 24 combinations, then a file picker.**
+   - The fixed catalogue is 3 chassis × 2 wheels × 2 motors × 2 sensor choices, plus a colour.
+   - **Add an ingredient** opens the system file picker (`src/ui/myIngredients.ts:72-74`) for `.stl/.xml/.mjz/.json`. Almost no newcomer has one on their phone, so the path to a part that's truly yours is a dead end on the phone in hand.
+   - **Better:** offer one no-file starter in the card editor ("Make a shape: box, cylinder, ball" with sizes). That reuses the card editor's material and attach-point steps that A9 already built, and turns the dead end into the most "mine" moment in the app.
+4. **You can't see the change you made.**
+   - With the sheet open at 390×844, the robot is about 35 px wide in the strip above it, so swapping 7 cm wheels for 11 cm wheels is invisible.
+   - A2 promises "change one thing → see the difference".
+   - **Better:** while the builder is open, frame the camera on the robot (close and centred), and give a one-line "what changed" note ("Large wheels: about 50% faster, rides higher").
+5. **The win still evaporates.**
+   - Reaching the circle ends with a one-line banner. Rosie's link opens as "Remixed from 'Rosie': you're editing your own copy…" before the receiver has seen anything, and it says nothing about the 4.6 s run.
+   - This is the same gap as #61 and #123, now on the build-your-own path.
+   - **Better:** a win offers "Share Rosie's 4.6 s run", and the link leads with "Rosie reached the circle in 4.6 s. Can you beat it?". That is the "taste test" the kitchen language promises, and it still appears nowhere in the UI.
 
-**2. Upgrading MuJoCo (the riskiest assumption in the plan).**
-- I swapped in other `@mujoco/mujoco` builds from npm and ran the same check:
-
-| Build | Score | Trace hash | Verdict today |
-|---|---|---|---|
-| 3.16.0 | 12.25975 (same) | **same**, bit-for-bit | would be "older version, may differ" (it would really verify) |
-| 3.17.0 (pinned) | 12.25975 | same | verified |
-| 4.0.1 | 12.25975 (**same**; all 8 lap times identical to the ms) | different | "couldn't verify: … may differ" |
-
-- Over the first 12 s of seed 0, the largest position difference between 3.17.0 and 4.0.1 is **8.5 × 10⁻¹⁴ m**: rounding in the last bits, starting at step 2.
-- So after the planned upgrade, every claim ever shared becomes permanently uncheckable, although the robot does exactly the same thing. The plan treats that outcome as success ("the real test of A3's version handling").
-- The fear behind the pin is real (the hashes do change), but the size of the change is tiny. That makes it fixable:
-  - **Keep old checkers** for an exact "verified" on the claim's own engine. Static hosting makes this nearly free, and the worker is already a self-contained bundle (`src/policy/verifyWorker.ts` imports only the engine and `verify`).
-  - **Add a score-level verdict** on newer engines: the same seeds and the same score, said honestly as "same result on today's version".
-- *Cheap test of this assumption, already run:* the two commands above. Add it to CI as a canary: run `--check` against the newest `@mujoco/mujoco` weekly and record "score same / trace same". The owner then learns early which upgrade is safe.
-
-**Where this leaves the product against the alternatives.**
-- MuJoCo Playground, MuJoCo WASM Play, mjswan and Open Roberta share models or programs, not checkable results.
-- Benchmark papers note that results can't be replicated "long after the competition" because library versions aren't archived. Their proposed fix is containers ([Columbia, robot simulation benchmarks](https://www.cs.columbia.edu/~simha/icra_robobench.pdf)).
-- A static site that keeps every checker is the same idea at almost no cost, in a browser, on a phone. That would make "checkable forever" a defensible first.
-
-**Throughput, briefly.**
-- 14 of 33 critic issues are fixed (was 11 of 30). The experience lane fixed four mediums in two days, because its milestones are blocked on the owner.
-- The core lane holds 14 of the 19 open critic issues, 5 of them medium. Its time has gone to A7 (four parts in four days).
-- #41 is a two-file fix in the core lane's own module that protects every future claim. It should go ahead of A7 part 4.
+**Checked and fine:**
+- Landscape (844×390): the builder becomes a side panel with no sideways scroll, and Close is 64×44.
+- The phone layout has no sideways scroll, and Close is 69×44.
+- 200% text reflow was not re-tested. Forcing the root font size to 200% didn't scale the px-based UI, so I'd need a real zoom setting. The 11-24 run's 200% check was clean.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-11-29 06 PT (A, `3bb2b72`): tenth newcomer run, on "Build your own" cold. Build → drive → share → open fresh works: 7 taps, and a self-built robot reached the circle in 4.6 s. But nothing you make survives a reload, a phone tab discard, or a peek at an Offering (that one overwrites the history entry). Filed #139 (`sev:medium`). A template tap wipes the name, colour and parts with no undo: filed #140 (`sev:low`). Add an ingredient is a file picker only, a dead end on a phone. Metrics steady (2.12 s interactive, 3.97 s moving, RTF 1.00). Scores flat.
 - 2026-11-28 22 PT (C, `937cf74`): ninth product/architecture run, on whether a shared result stays checkable. Cosmetic edits to parts and worlds keep the A5 claim bit-exact. A 4% wheel-grip tweak makes the brain faster and the receiver is told it "ran differently" (evidence on #41, open since 11-19). MuJoCo 3.16.0 reproduces the claim bit-for-bit. 4.0.1 gives the identical score and all 8 lap times to the ms, but a different trace hash (largest difference 8.5e-14 m), so the planned upgrade would make every shared claim permanently uncheckable. Proposed: keep every checker on the static host (about 11 MB each), add a score-level verdict for newer engines, and reword ground rule 6. No issues filed. Metrics steady (2.12 s interactive, 3.95 s moving, RTF 1.00). Scores flat.
 - 2026-11-28 14 PT (B, `2797813`): ninth security run, attacking #131 (the ground check for fitted parts). The whitelist and drop test hold (no contact knobs, stiff springs refused). But a child joint whose `range` leaves out 0 passes both checks (they look at position 0), then snaps through the floor on the first step and launches the rover at up to 6 m/s, with no alert. Honest knee and gripper ranges do this too. Filed #133 (`sev:medium`). 0 third-party requests, `npm audit` 0. Metrics steady (1.98 s interactive, 4.15 s moving, RTF 0.98). Scores flat.
 - 2026-11-28 06 PT (A, `0c00097`): ninth newcomer run, on the stranger's side of the exit test after #128. Open → verified takes 1 tap and 3.2 s at 4× throttle, Share your copy leads, and a second stranger verifies too: #64 is properly fixed. But Dismiss, the only way to shrink a bar that covers 31% of a portrait phone (45% landscape), erases the verdict, claim and check until a reload. Filed #129 (`sev:medium`). A brain lap watched first (12.2 s) still leaves "not checked" with no link to the 12.26 s claim (evidence on #61). "Taste test" still appears nowhere in the UI. Metrics steady (1.95 s interactive, 3.82 s moving, RTF 1.00). Scores flat.
@@ -125,4 +121,3 @@ Still standing:
 - 2026-11-21 06 PT (A, `5f9f025`): fourth newcomer run, on the no-link journey through Offerings. The gallery is good; the hand-off isn't. Filed #78 (the maze Offering's program always ends in "Time's up!"), #79 (Offerings open as "Remixed from…", the title is lost, keyboard focus drops to body) and #80 (programs run at 0.72–0.75 RTF at 4× throttle). The line Offering laps in 28.2 s with 3 taps; success has no share moment. Quality 7→6.
 - 2026-11-20 22 PT (C, `6e7336e`): third product/architecture run. mjswan narrows the "brain in a browser" novelty; checking on your own device is now the whole moat. A7 is feasible on physics (humanoid 10.6 ms per sim-second vs rover 23.8) but blocked on format. Filed #75 (no command or gait-clock input, no walking score). Proposed claims for programs. 0 of 5 Offerings are checkable (owner upload). #25 confirmed fixed. Scores flat.
 - 2026-11-20 14 PT (B, `9a06060`): third security run, on the new A6/A8/A9 surfaces. Could not forge a "verified". CSP, the markup sweep, the gates and memory all hold. Filed #69 (a brain's body fingerprint ignores mounted parts, so it drives a modified rover and the check blames the brain) and #70 (a shared part's field names appear in our error banner). #33 was closed with no fix and still reproduces (owner's call). Scores flat.
-- 2026-11-20 06 PT (A, `ca1aa45`): third newcomer run, on the exit-test path. The link → verified flow works in 1 tap and 2.1 s (4× throttle), and the remix keeps the brain and claim. Filed #64 (after "verified" the number vanishes and two places say "not checked") and #65 (phones never see the scene hint; the Reaching arm has no instruction). Novelty 6→7, usefulness 6→7, accessibility 7→6.
