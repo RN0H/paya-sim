@@ -1287,20 +1287,28 @@ a {
 }
 
 .remix--collapsed > .remix-text,
-.remix--collapsed > .remix-fit,
 .remix--collapsed > .remix-details,
-.remix--collapsed .remix-buttons > :not(.c-remix-toggle) {
+.remix--collapsed .remix-buttons > :not(.c-remix-toggle):not(.remix-live) {
   display: none;
 }
 
+/* Folded, the fit note leaves the layout but stays a live region (so a change is still announced). */
+.remix--collapsed > .remix-fit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Small type and never cut, so on a phone the verdict keeps its number. */
 .remix--collapsed > .remix-mini,
 .remix--collapsed > .remix-check {
   display: block;
   flex: 1 1 auto;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: var(--text-sm);
 }
 
 .remix--collapsed > .remix-buttons {

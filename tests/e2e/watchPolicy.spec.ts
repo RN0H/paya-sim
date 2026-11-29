@@ -212,7 +212,7 @@ test.describe("on a phone, when things go wrong", () => {
     expect(errors).toEqual([]);
   });
 
-  test("hiding the bar keeps the brain driving, and Show brings its Stop back (#129)", async ({ page }) => {
+  test("hiding the bar keeps the brain driving, and its Stop stays in the folded line (#129)", async ({ page }) => {
     const errors = watchErrors(page);
     await mockHub(page);
     await open(page, recipe());
@@ -220,11 +220,12 @@ test.describe("on a phone, when things go wrong", () => {
     await expect.poll(async () => (await policy(page)).state, { timeout: 30_000 }).toBe("running");
     await remixBar(page).getByRole("button", { name: "Hide" }).tap();
     expect((await policy(page)).state).toBe("running");
-    await expect(remixBar(page).getByRole("button", { name: "Stop watching" })).toBeHidden();
-    await remixBar(page).getByRole("button", { name: "Show" }).tap();
+    await expect(remixBar(page).getByRole("button", { name: "Show" })).toBeVisible();
     await remixBar(page).getByRole("button", { name: "Stop watching" }).tap();
     expect((await policy(page)).state).toBe("none");
     await expect(page.locator("#drive-pad")).toBeVisible();
+    // Stopped, the folded line keeps only Show.
+    await expect(remixBar(page).getByRole("button", { name: "Watch it drive itself" })).toBeHidden();
     expect(errors).toEqual([]);
   });
 

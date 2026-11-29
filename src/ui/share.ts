@@ -306,15 +306,11 @@ export class RemixBar {
 
   constructor(private readonly root: HTMLElement) {}
 
-  /** #129: whether the bar is folded to its one-line summary. */
-  isCollapsed(): boolean {
-    return this.collapsed;
-  }
-
   /**
    * #129: fold the bar to one line (the claim or verdict, and "Show"), or
-   * open it again. Nothing is stopped or forgotten: a brain keeps driving, a
-   * check keeps running and its verdict stays in the line.
+   * open it again. Nothing is stopped or forgotten: a brain keeps driving and
+   * a check keeps running (their Stop buttons stay in the line), and the
+   * verdict stays in the line.
    */
   setCollapsed(collapsed: boolean): void {
     this.collapsed = collapsed;
@@ -428,7 +424,8 @@ export class RemixBar {
       share.className = `${buttonClass(this.verified && !runLeads ? "primary" : "secondary")} c-share-copy`;
     }
     const check = this.checkBtn;
-    if (check) check.className = `${buttonClass(this.checkLeads && !this.verified ? "primary" : "secondary")} c-check`;
+    // #129: a running check keeps its Stop when the bar is folded ("remix-live").
+    if (check) check.className = `${buttonClass(this.checkLeads && !this.verified ? "primary" : "secondary")} c-check${this.checkState === "running" ? " remix-live" : ""}`;
   }
 
   /** #79: while the program runs, "Run its program" becomes "Stop the program" (like "Stop watching"). */
@@ -457,6 +454,8 @@ export class RemixBar {
     b.textContent = WATCH_LABELS[state];
     if (state === "loading") b.setAttribute("aria-busy", "true");
     else b.removeAttribute("aria-busy");
+    // #129: a driving (or loading) brain keeps its Stop when the bar is folded.
+    b.classList.toggle("remix-live", state !== "idle");
   }
 
   show(info: RemixInfo): void {
@@ -518,7 +517,6 @@ export class RemixBar {
     // #129: "Hide" folds the bar to one line instead of removing it, so the
     // claim, the verdict and the check stay one tap away ("Show").
     const toggle = (this.toggleBtn = button("Hide", { className: "c-remix-toggle" }));
-    toggle.setAttribute("aria-controls", this.root.id || "remix");
     toggle.addEventListener("click", () => this.setCollapsed(!this.collapsed));
     buttons.append(toggle);
     this.root.replaceChildren(text);
