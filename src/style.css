@@ -1275,6 +1275,38 @@ a {
   display: none;
 }
 
+/* #129: "Hide" folds the bar to one line: the claim or verdict (or the
+   recipe's name) and "Show". Screen readers still get the whole line. */
+.remix-mini {
+  display: none;
+  margin: 0;
+}
+
+.remix--collapsed {
+  flex-wrap: nowrap;
+}
+
+.remix--collapsed > .remix-text,
+.remix--collapsed > .remix-fit,
+.remix--collapsed > .remix-details,
+.remix--collapsed .remix-buttons > :not(.c-remix-toggle) {
+  display: none;
+}
+
+.remix--collapsed > .remix-mini,
+.remix--collapsed > .remix-check {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.remix--collapsed > .remix-buttons {
+  flex: none;
+}
+
 .remix-details-heading {
   margin: var(--space-2) 0 var(--space-1);
   font-size: var(--text-sm);
