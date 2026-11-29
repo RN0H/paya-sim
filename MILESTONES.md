@@ -1703,6 +1703,26 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     that way, and its goldens depend on it. mjlab may read them fresh
     (after `forward`). If the trial fails with a correct-looking contract,
     this is the first thing to check.
+- 2026-11-29 (fix #133, experience lane): a part that moves the robot when
+  it's left alone is refused, so a joint that starts outside its range can
+  no longer snap into the floor and launch the rover. No milestone box was
+  open in this lane (A8 box 1 waits on A7 and the owner's upload) and no
+  `sev:high` issue was open, so this fixes the only `sev:medium` one. A
+  settle check (`settle`/`fittedProblems`, `src/robot/mountCheck.ts`, pure)
+  runs after the #54 ground check whenever a robot has fitted parts: 0.5 s
+  with no input, refused if the robot moves 2 cm or more or the physics
+  breaks, then the sim is reset bit for bit. The words name the cause: a
+  joint that jumps (named as in the file: "Change the range to include 0"),
+  a part so heavy the robot tips, broken physics, or plain "moves on its
+  own"; with several parts they don't guess which one. Shared recipes are
+  refused only for a real kick (10 cm or more), so older links with a heavy
+  part that just leans keep opening. A harmless joint outside its range (a
+  knee in the air) still fits. `docs/agents/ingredient-skill.md` says joint
+  ranges should include 0. Tests: `tests/unit/mountSettle.test.ts`,
+  `tests/e2e/mountSettle.spec.ts` (phone: refusal, a knee that fits, a
+  shared recipe), a step in `a11y.spec.ts`. Left: the gate (A3's
+  `validateIngredient`) could warn about such ranges up front, so the
+  headless checker catches it too; that's the other lane's module.
 - 2026-11-29 (A7 part 5, share & policy lane): a humanoid recipe. A link can
   now carry the G1, and the page opens it. No A7 box is ticked yet: there is
   still no walking brain (the owner's download and trial).
