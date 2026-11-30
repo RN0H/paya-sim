@@ -689,7 +689,10 @@ async function main(): Promise<void> {
             const failed = live;
             live = null;
             setTimeout(() => {
-              if (!live && !liveLoading) stopWatching(failed.driver.error);
+              if (!live && !liveLoading) {
+                if (failed.target === cur.sim) standBackUp();
+                stopWatching(failed.driver.error);
+              }
             }, 0);
           }
           return go;
@@ -795,7 +798,7 @@ async function main(): Promise<void> {
           ? `Your robot's brain is driving${steerHint(live, touch)} · ${view}`
           : `The shared brain is driving${sharedBrainCheckWords(checkedHere())}${steerHint(live, touch)} · ${view}`
         : waiting
-        ? `${humanoidWaitingHint(!!opened?.policy && linkBrainFits, touch)} · ${view}`
+        ? `${liveLoading ? "Getting its brain…" : humanoidWaitingHint(!!opened?.policy && linkBrainFits, touch)} · ${view}`
         : program
         ? `Your program is driving · ${view}`
         : cur.reach
@@ -1109,11 +1112,28 @@ async function main(): Promise<void> {
     let programLoaded = false;
 
     /** Stop the shared brain (or its download). `error` says why, when it failed. */
+    /**
+     * #147: the humanoid stands still once no brain drives it, so it goes back
+     * to standing at the start, not frozen mid-step or mid-fall.
+     */
+    const standBackUp = () => {
+      if (cur.sceneId !== HUMANOID_SCENE) return;
+      cur.sim.reset();
+      if (goal) {
+        goal.restart();
+        banner.update(goal.status);
+      }
+    };
     const stopWatching = (error: string | null) => {
       liveLoading?.abort();
       liveLoading = null;
       // Its motors stop with it (the sim it drove may already be gone after a scene change).
-      if (live && live.target === cur.sim) live.release();
+      if (live && live.target === cur.sim) {
+        live.release();
+        // #147: the humanoid stands still once no brain drives it, so it goes
+        // back to standing at the start, not frozen mid-step or mid-fall.
+        standBackUp();
+      }
       live = null;
       liveOwn = false;
       liveError = error;

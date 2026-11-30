@@ -180,12 +180,21 @@ test.describe("on a phone", () => {
     const before = await pelvis();
     expect(before[2]).toBeGreaterThan(0.6);
     expect(await goalState()).not.toBe("fail");
-    await expect(page.locator("#hint")).toContainText("It stands still until its brain walks it: tap “Watch it drive itself”");
+    await expect(page.locator("#hint")).toContainText("Tap “Watch it drive itself” to see its brain walk it");
+    await audit(page, "a humanoid recipe waiting for its brain");
     await page.screenshot({ path: `${SHOTS}/humanoid-recipe-phone-brain-waiting.png` });
     // Once its brain drives, physics runs (the test brain doesn't walk, so it moves and falls).
     await bar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
     await expect.poll(async () => (await policy(page)).state, { timeout: 30_000 }).toBe("running");
     await expect.poll(async () => (await pelvis())[2], { timeout: 30_000 }).toBeLessThan(before[2] - 0.05);
+    // Stopped: it goes back to standing at the start, not frozen mid-fall.
+    await bar(page).getByRole("button", { name: "Stop watching" }).tap();
+    await expect.poll(async () => (await policy(page)).state).toBe("none");
+    await expect.poll(async () => (await pelvis())[2]).toBeGreaterThan(0.6);
+    await page.waitForTimeout(1500);
+    expect((await pelvis())[2]).toBeGreaterThan(0.6);
+    expect(Math.abs((await pelvis())[0] - before[0])).toBeLessThan(0.01);
+    expect(await goalState()).not.toBe("fail");
     expect(fetched).toEqual([`${HF}/model.safetensors`]);
     expect(errors).toEqual([]);
   });

@@ -86,7 +86,7 @@ export function sharedBrainCheckWords(verdict: VerifyOutcome["kind"] | null): st
  */
 export function humanoidWaitingHint(hasBrain: boolean, touch: boolean): string {
   if (!hasBrain) return "This humanoid needs a brain (a trained program) to walk, and this recipe has none for it yet";
-  return `It stands still until its brain walks it: ${touch ? "tap" : "press"} “Watch it drive itself”`;
+  return `${touch ? "Tap" : "Press"} “Watch it drive itself” to see its brain walk it`;
 }
 
 /**

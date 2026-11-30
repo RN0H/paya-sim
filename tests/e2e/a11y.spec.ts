@@ -15,7 +15,8 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { encodeShare, type ShareState } from "../../src/share/link";
-import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
+import { hashHumanoidSpec, hashRobotSpec, sha256Hex } from "../../src/share/hash";
+import { G1_MJLAB_IO } from "../../src/robot/humanoid";
 import { templateSpec } from "../../src/robot/templates";
 import { writeSafetensors } from "../../src/policy/safetensors";
 
@@ -259,6 +260,12 @@ async function everyScreen(page: Page, tag: string): Promise<void> {
   await expect(page.getByRole("region", { name: "Remix" })).toContainText("BSD-3-Clause");
   await audit(page, "a humanoid recipe");
   await shot("humanoid-recipe");
+  // #147: a humanoid recipe with a brain, standing still until it's watched (nothing is fetched before the tap).
+  const g1 = { kind: "humanoid", version: 1, body: "g1", name: "Walker" } as const;
+  await open(page, `./#s=${await encodeShare({ v: 2, humanoid: g1, env: "walk", policy: { weights: { sha256: "a".repeat(64), url: "https://huggingface.co/someone/g1/resolve/0123456789abcdef0123456789abcdef01234567/model.safetensors", format: "safetensors" }, robot: hashHumanoidSpec(g1), io: G1_MJLAB_IO, license: "Apache-2.0", deterministic: true } })}`);
+  await expect(page.locator("#hint")).toContainText("“Watch it drive itself” to see its brain walk it");
+  await audit(page, "a humanoid recipe waiting for its brain");
+  await shot("humanoid-recipe-waiting");
 
   // A page opened from a link: the remix bar.
   await open(page, link.replace(/^https?:\/\/[^/]+\/pai-sim\//, "./"));

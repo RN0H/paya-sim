@@ -9,8 +9,8 @@ describe("humanoidWaitingHint", () => {
     }
   });
   it("points at the button when it has one, in touch or pointer words", () => {
-    expect(humanoidWaitingHint(true, true)).toBe("It stands still until its brain walks it: tap “Watch it drive itself”");
-    expect(humanoidWaitingHint(true, false)).toBe("It stands still until its brain walks it: press “Watch it drive itself”");
+    expect(humanoidWaitingHint(true, true)).toBe("Tap “Watch it drive itself” to see its brain walk it");
+    expect(humanoidWaitingHint(true, false)).toBe("Press “Watch it drive itself” to see its brain walk it");
   });
   it("never blames the person or tells them to retry", () => {
     for (const b of [true, false]) for (const t of [true, false]) expect(humanoidWaitingHint(b, t)).not.toMatch(/fell|Reset|try again/i);
