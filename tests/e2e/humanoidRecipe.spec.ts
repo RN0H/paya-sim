@@ -94,7 +94,7 @@ test.describe("on a phone", () => {
     await expect(bar(page)).toContainText("Walker");
     await expect(page.locator("#goal")).toContainText("finish line");
     await expect(bar(page).getByRole("button", { name: "Watch it drive itself" })).toHaveCount(0);
-    // It stands at the start (pelvis about 0.76 m up). With no brain it soon falls, so look right after a reset.
+    // It stands at the start (pelvis about 0.76 m up), and stays standing with no brain (#147).
     const start = await page.evaluate((body) => {
       window.__paiSim.reset();
       return window.__paiSim.bodyPos(body);
