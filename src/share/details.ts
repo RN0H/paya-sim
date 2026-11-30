@@ -79,6 +79,17 @@ export function sharedBrainCheckWords(verdict: VerifyOutcome["kind"] | null): st
 }
 
 /**
+ * The hint while a recipe's humanoid stands still, waiting for a brain
+ * (#147). It can't stand up on its own, so nothing moves until a brain
+ * drives it, and the words say what to do, or that there's nothing to do
+ * yet, rather than letting it fall and blaming the person.
+ */
+export function humanoidWaitingHint(hasBrain: boolean, touch: boolean): string {
+  if (!hasBrain) return "This humanoid needs a brain (a trained program) to walk, and this recipe has none for it yet";
+  return `It stands still until its brain walks it: ${touch ? "tap" : "press"} “Watch it drive itself”`;
+}
+
+/**
  * The toast when a shared brain starts driving (#64): it says the run is the
  * shared one, and what a finished check found (or that there's been none).
  */
