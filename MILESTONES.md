@@ -1751,3 +1751,23 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
       `npm run policy-check -- --humanoid g1 <file>` and `measureClaim`.
     - Box 4's real-time measurements (needs the brain walking).
     - A humanoid Offering (A8, experience lane).
+- 2026-11-29 (fix #147, share & policy lane): a humanoid recipe no longer
+  falls over on its own before anyone can do anything. No milestone box was
+  open in this lane that an agent can finish (A6 box 2 waits on the owner's
+  "on open" vs "on tap" call; A7 waits on a walking brain) and no `sev:high`
+  issue was open, so this fixes the critic's newest `lane:core` finding.
+  - The G1 stands still (physics waits: `SimLoop.standby`, not the person's
+    pause) while no brain drives it. When a brain stops or fails, it goes
+    back to standing at the start instead of freezing mid-fall.
+  - The hint says what to do: "Tap “Watch it drive itself” to see its brain
+    walk it", "Getting its brain…" while it downloads, or, with no brain for
+    it, "This humanoid needs a brain (a trained program) to walk, and this
+    recipe has none for it yet" (`humanoidWaitingHint()`).
+  - The camera frames the humanoid (it was ~50 px tall on a phone).
+  - Tests: `tests/unit/loop-standby.test.ts`,
+    `tests/unit/humanoidWaiting.test.ts`, a case in
+    `tests/e2e/humanoidRecipe.spec.ts` (3 s after open it still stands, goal
+    not failed; Reset; brain moves it; Stop stands it back up), a step in
+    `a11y.spec.ts`. Left: the walkway's goal banner still shows its goal
+    while a brainless humanoid waits (an existing test expects it; the
+    owner may want it hidden).

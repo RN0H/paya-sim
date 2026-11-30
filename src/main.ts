@@ -30,7 +30,7 @@ import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
 import { isStarterProgram, STARTER_CODE, STARTER_PYTHON } from "./control/starters";
-import { claimSummary, deviceDetails, sharedBrainCheckWords, sharedRunToast, shareDetails, verdictLine } from "./share/details";
+import { claimSummary, deviceDetails, humanoidWaitingHint, sharedBrainCheckWords, sharedRunToast, shareDetails, verdictLine } from "./share/details";
 import { claimCommand, isStandardClaim, standardSeeds } from "./policy/score";
 import { compareEngine, type VerifyOutcome } from "./share/version";
 
@@ -79,6 +79,8 @@ const HUMANOID_OPTION = "__humanoid";
 const BUILD_SCENE = "build";
 /** Scene id for a recipe's humanoid (A7), in its world. */
 const HUMANOID_SCENE = "humanoid";
+/** The camera on the humanoid (#147): a sphere round its middle (m) that takes in a ~1.3 m figure. */
+const HUMANOID_VIEW = { height: 0.6, radius: 0.85 };
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -518,7 +520,17 @@ async function main(): Promise<void> {
     });
     trackRobot();
     hooks.cameraFollow = () => view.following;
-    view.frame(cur.sim);
+    /**
+     * Point the camera at a new scene. #147: the humanoid is framed on its
+     * own (the whole walkway would draw it ~50 px tall on a phone).
+     */
+    const frameScene = (sim: Sim, sceneId: string) => {
+      const body = sceneId === HUMANOID_SCENE ? sim.bodyId(ROBOT_BODY) : -1;
+      if (body < 0) return view.frame(sim);
+      const p = sim.data.xpos as ArrayLike<number>;
+      view.frameRegion([p[3 * body]!, p[3 * body + 1]!, HUMANOID_VIEW.height], HUMANOID_VIEW.radius);
+    };
+    frameScene(cur.sim, cur.sceneId);
 
     const drive = new DriveInput();
     // The reaching arm: its hand goes to the surface you point at, raised by Lift.
@@ -677,7 +689,10 @@ async function main(): Promise<void> {
             const failed = live;
             live = null;
             setTimeout(() => {
-              if (!live && !liveLoading) stopWatching(failed.driver.error);
+              if (!live && !liveLoading) {
+                if (failed.target === cur.sim) standBackUp();
+                stopWatching(failed.driver.error);
+              }
             }, 0);
           }
           return go;
@@ -758,6 +773,10 @@ async function main(): Promise<void> {
     $("#load-error-close").addEventListener("click", clearError);
 
     const syncUi = () => {
+      // #147: a recipe's humanoid stands still until a brain drives it. Left
+      // alone it would fall over by itself, before anyone could do anything.
+      const waiting = cur.sceneId === HUMANOID_SCENE && live === null;
+      loop.standby = waiting;
       builder.setShowing(cur.sceneId === BUILD_SCENE);
       envPicker.value = cur.envId ?? "";
       // A humanoid has no sensor parts, so the banner gives no sensor tips for it.
@@ -778,6 +797,8 @@ async function main(): Promise<void> {
         ? liveOwn
           ? `Your robot's brain is driving${steerHint(live, touch)} · ${view}`
           : `The shared brain is driving${sharedBrainCheckWords(checkedHere())}${steerHint(live, touch)} · ${view}`
+        : waiting
+        ? `${liveLoading ? "Getting its brain…" : humanoidWaitingHint(!!opened?.policy && linkBrainFits, touch)} · ${view}`
         : program
         ? `Your program is driving · ${view}`
         : cur.reach
@@ -840,7 +861,7 @@ async function main(): Promise<void> {
       override = null;
       loop.setSim(sim);
       view.load(sim);
-      if (!keepCamera) view.frame(sim);
+      if (!keepCamera) frameScene(sim, sceneId);
       trackRobot();
       old.dispose();
       // #64 QA: a scene that isn't a world (Hello, the arm, a file) wasn't what the check verified.
@@ -1091,11 +1112,28 @@ async function main(): Promise<void> {
     let programLoaded = false;
 
     /** Stop the shared brain (or its download). `error` says why, when it failed. */
+    /**
+     * #147: the humanoid stands still once no brain drives it, so it goes back
+     * to standing at the start, not frozen mid-step or mid-fall.
+     */
+    const standBackUp = () => {
+      if (cur.sceneId !== HUMANOID_SCENE) return;
+      cur.sim.reset();
+      if (goal) {
+        goal.restart();
+        banner.update(goal.status);
+      }
+    };
     const stopWatching = (error: string | null) => {
       liveLoading?.abort();
       liveLoading = null;
       // Its motors stop with it (the sim it drove may already be gone after a scene change).
-      if (live && live.target === cur.sim) live.release();
+      if (live && live.target === cur.sim) {
+        live.release();
+        // #147: the humanoid stands still once no brain drives it, so it goes
+        // back to standing at the start, not frozen mid-step or mid-fall.
+        standBackUp();
+      }
       live = null;
       liveOwn = false;
       liveError = error;
@@ -1615,7 +1653,7 @@ async function main(): Promise<void> {
       }
       // Plain words on screen; the numbers (frame rate, real-time factor) are in the tooltip.
       const { fps, realtimeFactor } = loop.stats;
-      const slow = !loop.paused && fps > 0 && realtimeFactor < 0.8;
+      const slow = !loop.paused && !loop.standby && fps > 0 && realtimeFactor < 0.8;
       const graphics = view.isLowQuality ? " · simple graphics" : "";
       hud.textContent = `Time ${cur.sim.time.toFixed(1)} s${slow ? " · running slow" : ""}${graphics}`;
       hud.title = `${fps.toFixed(0)} frames a second · ${(realtimeFactor * 100).toFixed(0)}% of real time${view.isLowQuality ? " · simple graphics to keep up" : ""}`;

@@ -94,7 +94,7 @@ test.describe("on a phone", () => {
     await expect(bar(page)).toContainText("Walker");
     await expect(page.locator("#goal")).toContainText("finish line");
     await expect(bar(page).getByRole("button", { name: "Watch it drive itself" })).toHaveCount(0);
-    // It stands at the start (pelvis about 0.76 m up). With no brain it soon falls, so look right after a reset.
+    // It stands at the start (pelvis about 0.76 m up), and stays standing with no brain (#147).
     const start = await page.evaluate((body) => {
       window.__paiSim.reset();
       return window.__paiSim.bodyPos(body);
@@ -149,6 +149,53 @@ test.describe("on a phone", () => {
     expect(await fresh.evaluate(() => window.__paiSim.scene())).toBe("humanoid");
     await expect(bar(fresh).getByRole("button", { name: "Watch it drive itself" })).toBeVisible();
     await fresh.close();
+    expect(errors).toEqual([]);
+  });
+
+  test("#147: left alone it keeps standing, says what to do, and Reset doesn't make it fall; its brain still makes it move", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    const fetched = await mockHub(page);
+    const pelvis = () => page.evaluate((body) => window.__paiSim.bodyPos(body), ROBOT_BODY);
+    const goalState = async () => (await page.evaluate(() => window.__paiSim.goal()))?.state;
+
+    // No brain: nothing to watch, and it says so (it doesn't fall and blame the person).
+    await open(page, { v: 2, humanoid: G1, env: "walk" });
+    await page.waitForTimeout(3000);
+    expect((await pelvis())[2]).toBeGreaterThan(0.6);
+    expect(await goalState()).not.toBe("fail");
+    await expect(page.locator("#goal")).not.toContainText("fell");
+    await expect(page.locator("#hint")).toContainText("This humanoid needs a brain (a trained program) to walk");
+    await page.screenshot({ path: `${SHOTS}/humanoid-recipe-phone-3s.png` });
+    await audit(page, "a humanoid recipe with no brain, seconds after opening");
+    await page.locator("#reset").tap();
+    await page.waitForTimeout(2000);
+    expect((await pelvis())[2]).toBeGreaterThan(0.6);
+    expect(await goalState()).not.toBe("fail");
+
+    // With a brain: still standing until it's tapped, and the words point at the button.
+    await page.goto("about:blank"); // a fresh page load, not just a new hash
+    await open(page, recipe());
+    await page.waitForTimeout(3000);
+    const before = await pelvis();
+    expect(before[2]).toBeGreaterThan(0.6);
+    expect(await goalState()).not.toBe("fail");
+    await expect(page.locator("#hint")).toContainText("Tap “Watch it drive itself” to see its brain walk it");
+    await audit(page, "a humanoid recipe waiting for its brain");
+    await page.screenshot({ path: `${SHOTS}/humanoid-recipe-phone-brain-waiting.png` });
+    // Once its brain drives, physics runs (the test brain doesn't walk, so it moves and falls).
+    await bar(page).getByRole("button", { name: "Watch it drive itself" }).tap();
+    await expect.poll(async () => (await policy(page)).state, { timeout: 30_000 }).toBe("running");
+    await expect.poll(async () => (await pelvis())[2], { timeout: 30_000 }).toBeLessThan(before[2] - 0.05);
+    // Stopped: it goes back to standing at the start, not frozen mid-fall.
+    await bar(page).getByRole("button", { name: "Stop watching" }).tap();
+    await expect.poll(async () => (await policy(page)).state).toBe("none");
+    await expect.poll(async () => (await pelvis())[2]).toBeGreaterThan(0.6);
+    await page.waitForTimeout(1500);
+    expect((await pelvis())[2]).toBeGreaterThan(0.6);
+    expect(Math.abs((await pelvis())[0] - before[0])).toBeLessThan(0.01);
+    expect(await goalState()).not.toBe("fail");
+    expect(fetched).toEqual([`${HF}/model.safetensors`]);
     expect(errors).toEqual([]);
   });
 

@@ -35,6 +35,13 @@ export interface LoopStats {
 
 export class SimLoop {
   paused = false;
+  /**
+   * Waiting for something to watch (#147: a recipe's humanoid stands still
+   * until its brain starts). Physics doesn't advance and no backlog builds
+   * up, as when paused, but it isn't the person's pause: the Pause button
+   * and the "running slow" note ignore it. Drawing carries on.
+   */
+  standby = false;
   readonly stats: LoopStats = { fps: 0, realtimeFactor: 0 };
   private accum = 0;
   private last = 0;
@@ -74,13 +81,13 @@ export class SimLoop {
     const tick = (now: number) => {
       const dt = Math.min((now - this.last) / 1000, MAX_FRAME_SECONDS);
       this.last = now;
-      if (!this.paused) {
+      if (!this.paused && !this.standby) {
         // While held, don't pile up more than one frame's worth of backlog.
         this.accum = Math.min(this.accum + dt, MAX_FRAME_SECONDS);
         this.run();
       }
       if (this.drewLast) this.renderMs = now - this.lastRender;
-      const behind = !this.paused && this.held && this.accum > BEHIND_SECONDS && this.renderMs > SLOW_RENDER_MS;
+      const behind = !this.paused && !this.standby && this.held && this.accum > BEHIND_SECONDS && this.renderMs > SLOW_RENDER_MS;
       if (!behind || now - this.lastRender >= MAX_RENDER_GAP_MS) {
         this.onFrame(this.sim);
         this.drewLast = true;
@@ -104,7 +111,7 @@ export class SimLoop {
 
   /** Run the physics steps owed since the last frame (after a hold in `beforeStep`). */
   pump(): void {
-    if (!this.paused) this.run();
+    if (!this.paused && !this.standby) this.run();
   }
 
   private run(): void {
