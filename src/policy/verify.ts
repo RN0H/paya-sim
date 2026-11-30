@@ -10,8 +10,8 @@
  */
 import { findEnv } from "../envs";
 import type { Mujoco } from "../physics/engine";
-import type { RobotSpec } from "../robot/spec";
-import { hashRobotSpec } from "../share/hash";
+import type { AnyRobotSpec } from "../robot/humanoidSpec";
+import { hashBody } from "../share/hash";
 import type { ClaimedResult, PolicyIO } from "../share/link";
 import { compareEngine, engineNote, verifyOutcome, type VerifyOutcome } from "../share/version";
 import { measureClaim, type SeedRun } from "./claim";
@@ -23,8 +23,8 @@ import { checkMlp, type Mlp } from "./mlp";
 import { isStandardClaim, standardSeeds } from "./score";
 
 export interface CheckRequest {
-  /** The recipe's own robot (not whatever is on screen now). */
-  spec: RobotSpec;
+  /** The recipe's own robot (not whatever is on screen now): a rover or a humanoid. */
+  spec: AnyRobotSpec;
   /** The recipe's environment id. */
   env: string;
   io: PolicyIO;
@@ -46,7 +46,7 @@ export function checkClaim(mj: Mujoco, req: CheckRequest, onSeed?: (run: SeedRun
   try {
     const problems = checkMlp(req.mlp);
     if (problems.length) return { ok: false, error: problems.join(" ") };
-    if (hashRobotSpec(req.spec) !== req.policyRobot) return { ok: false, error: OTHER_BODY };
+    if (hashBody(req.spec) !== req.policyRobot) return { ok: false, error: OTHER_BODY };
     const out = measureClaim(mj, { spec: req.spec, env: findEnv(req.env), mlp: req.mlp, io: req.io, seeds: req.seeds, onSeed });
     if (!out.ok) return { ok: false, error: out.errors.join(" ") };
     return { ok: true, traceHash: out.result.traceHash, score: out.result.score, runs: out.result.runs.length };

@@ -15,6 +15,8 @@
  *
  * Pure logic: no DOM, no Three.js.
  */
+import { compileHumanoid } from "../robot/humanoid";
+import type { AnyRobotSpec, HumanoidSpec } from "../robot/humanoidSpec";
 import type { RobotSpec } from "../robot/spec";
 import type { PolicyRef } from "./link";
 
@@ -232,6 +234,30 @@ export function hashRobotSpec(spec: RobotSpec): string {
     sensors: [...new Set(spec.sensors)].sort(),
   };
   return hashJson({ kind: "paya/robot", v: 1, body });
+}
+
+/** The SHA-256 of each bundled humanoid's own model text (computed once). */
+const humanoidModels = new Map<string, string>();
+
+/**
+ * A humanoid's body fingerprint (A7): which bundled body it is, its format
+ * version, and the SHA-256 of its model as this site builds it (named and
+ * placed the same way every time). The recipe's name doesn't count, like a
+ * rover's. Because the model itself is hashed, any retuning of the body
+ * (motors, pose, timestep, shapes) gives a new fingerprint: a brain made for
+ * the old body is then honestly "made for a different body" instead of
+ * running and being blamed for a different result (critic #41, #69).
+ * Tagged apart from rovers, so no rover can ever share it.
+ */
+export function hashHumanoidSpec(spec: HumanoidSpec): string {
+  let model = humanoidModels.get(spec.body);
+  if (model === undefined) humanoidModels.set(spec.body, (model = sha256Hex(compileHumanoid(spec.body, { modelName: "paya-body" }))));
+  return hashJson({ kind: "paya/humanoid", v: 1, body: { version: spec.version, body: spec.body, model } });
+}
+
+/** The body fingerprint of any robot a recipe carries (`policy.robot` names it). */
+export function hashBody(spec: AnyRobotSpec): string {
+  return (spec as Partial<HumanoidSpec>).kind === "humanoid" ? hashHumanoidSpec(spec as HumanoidSpec) : hashRobotSpec(spec as RobotSpec);
 }
 
 /** A full physics state, as a policy runner or verifier records it. */

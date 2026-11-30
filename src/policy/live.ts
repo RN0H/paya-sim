@@ -10,7 +10,7 @@
  * as the headless runner does. Pure: no DOM, no Three.js.
  */
 import type { Sim } from "../physics/engine";
-import type { RobotSpec } from "../robot/spec";
+import type { AnyRobotSpec } from "../robot/humanoidSpec";
 import type { PolicyRef } from "../share/link";
 import { PolicyDriver, TraceHasher } from "./driver";
 import { madeForThisBody } from "./fit";
@@ -77,7 +77,7 @@ export type LiveStart = { ok: true; run: LivePolicy } | { ok: false; errors: str
  * brain that reads a steering command; once steered, the run is no longer
  * the shared run itself, so its trace hash can differ from the claim's.
  */
-export function startLivePolicy(sim: Sim, spec: RobotSpec, policy: PolicyRef, mlp: Mlp, traceSteps = LIVE_TRACE_STEPS, steer?: SteerSource): LiveStart {
+export function startLivePolicy(sim: Sim, spec: AnyRobotSpec, policy: PolicyRef, mlp: Mlp, traceSteps = LIVE_TRACE_STEPS, steer?: SteerSource): LiveStart {
   if (!madeForThisBody(policy, spec)) return { ok: false, errors: [OTHER_BODY] };
   const bound = bindPolicy(sim, policy.io, mlp, steer);
   if (!bound.ok) return { ok: false, errors: bound.errors };

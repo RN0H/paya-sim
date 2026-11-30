@@ -13,13 +13,17 @@
 import type { Language } from "../control/api";
 import type { BlocksJson } from "../control/blocks";
 import { ENVIRONMENTS } from "../envs";
+import { HUMANOID_ENVS, validateHumanoidSpec, type HumanoidSpec } from "../robot/humanoidSpec";
 import { validateSpec, type RobotSpec } from "../robot/spec";
 import { SCENES } from "../scenes";
 
 /**
  * The link format made today. Version 1 links (M6) still open: they decode
  * unchanged (`v: 1`) and `migrateShare()` lifts them to the current version.
- * Version 2 adds optional policy, claimed-result and ingredient slots.
+ * Version 2 adds optional policy, claimed-result and ingredient slots, and
+ * (A7) a third kind of robot, `humanoid`, beside `robot` and `scene`. A
+ * build from before A7 reads a humanoid link as broken: it has neither of
+ * the two it knew.
  */
 export const SHARE_VERSION = 2;
 /** Every version this build can open. */
@@ -79,7 +83,7 @@ export interface PolicyIO {
 /** A trained policy (a robot's "brain file") a recipe runs. */
 export interface PolicyRef {
   weights: FileRef & { format: WeightFormat };
-  /** `hashRobotSpec()` of the body the policy was made for. */
+  /** `hashBody()` of the body the policy was made for (a rover's `hashRobotSpec()`, a humanoid's `hashHumanoidSpec()`). */
   robot: string;
   io: PolicyIO;
   /** The weights' license, e.g. an SPDX id such as `"MIT"` or `"Apache-2.0"`. */
@@ -114,8 +118,10 @@ export interface ShareCore {
   v: ShareVersion;
   /** The builder's robot (with `env`), or… */
   robot?: RobotSpec;
+  /** …a humanoid (A7, with `env`: the walkway). No program or home-made parts. Or… */
+  humanoid?: HumanoidSpec;
   env?: string;
-  /** …a bundled scene id (`src/scenes`). Exactly one of `robot` / `scene`. */
+  /** …a bundled scene id (`src/scenes`). Exactly one of `robot` / `humanoid` / `scene`. */
   scene?: string;
   program?: SharedProgram;
   /** v2: a trained policy driving the robot. */
@@ -309,8 +315,21 @@ function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; 
   const core: ShareCore = { v };
   const robot = own(data, "robot");
   const scene = own(data, "scene");
-  if ((robot === undefined) === (scene === undefined)) return { ok: false, error: BROKEN };
-  if (robot !== undefined) {
+  // v1 links never had a humanoid: anything there is ignored, like any unknown field.
+  const humanoid = v >= 2 ? own(data, "humanoid") : undefined;
+  if ([robot, scene, humanoid].filter((x) => x !== undefined).length !== 1) return { ok: false, error: BROKEN };
+  if (humanoid !== undefined) {
+    const checked = validateHumanoidSpec(humanoid);
+    if (!checked.ok) return { ok: false, error: `The humanoid in this link can't be built: ${checked.errors.join(" ")}` };
+    const env = own(data, "env");
+    if (typeof env !== "string" || !HUMANOID_ENVS.includes(env)) {
+      return { ok: false, error: "This link puts a humanoid somewhere it can't go yet: humanoids only go on the walkway for now." };
+    }
+    if (own(data, "program") !== undefined) return { ok: false, error: "This link gives a humanoid a program, and humanoids can't run programs yet." };
+    if (own(data, "ingredients") !== undefined) return { ok: false, error: "This link fits home-made parts to a humanoid, and humanoids can't carry them yet." };
+    core.humanoid = checked.spec;
+    core.env = env;
+  } else if (robot !== undefined) {
     const checked = validateSpec(robot);
     if (!checked.ok) return { ok: false, error: `The robot in this link can't be built: ${checked.errors.join(" ")}` };
     const env = own(data, "env");

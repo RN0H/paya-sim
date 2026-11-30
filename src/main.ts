@@ -10,6 +10,7 @@ import { LiftControl } from "./ui/liftControl";
 import { REACH_ARM } from "./scenes/reach";
 import { DEFAULT_SCENE_ID, findScene, SCENES } from "./scenes";
 import { templateSpec } from "./robot/templates";
+import { HUMANOID_ENVS, humanoidScene, type HumanoidSpec } from "./robot/humanoidSpec";
 import type { RobotSpec } from "./robot/spec";
 import { BuilderPanel } from "./ui/builder";
 import { MyIngredients } from "./ui/myIngredients";
@@ -73,8 +74,11 @@ import "./style.css";
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const CUSTOM_OPTION = "__custom";
 const BUILD_OPTION = "__build";
+const HUMANOID_OPTION = "__humanoid";
 /** Scene id for the robot made in the builder. */
 const BUILD_SCENE = "build";
+/** Scene id for a recipe's humanoid (A7), in its world. */
+const HUMANOID_SCENE = "humanoid";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -274,6 +278,10 @@ async function main(): Promise<void> {
     let envId = wantsEnv ? findEnv(params.get("env")).id : DEFAULT_ENV_ID;
     let initialSpec = templateSpec(wantsEnv ? findEnv(envId).suggestedTemplate : "hauler");
     let first: Current | null = null;
+    /** A7: the opened recipe's humanoid (the one `HUMANOID_SCENE` shows), if it has one. */
+    let shownHumanoid: HumanoidSpec | null = null;
+    /** The scene that shows the opened recipe's own robot: its humanoid, or the builder's robot. */
+    const recipeScene = () => (opened?.humanoid ? HUMANOID_SCENE : BUILD_SCENE);
     /** A9: ingredients that passed the gate this session, by id (the user's own are checked again before first use). */
     const checkedParts = new Map<string, PreparedIngredient>();
     /** A9: shared ingredients the opened link brought, by id (they travel on when the recipe is re-shared). */
@@ -331,6 +339,19 @@ async function main(): Promise<void> {
         initialSpec = opened.robot;
       } catch (err) {
         linkError = `The robot in this link can't be built: ${friendlyLoadError(err)}`;
+        opened = null;
+      }
+    } else if (opened?.humanoid) {
+      // A7: a recipe's humanoid, standing at the start of its world (the walkway).
+      const built = humanoidScene(findEnv(opened.env), opened.humanoid);
+      try {
+        if (!built.ok) throw new Error(built.errors.join(" "));
+        first = makeCurrent(new Sim(mj, built.xml), HUMANOID_SCENE, opened.env!);
+        shownHumanoid = opened.humanoid;
+        // The builder's robot goes in the same world if the person switches to it.
+        envId = opened.env!;
+      } catch (err) {
+        linkError = `The humanoid in this link can't be built: ${friendlyLoadError(err)}`;
         opened = null;
       }
     } else if (wantsEnv) {
@@ -428,7 +449,7 @@ async function main(): Promise<void> {
     };
     const sceneFacts = (): SceneFacts => {
       const name =
-        cur.sceneId === BUILD_SCENE ? builtSpec.name : cur.sceneId === "custom" ? cur.sim.modelName || "Your robot" : findScene(cur.sceneId).name;
+        cur.sceneId === BUILD_SCENE ? builtSpec.name : cur.sceneId === HUMANOID_SCENE && shownHumanoid ? shownHumanoid.name : cur.sceneId === "custom" ? cur.sim.modelName || "Your robot" : findScene(cur.sceneId).name;
       const env = cur.envId ? findEnv(cur.envId) : null;
       const now = robotPose();
       // Same cases as the hint (syncUi), as one plain sentence.
@@ -580,7 +601,7 @@ async function main(): Promise<void> {
      * arm, a file), isn't what was checked.
      */
     const inVerdictWorld = (): boolean =>
-      checkVerdictEnv === null || (cur.sceneId === BUILD_SCENE && (cur.envId ?? DEFAULT_ENV_ID) === checkVerdictEnv);
+      checkVerdictEnv === null || (cur.sceneId === recipeScene() && (cur.envId ?? DEFAULT_ENV_ID) === checkVerdictEnv);
     /** What the last finished check found, for the shared brain driving in the world it was checked in. */
     const checkedHere = (): VerifyOutcome["kind"] | null =>
       checkVerdict && checkVerdictEnv !== null && inVerdictWorld() ? checkVerdict.kind : null;
@@ -599,8 +620,10 @@ async function main(): Promise<void> {
       if (!remixBar) return;
       // #64 QA: the bar's share prompt only stands in the world the check verified in.
       remixBar.setVerdictHere(inVerdictWorld());
-      const policy = opened?.robot ? opened.policy : undefined;
+      const policy = opened?.robot || opened?.humanoid ? opened.policy : undefined;
       if (!policy) return remixBar.setPolicyFit(null);
+      // A7: a humanoid's body can't be changed here, so its brain fits it or never does.
+      if (opened?.humanoid) return remixBar.setPolicyFit(linkBrainFits ? null : otherBodyNote("link", originalFits));
       if (madeForThisBody(policy, builtSpec)) return remixBar.setPolicyFit(null);
       remixBar.setPolicyFit(linkBrainFits ? otherBodyNote("edited") : otherBodyNote("link", originalFits));
     };
@@ -737,7 +760,8 @@ async function main(): Promise<void> {
     const syncUi = () => {
       builder.setShowing(cur.sceneId === BUILD_SCENE);
       envPicker.value = cur.envId ?? "";
-      banner.show(cur.envId ? findEnv(cur.envId) : null, cur.envId ? builtSpec : null);
+      // A humanoid has no sensor parts, so the banner gives no sensor tips for it.
+      banner.show(cur.envId ? findEnv(cur.envId) : null, cur.envId && cur.sceneId === BUILD_SCENE ? builtSpec : null);
       if (goal) banner.update(goal.status);
       const hasDrive = cur.drive !== null;
       remixBar?.setProgramRunning(program !== null);
@@ -769,6 +793,11 @@ async function main(): Promise<void> {
         if (!opt) picker.add((opt = new Option("", BUILD_OPTION)));
         opt.textContent = `My robot: ${cur.sim.modelName || "robot"}`;
         picker.value = BUILD_OPTION;
+      } else if (cur.sceneId === HUMANOID_SCENE) {
+        let opt = picker.querySelector<HTMLOptionElement>(`option[value="${HUMANOID_OPTION}"]`);
+        if (!opt) picker.add((opt = new Option("", HUMANOID_OPTION)));
+        opt.textContent = `Humanoid: ${shownHumanoid?.name ?? "G1"}`;
+        picker.value = HUMANOID_OPTION;
       } else if (cur.sceneId === "custom") {
         let opt = picker.querySelector<HTMLOptionElement>(`option[value="${CUSTOM_OPTION}"]`);
         if (!opt) picker.add((opt = new Option("", CUSTOM_OPTION)));
@@ -819,7 +848,7 @@ async function main(): Promise<void> {
       syncUi();
     };
 
-    const loadXml = (xml: string, sceneId: string): boolean => {
+    const loadXml = (xml: string, sceneId: string, env: string | null = null): boolean => {
       let sim: Sim;
       try {
         sim = new Sim(mj, xml);
@@ -828,7 +857,7 @@ async function main(): Promise<void> {
         syncUi(); // put the picker back on the scene that is still running
         return false;
       }
-      swapIn(sim, sceneId, false);
+      swapIn(sim, sceneId, false, env);
       return true;
     };
 
@@ -1078,7 +1107,7 @@ async function main(): Promise<void> {
 
     /** The shared run is the recipe's robot in its world: anywhere else it wouldn't be a replay. */
     const notItsWorld = (): string | null =>
-      cur.sceneId !== BUILD_SCENE || cur.envId !== (opened?.env ?? DEFAULT_ENV_ID)
+      cur.sceneId !== recipeScene() || cur.envId !== (opened?.env ?? DEFAULT_ENV_ID)
         ? `Open the recipe's own robot in its world (${findEnv(opened?.env).name}) to watch its brain drive it.`
         : null;
 
@@ -1090,7 +1119,8 @@ async function main(): Promise<void> {
       if (!watchMod) return stopWatching(WATCH_FAILED);
       const away = notItsWorld();
       if (away) return stopWatching(away);
-      const started = watchMod.startLivePolicy(cur.sim, builtSpec, policy, mlp, undefined, steerFromPad);
+      const body = cur.sceneId === HUMANOID_SCENE && shownHumanoid ? shownHumanoid : builtSpec;
+      const started = watchMod.startLivePolicy(cur.sim, body, policy, mlp, undefined, steerFromPad);
       if (!started.ok) return stopWatching(started.errors.join(" "));
       live = started.run;
       liveOwn = false;
@@ -1244,7 +1274,7 @@ async function main(): Promise<void> {
           const total = claim.seeds.length;
           remixBar?.setChecking("running", `Running it here: 0 of ${total} runs done…`);
           run = await mod.checkOnDevice(
-            { spec: shared.robot!, env, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
+            { spec: (shared.robot ?? shared.humanoid)!, env, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
             {
               wasmUrl,
               signal: ctl.signal,
@@ -1354,10 +1384,11 @@ async function main(): Promise<void> {
       // The editor's untouched starting point isn't the sharer's program (#89):
       // links leave it out, so the receiver isn't offered "Run its program" for
       // placeholder code, and the same recipe gives the same link.
-      if (!isStarterProgram(p)) extra.program = p.blocks ? { ...p, blocks: stripBlockIds(p.blocks) } : p;
+      if (!isStarterProgram(p) && cur.sceneId !== HUMANOID_SCENE) extra.program = p.blocks ? { ...p, blocks: stripBlockIds(p.blocks) } : p;
       // A policy and ingredients from the opened link travel with its robot or
       // scene (nothing here edits them yet), but not to a different scene.
-      const sameKind = cur.sceneId === BUILD_SCENE ? !!opened?.robot : cur.sceneId === opened?.scene;
+      const sameKind =
+        cur.sceneId === BUILD_SCENE ? !!opened?.robot : cur.sceneId === HUMANOID_SCENE ? !!opened?.humanoid : cur.sceneId === opened?.scene;
       if (sameKind && opened?.policy) extra.policy = opened.policy;
       // A6 box 1: a brain given to the robot here replaces the link's. Only
       // one with an https address and a license goes in a link.
@@ -1383,6 +1414,8 @@ async function main(): Promise<void> {
         extra.ingredients = needs.refs;
       }
       if (cur.sceneId === BUILD_SCENE) return { v: SHARE_VERSION, robot: builtSpec, env: cur.envId ?? DEFAULT_ENV_ID, ...extra };
+      // A7: the humanoid has no program or home-made parts (links can't carry them for it).
+      if (cur.sceneId === HUMANOID_SCENE && shownHumanoid) return { v: SHARE_VERSION, humanoid: shownHumanoid, env: cur.envId ?? "walk", ...extra };
       if (cur.sceneId === "custom") {
         return "A model opened from a file can't go in a link yet. Pick “My robot” or one of the bundled scenes to share.";
       }
@@ -1390,7 +1423,7 @@ async function main(): Promise<void> {
     };
     /** Where links point: this page without its query (the link holds everything). */
     const siteUrl = () => location.origin + location.pathname;
-    const coreName = (c: ShareCore) => c.robot?.name ?? findScene(c.scene).name;
+    const coreName = (c: ShareCore) => c.robot?.name ?? c.humanoid?.name ?? findScene(c.scene).name;
     const shareDialog = new ShareDialog($("#share"), $<HTMLButtonElement>("#share-toggle"), {
       makeLink: async (): Promise<LinkResult> => {
         const core = snapshot();
@@ -1410,13 +1443,15 @@ async function main(): Promise<void> {
       const shared = opened;
       // A remix whose body was changed still carries its brain (the reference
       // travels on); refreshPolicyFit() marks it and hides Watch until the body fits.
-      const policy = shared.robot ? shared.policy : undefined;
-      linkBrainFits = !policy || madeForThisBody(policy, shared.robot!);
+      const body = shared.robot ?? shared.humanoid;
+      const policy = body ? shared.policy : undefined;
+      linkBrainFits = !policy || madeForThisBody(policy, body!);
       // A claim over anything but the world's standard starts, made with this same version (#95).
       const claimEnv = shared.env ?? DEFAULT_ENV_ID;
       const offStandard =
         !!shared.result && standardSeeds(claimEnv) !== null && !isStandardClaim(claimEnv, shared.result.seeds) && compareEngine(shared.result.engine) === "same";
-      originalFits = !!(policy && shared.parent?.robot && madeForThisBody(policy, shared.parent.robot));
+      const parentBody = shared.parent?.robot ?? shared.parent?.humanoid;
+      originalFits = !!(policy && parentBody && madeForThisBody(policy, parentBody));
       const fromOffering = await findOffering(params.get(OFFERING_PARAM), new URL(openedUrl).hash);
       (remixBar = new RemixBar($("#remix"))).show({
         name: coreName(shared),
@@ -1464,6 +1499,16 @@ async function main(): Promise<void> {
           showError(failure);
           syncUi();
         }
+        return;
+      }
+      if (picker.value === HUMANOID_OPTION && shownHumanoid) {
+        // Back to the recipe's humanoid, in its world.
+        // Its world is the walkway (the only one a humanoid goes in), even after the tour let go of the link.
+        const built = humanoidScene(findEnv(HUMANOID_ENVS[0]), shownHumanoid);
+        if (!built.ok) {
+          showError(built.errors.join(" "));
+          syncUi();
+        } else if (loadXml(built.xml, HUMANOID_SCENE, HUMANOID_ENVS[0]!)) setSceneParam(null);
         return;
       }
       if (picker.value === CUSTOM_OPTION) {

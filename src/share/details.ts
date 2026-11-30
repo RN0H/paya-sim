@@ -11,7 +11,8 @@
  */
 import { claimScorePhrase, formatClaimScore, isStandardClaim, standardSeeds, unfinishedWords } from "../policy/score";
 import { compareEngine, engineNote, type VerifyOutcome } from "./version";
-import { hashRobotSpec } from "./hash";
+import { HUMANOID_CREDITS } from "../robot/humanoid";
+import { hashBody } from "./hash";
 import type { ShareState } from "./link";
 
 /**
@@ -101,7 +102,10 @@ export function sharedRunToast(steerable: boolean, verdict: VerifyOutcome["kind"
  */
 export function shareDetails(state: ShareState, checked = false): DetailRow[] {
   const rows: DetailRow[] = [];
-  const robotHash = state.robot ? hashRobotSpec(state.robot) : null;
+  const body = state.robot ?? state.humanoid;
+  const robotHash = body ? hashBody(body) : null;
+  // The body's own source and licenses come from this site (the link only names which body).
+  if (state.humanoid) rows.push({ term: "Body (where it comes from)", value: HUMANOID_CREDITS[state.humanoid.body] });
   if (robotHash) rows.push({ term: "Robot fingerprint (hash)", value: robotHash, code: true });
   const p = state.policy;
   if (p) {
