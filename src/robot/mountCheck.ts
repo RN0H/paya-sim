@@ -158,6 +158,8 @@ interface Watched {
   peak: number;
   /** Whether every joint was still when the watch stopped (false: it ran out of time). */
   still: boolean;
+  /** Whether the joints in `settling` (the wound-up springs' own) were still when the watch stopped. */
+  settled: boolean;
 }
 
 /**
@@ -165,9 +167,10 @@ interface Watched {
  * `steps` steps, or (when `untilStill`) until every joint is still.
  * Stops early once the physics breaks, or (unless judged `byEnd`) once it
  * has moved `limit`. Judged `byEnd`, `moved` is where the robot ends up,
- * so a jolt on the way that settles back doesn't count.
+ * so a jolt on the way that settles back doesn't count. `settling` are
+ * the degrees of freedom whose own stillness is reported as `settled`.
  */
-function watch(sim: Sim, id: number, limit: number, steps: number, untilStill: boolean, byEnd = false): Watched {
+function watch(sim: Sim, id: number, limit: number, steps: number, untilStill: boolean, byEnd = false, settling: number[] = []): Watched {
   const d = sim.data;
   const m = sim.model;
   const at = (): [number, number, number] => [d.xpos[3 * id]!, d.xpos[3 * id + 1]!, d.xpos[3 * id + 2]!];
@@ -196,12 +199,14 @@ function watch(sim: Sim, id: number, limit: number, steps: number, untilStill: b
     still = fast ? 0 : still + 1;
     if (i >= first && still >= hold) break;
   }
+  const slow = (k: number): boolean => Math.abs(d.qvel[k]!) < REST_SPEED && Math.abs(d.qacc[k]!) < REST_ACCEL;
   return {
     moved: byEnd ? last : moved,
     peak: moved,
     lean,
     broke,
     still: still >= hold,
+    settled: settling.every(slow),
   };
 }
 
@@ -327,12 +332,13 @@ export function settle(sim: Sim, spec: RobotSpec, limit = SETTLE_LIMIT): { seen:
    * fast-forwarded, Infinity at its own settings; `held` is false if any
    * speed-up broke.
    */
+  const woundDofs = wound.map((w) => m.jnt_dofadr[w.j]!);
   const fastWatch = (): Watched & { scale: number; held: boolean } => {
     let held = true;
     for (let scale = 1; scale <= 1e6; scale *= 10) {
       let w: Watched | null = null;
       try {
-        if (fast(scale)) w = watch(sim, id, limit, ffSteps, true, true);
+        if (fast(scale)) w = watch(sim, id, limit, ffSteps, true, true, woundDofs);
       } finally {
         restore();
         sim.reset();
@@ -343,7 +349,7 @@ export function settle(sim: Sim, spec: RobotSpec, limit = SETTLE_LIMIT): { seen:
     }
     let w: Watched;
     try {
-      w = watch(sim, id, limit, ffSteps, true, true);
+      w = watch(sim, id, limit, ffSteps, true, true, woundDofs);
     } finally {
       sim.reset();
     }
@@ -353,10 +359,10 @@ export function settle(sim: Sim, spec: RobotSpec, limit = SETTLE_LIMIT): { seen:
   seen = ff;
   const scale = ff.scale;
   if (seen.broke) return { seen: { kind: "unstable" }, part };
-  // A part with a wound-up spring that was sped up (or couldn't be) and still isn't still when time runs out can't be
+  // A wound-up spring that was sped up (or couldn't be) and whose own joint still isn't still when time runs out can't be
   // judged, so it isn't trusted (a near-massless part on a stiff, heavily damped spring creeps for minutes, then flips
   // the robot). A spring that just keeps bouncing at its own damping is judged as it is.
-  const creeping = !seen.still && (Number.isFinite(scale) || !ff.held) && wound.length > 0;
+  const creeping = !seen.settled && (Number.isFinite(scale) || !ff.held) && wound.length > 0;
   /**
    * At the part's own damping (nothing sped up), any movement counts, as in the kick watch. Sped up, a part
    * jolts the robot harder than it really would, so only where the robot ends up counts, or a lean that

@@ -339,6 +339,19 @@ describe("a part that moves the robot slowly is refused too: the check judges wh
     expect(check([gate(part("Flywheel", flywheel))], ["top"])).toEqual([]);
   });
 
+  it("a harmless wound-up spring next to a flap that never stops swinging is allowed (only the spring's own joint must settle)", () => {
+    const flagAndFlap = FLAG + FLAP.replace(`<geom type="box" size="0.01 0.01 0.01"/>`, "");
+    const lid = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.02"><joint type="hinge" axis="0 1 0" stiffness="1" damping="200" springref="-0.3"/><geom type="capsule" size="0.01" fromto="0 0 0 0.15 0 0" mass="1"/></body><body pos="0 0 0.02"><joint type="hinge" axis="0 0 1" damping="0.0005"/><geom type="capsule" size="0.003" fromto="0 0 0 0 0.04 0" mass="0.005"/></body>`;
+    for (const [name, xml] of [
+      ["Flag and flap", flagAndFlap],
+      ["Lid and tassel", lid],
+    ] as const) {
+      const prep = gate(part(name, xml));
+      expect(leftAlone([prep], ["top"], 30).moved, name).toBeLessThan(0.02);
+      expect(check([prep], ["top"]), name).toEqual([]);
+    }
+  });
+
   it("the model's damping, armature and stiffness are put back exactly", () => {
     const armed = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.02"><joint type="hinge" axis="0 1 0" armature="100"/><geom type="capsule" size="0.01" fromto="0 0 0 0.05 0 0.3" mass="5"/></body>`;
     for (const xml of [slowJack(8000), armed]) {
