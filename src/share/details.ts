@@ -13,6 +13,7 @@ import { claimScorePhrase, formatClaimScore, isStandardClaim, standardSeeds, unf
 import { compareEngine, engineNote, type VerifyOutcome } from "./version";
 import { HUMANOID_CREDITS } from "../robot/humanoid";
 import { hashBody } from "./hash";
+import { licenseLabel } from "./outsideText";
 import type { ShareState } from "./link";
 
 /**
@@ -122,7 +123,7 @@ export function shareDetails(state: ShareState, checked = false): DetailRow[] {
   if (p) {
     rows.push({ term: "Brain file (policy) fingerprint", value: p.weights.sha256, code: true });
     rows.push({ term: "Brain file source", value: shownUrl(p.weights.url), href: shownUrl(p.weights.url), code: true });
-    rows.push({ term: "Brain file license", value: p.license });
+    rows.push({ term: "Brain file license", value: licenseLabel(p.license) });
     rows.push({ term: "Brain file type", value: p.weights.format });
     if (robotHash) {
       rows.push({
@@ -161,7 +162,7 @@ export function shareDetails(state: ShareState, checked = false): DetailRow[] {
     const n = (state.ingredients ?? []).length > 1 ? ` ${i + 1}` : "";
     rows.push({ term: `Ingredient${n} (part) fingerprint`, value: ing.sha256, code: true });
     rows.push({ term: `Ingredient${n} source`, value: shownUrl(ing.url), href: shownUrl(ing.url), code: true });
-    rows.push({ term: `Ingredient${n} license`, value: ing.license });
+    rows.push({ term: `Ingredient${n} license`, value: licenseLabel(ing.license) });
   }
   return rows.map((row) => ({ ...row, group: "sharer" as const }));
 }

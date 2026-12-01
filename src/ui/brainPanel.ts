@@ -11,6 +11,7 @@
  * from the shared components (`button`, `el`).
  */
 import { button, el } from "./components";
+import { licenseLabel } from "../share/outsideText";
 
 export interface BrainPanelOptions {
   /** Attach the brain at this address. Resolves to the plain reason it can't, or null. */
@@ -160,7 +161,7 @@ export class BrainPanel {
     }
     this.root.open = true;
     this.nameEl.textContent = `Brain: ${info.name}${info.fromFile ? " (from this device)" : ""}`;
-    this.licenseEl.textContent = info.license ? `License: ${info.license}` : "License: not stated";
+    this.licenseEl.textContent = info.license ? `License: ${licenseLabel(info.license)}` : "License: not stated";
     this.shareEl.textContent = info.shareNote ?? "Links you share include this brain. Whoever opens one gets exactly this file, or nothing.";
     this.shareable = info.shareNote === null;
     this.setTiming("idle", "");

@@ -18,6 +18,7 @@ export interface ShareDialogOptions {
 
 import { button, buttonClass, el } from "./components";
 import type { DetailRow } from "../share/details";
+import { sharedName } from "../share/outsideText";
 import { remixActions, runLabel, type RemixAction } from "./remixActions";
 import { OFFERING_NEXT } from "./offeringsModel";
 
@@ -189,7 +190,7 @@ export class ShareDialog {
     if (link.remixOf) {
       this.note.append(
         "It's a remix: the link remembers it was remixed from ",
-        el("a", { href: link.remixOf.url, target: "_blank", rel: "noopener" }, `“${link.remixOf.name}”`),
+        el("a", { href: link.remixOf.url, target: "_blank", rel: "noopener" }, `“${sharedName(link.remixOf.name)}”`),
         ". ",
       );
     }
@@ -459,7 +460,7 @@ export class RemixBar {
   }
 
   show(info: RemixInfo): void {
-    const link = (name: string, url: string) => el("a", { href: url, target: "_blank", rel: "noopener" }, `“${name}”`);
+    const link = (name: string, url: string) => el("a", { href: url, target: "_blank", rel: "noopener" }, `“${sharedName(name)}”`);
     // An Offering says what the visitor picked; a link someone sent says where it came from.
     const text = info.offering
       ? el("p", { className: "remix-text remix-offering", tabIndex: -1 }, el("strong", {}, `${info.offering.title}.`), ` ${info.offering.text} ${OFFERING_NEXT}`)
@@ -521,7 +522,7 @@ export class RemixBar {
     buttons.append(toggle);
     this.root.replaceChildren(text);
     // Folded, the bar still says what it is: the claim line when there is one, else this.
-    if (!info.claim) this.root.append(el("p", { className: "remix-mini" }, el("strong", {}, info.offering ? info.offering.title : `“${info.name}”`)));
+    if (!info.claim) this.root.append(el("p", { className: "remix-mini" }, el("strong", {}, info.offering ? info.offering.title : `“${sharedName(info.name)}”`)));
     this.checkStatus = null;
     if (info.claim) {
       // One plain line with the claim; it becomes the check's progress and verdict.
