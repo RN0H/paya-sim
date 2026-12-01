@@ -37,7 +37,14 @@ const base = (wheels: "wheel_small" | "wheel_large" = "wheel_large"): RobotSpec 
 const part = (name: string, xml: string): IngredientPackage => ({
   format: "paya-ingredient",
   version: 1,
-  card: { name, material: "plastic", attachments: [{ name: "b", pos: [0, 0, 0], axis: [0, 0, -1] }], joint: "none", collision: "box", license: "MIT" },
+  card: {
+    name,
+    material: "plastic",
+    attachments: [{ name: "b", pos: [0, 0, 0], axis: [0, 0, -1] }],
+    joint: "none",
+    collision: "box",
+    license: "MIT",
+  },
   shape: { kind: "mjcf", xml },
 });
 
@@ -62,7 +69,11 @@ function gate(pkg: IngredientPackage): PreparedIngredient {
 
 /** Build `preps` on `spots` and return the built robot's sim (the caller disposes it), or null if it can't be fitted. */
 function build(preps: PreparedIngredient[], spots: MountSpot[], env = "playground", spec = base()): { sim: Sim; robot: RobotSpec } | null {
-  const ingredients = preps.map((_, i) => ({ id: String(i).repeat(64), spot: spots[i]!, point: 0 }));
+  const ingredients = preps.map((_, i) => ({
+    id: String(i).repeat(64),
+    spot: spots[i]!,
+    point: 0,
+  }));
   const robot: RobotSpec = { ...spec, ingredients };
   const byId = new Map(ingredients.map((m, i) => [m.id, preps[i]!]));
   const mounted = mountParts(robot, (id) => byId.get(id));
@@ -83,7 +94,7 @@ function check(preps: PreparedIngredient[], spots: MountSpot[], limit?: number, 
   }
 }
 
-/** How far the robot moves (m) and how upright it ends (1 = level) if it's really left alone for `seconds`. */
+/** The furthest the robot moves (m) and the least upright it gets (1 = level, -1 = upside down) if it's really left alone for `seconds`. */
 function leftAlone(preps: PreparedIngredient[], spots: MountSpot[], seconds: number): { moved: number; up: number } {
   const b = build(preps, spots);
   if (!b) throw new Error("can't fit");
@@ -91,10 +102,17 @@ function leftAlone(preps: PreparedIngredient[], spots: MountSpot[], seconds: num
     const id = b.sim.bodyId("rover");
     const p = () => [0, 1, 2].map((k) => b.sim.data.xpos[3 * id + k]!);
     const p0 = p();
-    b.sim.advance(seconds);
-    const p1 = p();
+    let moved = 0;
+    let up = 1;
+    const n = Math.round(seconds / b.sim.timestep);
+    for (let i = 0; i < n; i++) {
+      b.sim.step();
+      const p1 = p();
+      moved = Math.max(moved, Math.hypot(p1[0]! - p0[0]!, p1[1]! - p0[1]!, p1[2]! - p0[2]!));
+      up = Math.min(up, b.sim.data.xmat[9 * id + 8]!);
+    }
     expect(b.sim.instabilityCount()).toBe(0);
-    return { moved: Math.hypot(p1[0]! - p0[0]!, p1[1]! - p0[1]!, p1[2]! - p0[2]!), up: b.sim.data.xmat[9 * id + 8]! };
+    return { moved, up };
   } finally {
     b.sim.dispose();
   }
@@ -284,16 +302,56 @@ describe("a part that moves the robot slowly is refused too: the check judges wh
     expect(t![0]).not.toContain("flag");
   });
 
+  it("a pop-up mast (a damped spring that lifts a part into the air) is allowed: sped up it jolts the robot, but the robot ends where it was", () => {
+    for (const [mass, damping] of [
+      [0.5, 300],
+      [2, 500],
+      [5, 3000],
+    ] as const) {
+      const xml = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.01"><joint type="slide" axis="0 0 1" stiffness="2000" damping="${damping}" springref="0.2"/><geom type="box" size="0.03 0.03 0.03" mass="${mass}"/></body>`;
+      const prep = gate(part("Mast", xml));
+      expect(leftAlone([prep], ["top"], 30).moved).toBeLessThan(0.02);
+      expect(check([prep], ["top"]), `${mass} kg, damping ${damping}`).toEqual([]);
+    }
+  });
+
+  it("a stiff spring on a near-massless block that can't be sped up without breaking is refused (it flips the robot after about a minute)", () => {
+    const xml = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.01"><joint type="slide" axis="0 0 1" stiffness="100000" damping="1000000" springref="-0.4"/><geom type="box" size="0.01 0.01 0.01" mass="0.0001"/></body>`;
+    const prep = gate(part("Needle", xml));
+    expect(leftAlone([prep], ["top"], 3).moved).toBeLessThan(0.02);
+    const r = check([prep], ["top"], SETTLE_LIMIT_LINK);
+    expect(r).toHaveLength(1);
+    expect(r![0]).toContain("has a wound-up spring");
+  });
+
+  it("armature (gearbox inertia) is kept, so a heavy arm that falls hard still counts; a huge one can't stretch the fall out of sight", () => {
+    const tilted = (armature: number) =>
+      `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.02"><joint type="hinge" axis="0 1 0" armature="${armature}"/><geom type="capsule" size="0.01" fromto="0 0 0 0.05 0 0.3" mass="5"/></body>`;
+    for (const armature of [2, 100]) {
+      const prep = gate(part("Arm", tilted(armature)));
+      expect(leftAlone([prep], ["top"], 120).up, String(armature)).toBeLessThan(0.7); // really leans over 45°
+      expect(check([prep], ["top"]), String(armature)).toEqual([
+        `"Arm" slowly moves the robot: left alone for a while, the part sags or swings until the robot tips or slides. Try another spot or attachment point, or a lighter part.`,
+      ]);
+    }
+    // A flywheel (turning about the up axis) with a big armature is harmless and allowed.
+    const flywheel = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.02"><joint type="hinge" axis="0 0 1" armature="50" damping="0.01"/><geom type="capsule" size="0.01" fromto="0 0 0 0.05 0 0" mass="0.5"/></body>`;
+    expect(check([gate(part("Flywheel", flywheel))], ["top"])).toEqual([]);
+  });
+
   it("the model's damping, armature and stiffness are put back exactly", () => {
-    const b = build([gate(part("Slow jack", slowJack(8000)))], ["top"])!;
-    try {
-      const m = b.sim.model;
-      const snap = () => [Array.from(m.dof_damping as ArrayLike<number>), Array.from(m.dof_armature as ArrayLike<number>), Array.from(m.jnt_stiffness as ArrayLike<number>)];
-      const before = snap();
-      expect(settle(b.sim, b.robot)).not.toBeNull();
-      expect(snap()).toEqual(before);
-    } finally {
-      b.sim.dispose();
+    const armed = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.02"><joint type="hinge" axis="0 1 0" armature="100"/><geom type="capsule" size="0.01" fromto="0 0 0 0.05 0 0.3" mass="5"/></body>`;
+    for (const xml of [slowJack(8000), armed]) {
+      const b = build([gate(part("P", xml))], ["top"])!;
+      try {
+        const m = b.sim.model;
+        const snap = () => [Array.from(m.dof_damping as ArrayLike<number>), Array.from(m.dof_armature as ArrayLike<number>), Array.from(m.jnt_stiffness as ArrayLike<number>)];
+        const before = snap();
+        expect(settle(b.sim, b.robot)).not.toBeNull();
+        expect(snap()).toEqual(before);
+      } finally {
+        b.sim.dispose();
+      }
     }
   });
 });

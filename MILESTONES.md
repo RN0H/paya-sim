@@ -1808,22 +1808,30 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - The settle check (`settle`, `src/robot/mountCheck.ts`, pure) keeps its
     0.5 s kick check, then watches again *fast-forwarded* until the robot
     is still (`SETTLE_MAX_SECONDS`, 3 s; a normal robot is still in about
-    1 s): a joint damped far more than it needs gets just enough damping,
-    and armature no bigger than the part's own inertia. Damping and
-    armature change how fast a part gets somewhere, never where. The model
-    is put back exactly and the sim reset bit for bit.
+    1 s, 6–30 ms in Node). A joint damped far more than it needs gets just
+    enough damping (ten times more, step by step, if that breaks the
+    physics); armature is kept unless it is over 10× the part's own
+    inertia. Sped up, a part is judged by where the robot ends up, or a
+    lean of 45° or more on the way, so a pop-up mast's jolt doesn't count.
+    A wound-up spring that still hasn't settled is refused. The model is
+    put back exactly and the sim reset bit for bit.
   - "Still" means slow *and* not speeding up. A part with no joints that
     tips the robot after 0.5 s is caught too.
   - Words: a wound-up spring is named by its joint (the one storing the
     most energy) only when unwinding the springs stops the push; otherwise
     "slowly moves the robot". Several parts get one general sentence.
   - Tests: `tests/unit/mountSettleSlow.test.ts` (the critic's four parts,
-    damping up to the gate's 1e6, full-turn springs, a slow tipper,
-    counterbalanced arms allowed, words, cost, exact restore),
-    `tests/e2e/mountSettleSlow.spec.ts` (builder and shared link at
-    390×844), and a step in `a11y.spec.ts`.
-  - Left: a heavy arm balanced exactly upright on a knife edge only falls
-    after about a minute of numerical drift, which fast-forwarding can't
-    bring forward (the old check missed it too). Capping `damping` and
-    `armature` in the ingredient gate (`src/robot/ingredient.ts`, share
-    lane) would close it; left for the owner.
+    damping up to the gate's 1e6, full-turn springs, a slow tipper, a
+    near-massless stiff spring, heavy armature; allowed: counterbalanced
+    arms, pop-up masts, flags, flaps, a flywheel; words, cost, exact
+    restore), `tests/e2e/mountSettleSlow.spec.ts` (builder and shared
+    link at 390×844), and a step in `a11y.spec.ts`.
+  - Known limits: a heavy arm balanced exactly upright only falls after
+    about a minute of numerical drift, which no speed-up brings forward;
+    an armature far beyond any hobby part's (100+ on a 1 kg arm) can still
+    rock the robot 2–5 cm over a minute or two. Both missed before too.
+    Strict the other way: a spring damped at the gate's maximum (1e6) or
+    on a 10 µg block is refused even when it would take hours to do harm.
+    Capping `damping`, `armature` and stiffness-to-mass in the ingredient
+    gate (`src/robot/ingredient.ts`, share lane) would close all of it;
+    left for the owner.

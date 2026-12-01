@@ -16,7 +16,13 @@ import { depthBelowCentre, GROUND_CLEARANCE, groundWords } from "./mount";
 import type { MountSpot, RobotSpec } from "./spec";
 
 /** MuJoCo's geom type numbers, for the primitives `depthBelowCentre` knows. */
-const PRIMITIVES: Record<number, string> = { 2: "sphere", 3: "capsule", 4: "ellipsoid", 5: "cylinder", 6: "box" };
+const PRIMITIVES: Record<number, string> = {
+  2: "sphere",
+  3: "capsule",
+  4: "ellipsoid",
+  5: "cylinder",
+  6: "box",
+};
 
 /**
  * Plain reasons, one per fitted ingredient whose collision shape reaches
@@ -85,6 +91,14 @@ const FAST_DAMPING_TIME = 0.1;
  * really would (less damping could make a harmless part bounce).
  */
 const SLOW_FACTOR = 3;
+/**
+ * Armature (extra inertia from a gearbox) is real: a heavy one makes a
+ * falling part land harder, so it's kept as it is. Only an armature more
+ * than this many times the part's own inertia, which no hobby part has and
+ * which can stretch a fall to minutes, is cut to that much in the
+ * fast-forward.
+ */
+const ARMATURE_FACTOR = 10;
 /** How far the robot may move on its own when a part is put on, in metres (a bare rover moves about 2 mm). */
 export const SETTLE_LIMIT = 0.02;
 /**
@@ -96,6 +110,8 @@ export const SETTLE_LIMIT = 0.02;
 export const SETTLE_LIMIT_LINK = 0.1;
 /** How far the robot may lean on its own before the words say it tips over, in degrees. */
 const TIP_DEGREES = 3;
+/** Sped up, a part that leans the robot this far on the way (degrees) has tipped it, even if it rocks back. */
+const FLIP_DEGREES = 45;
 
 /** What the settle check saw. */
 export type Settle =
@@ -134,17 +150,24 @@ export function kickWords(name: string | null, spot: MountSpot | null, seen: Set
 
 /** What one watch of the robot saw. */
 interface Watched {
+  /** The furthest the robot moved, or (judged by the end) how far it is from where it started when the watch stopped. */
   moved: number;
   lean: number;
   broke: boolean;
+  /** The furthest the robot moved on the way. */
+  peak: number;
+  /** Whether every joint was still when the watch stopped (false: it ran out of time). */
+  still: boolean;
 }
 
 /**
  * Leave the robot alone from its current state, with no input, for
  * `steps` steps, or (when `untilStill`) until every joint is still.
- * Stops early once it has moved `limit` or the physics breaks.
+ * Stops early once the physics breaks, or (unless judged `byEnd`) once it
+ * has moved `limit`. Judged `byEnd`, `moved` is where the robot ends up,
+ * so a jolt on the way that settles back doesn't count.
  */
-function watch(sim: Sim, id: number, limit: number, steps: number, untilStill: boolean): Watched {
+function watch(sim: Sim, id: number, limit: number, steps: number, untilStill: boolean, byEnd = false): Watched {
   const d = sim.data;
   const m = sim.model;
   const at = (): [number, number, number] => [d.xpos[3 * id]!, d.xpos[3 * id + 1]!, d.xpos[3 * id + 2]!];
@@ -157,21 +180,29 @@ function watch(sim: Sim, id: number, limit: number, steps: number, untilStill: b
   let lean = 0;
   let broke = false;
   let still = 0;
+  let last = 0;
   for (let i = 1; i <= steps; i++) {
     sim.step();
     const p = at();
-    moved = Math.max(moved, Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]));
+    last = Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]);
+    moved = Math.max(moved, last);
     lean = Math.max(lean, Math.acos(Math.min(1, up())) - Math.acos(Math.min(1, up0)));
     // MuJoCo's own reset is caught every step; a scan for NaNs every 25 steps keeps this cheap on phones.
     broke = sim.instabilityCount() > 0 || ((i % 25 === 0 || i === steps) && sim.hasInvalidState());
-    if (broke || moved >= limit) break;
+    if (broke || (!byEnd && moved >= limit)) break;
     if (!untilStill) continue;
     let fast = false;
     for (let k = 0; k < m.nv && !fast; k++) fast = Math.abs(d.qvel[k]!) >= REST_SPEED || Math.abs(d.qacc[k]!) >= REST_ACCEL;
     still = fast ? 0 : still + 1;
     if (i >= first && still >= hold) break;
   }
-  return { moved, lean, broke };
+  return {
+    moved: byEnd ? last : moved,
+    peak: moved,
+    lean,
+    broke,
+    still: still >= hold,
+  };
 }
 
 /**
@@ -187,10 +218,12 @@ function watch(sim: Sim, id: number, limit: number, steps: number, untilStill: b
  * fast-forwarded, until the robot is still (up to `SETTLE_MAX_SECONDS`):
  * a part's joint that is damped far more than it needs gets just the
  * damping that lets it reach where it's going within about a second without
- * bouncing, and its armature (extra inertia) is kept no bigger than the
- * part's own inertia. Damping and armature only change how fast a
- * part gets somewhere, never where, so a heavy damping can't hide a
- * wound-up spring or a slowly sagging arm however long it would take.
+ * bouncing (less if that breaks the physics), and an armature (extra
+ * inertia) far beyond any hobby part's is cut down. So a heavy damping
+ * can't hide a wound-up spring or a slowly sagging arm, however long it
+ * would take. Sped up, a part jolts the robot harder than it really would,
+ * so it's judged by where the robot ends up, or a lean that tipped it on
+ * the way. A wound-up spring that still hasn't settled is refused.
  *
  * Only for wheeled robots with fitted ingredients: it assumes a robot left
  * alone stands still, which a body that needs a brain to stand (the
@@ -222,7 +255,8 @@ export function settle(sim: Sim, spec: RobotSpec, limit = SETTLE_LIMIT): { seen:
     if (i < 0) continue;
     const adr = m.jnt_qposadr[j]!;
     const q = d.qpos[adr]!;
-    if (m.jnt_limited[j] && (q < m.jnt_range[2 * j]! || q > m.jnt_range[2 * j + 1]!) && !jumping.has(i)) jumping.set(i, jointName(sim, j, `ing${i}_`));
+    if (m.jnt_limited[j] && (q < m.jnt_range[2 * j]! || q > m.jnt_range[2 * j + 1]!) && !jumping.has(i))
+      jumping.set(i, jointName(sim, j, `ing${i}_`));
     if (m.jnt_stiffness[j]! > 0 && m.qpos_spring[adr]! !== q) wound.push({ j, part: i });
   }
   // Name the part only when there's one: with several, the robot can't tell which one pushes it.
@@ -237,27 +271,46 @@ export function settle(sim: Sim, spec: RobotSpec, limit = SETTLE_LIMIT): { seen:
   }
   if (seen.broke) return { seen: { kind: "unstable" }, part };
   if (seen.moved >= limit) {
-    if (part !== null && jumping.has(part)) return { seen: { kind: "jumps", moved: seen.moved, joint: jumping.get(part)! }, part };
+    if (part !== null && jumping.has(part))
+      return {
+        seen: { kind: "jumps", moved: seen.moved, joint: jumping.get(part)! },
+        part,
+      };
     if ((seen.lean * 180) / Math.PI > TIP_DEGREES) return { seen: { kind: "tips", moved: seen.moved }, part };
     return { seen: { kind: "moves", moved: seen.moved }, part };
   }
 
   // Fast-forward: the parts' degrees of freedom, with their own damping and armature kept to put back.
   const dofs: { k: number; damping: number; armature: number }[] = [];
-  for (let k = 0; k < m.nv; k++) if (partOfBody(m.dof_bodyid[k]!) >= 0) dofs.push({ k, damping: m.dof_damping[k]!, armature: m.dof_armature[k]! });
+  for (let k = 0; k < m.nv; k++)
+    if (partOfBody(m.dof_bodyid[k]!) >= 0)
+      dofs.push({
+        k,
+        damping: m.dof_damping[k]!,
+        armature: m.dof_armature[k]!,
+      });
   const stiffnessOf = new Map<number, number>();
   for (let j = 0; j < m.njnt; j++) if (m.jnt_type[j] === 2 || m.jnt_type[j] === 3) stiffnessOf.set(m.jnt_dofadr[j]!, m.jnt_stiffness[j]!);
-  const fast = (): void => {
+  /** Speed up joints damped far more than they need, to `scale` times "enough". Returns false if nothing changed. */
+  const fast = (scale: number): boolean => {
+    let changed = false;
     for (const f of dofs) {
-      // The part's own inertia on this joint, without the file's armature (MuJoCo's estimate at the start pose).
-      const own = Math.max(1e-9, 1 / Math.max(1e-12, m.dof_invweight0[f.k]!) - f.armature);
-      const armature = Math.min(f.armature, own);
+      // MuJoCo's estimate of the inertia at the start pose, with and without the file's armature.
+      const own = Math.max(1e-12, 1 / Math.max(1e-12, m.dof_invweight0[f.k]!) - f.armature);
+      const armature = Math.min(f.armature, ARMATURE_FACTOR * own);
+      if (armature < f.armature) {
+        m.dof_armature[f.k] = armature;
+        changed = true;
+      }
       const inertia = own + armature;
       const k = stiffnessOf.get(f.k) ?? 0;
-      m.dof_armature[f.k] = armature;
-      const enough = Math.max(inertia / FAST_DAMPING_TIME, 2 * Math.sqrt(k * inertia));
-      if (f.damping > SLOW_FACTOR * enough) m.dof_damping[f.k] = enough;
+      const enough = scale * Math.max(inertia / FAST_DAMPING_TIME, 2 * Math.sqrt(k * inertia));
+      if (f.damping > SLOW_FACTOR * enough) {
+        m.dof_damping[f.k] = enough;
+        changed = true;
+      }
     }
+    return changed;
   };
   const restore = (): void => {
     for (const f of dofs) {
@@ -266,48 +319,81 @@ export function settle(sim: Sim, spec: RobotSpec, limit = SETTLE_LIMIT): { seen:
     }
   };
   const ffSteps = steps(SETTLE_MAX_SECONDS);
-  try {
-    fast();
-    seen = watch(sim, id, limit, ffSteps, true);
-  } finally {
-    restore();
-    sim.reset();
-  }
-  if (seen.broke) {
-    // Sped up, the part broke the physics; it didn't at its own speed. Judge it at its own speed for as long instead.
+  /**
+   * Watch fast-forwarded, judged by where the robot ends up. If speeding a
+   * joint up that much breaks the physics (a stiff spring on a tiny mass),
+   * speed it up ten times less (up to a million times), then at its own
+   * damping and armature. `scale` says how far it got: 1 when fully
+   * fast-forwarded, Infinity at its own settings; `held` is false if any
+   * speed-up broke.
+   */
+  const fastWatch = (): Watched & { scale: number; held: boolean } => {
+    let held = true;
+    for (let scale = 1; scale <= 1e6; scale *= 10) {
+      let w: Watched | null = null;
+      try {
+        if (fast(scale)) w = watch(sim, id, limit, ffSteps, true, true);
+      } finally {
+        restore();
+        sim.reset();
+      }
+      if (!w) break; // nothing to speed up at this scale: watch at its own settings
+      if (!w.broke) return { ...w, scale, held };
+      held = false;
+    }
+    let w: Watched;
     try {
-      seen = watch(sim, id, limit, ffSteps, true);
+      w = watch(sim, id, limit, ffSteps, true, true);
     } finally {
       sim.reset();
     }
-    if (seen.broke) return { seen: { kind: "unstable" }, part };
-  }
-  if (seen.moved < limit) return null;
+    return { ...w, scale: Infinity, held };
+  };
+  const ff = fastWatch();
+  seen = ff;
+  const scale = ff.scale;
+  if (seen.broke) return { seen: { kind: "unstable" }, part };
+  // A part with a wound-up spring that was sped up (or couldn't be) and still isn't still when time runs out can't be
+  // judged, so it isn't trusted (a near-massless part on a stiff, heavily damped spring creeps for minutes, then flips
+  // the robot). A spring that just keeps bouncing at its own damping is judged as it is.
+  const creeping = !seen.still && (Number.isFinite(scale) || !ff.held) && wound.length > 0;
+  /**
+   * At the part's own damping (nothing sped up), any movement counts, as in the kick watch. Sped up, a part
+   * jolts the robot harder than it really would, so only where the robot ends up counts, or a lean that
+   * tipped it on the way (a spring wound a full turn sweeps the robot over and lets it rock back).
+   */
+  const harms = (w: Watched, at: number): boolean =>
+    !Number.isFinite(at) ? w.peak >= limit : w.moved >= limit || (w.lean * 180) / Math.PI >= FLIP_DEGREES;
+  /** The spring words, naming the wound joint (of the one part) whose spring stores the most energy (½·stiffness·wind²). */
+  const springOf = (): Settle => {
+    const energy = (w: { j: number }): number => {
+      const adr = m.jnt_qposadr[w.j]!;
+      return 0.5 * m.jnt_stiffness[w.j]! * (m.qpos_spring[adr]! - d.qpos[adr]!) ** 2;
+    };
+    let best = -1;
+    wound.forEach((w, n) => {
+      if (w.part === part && (best < 0 || energy(w) > energy(wound[best]!))) best = n;
+    });
+    const joint = best >= 0 ? jointName(sim, wound[best]!.j, `ing${wound[best]!.part}_`) : null;
+    return { kind: "spring", joint };
+  };
+  if (!harms(seen, scale) && !creeping) return null;
   if (!wound.length) return { seen: { kind: "slow" }, part };
+  if (!harms(seen, scale)) return { seen: springOf(), part }; // refused only because a wound-up spring hasn't settled
   // Is it the springs? Watch once more, fast-forwarded, with them unwound: if the robot still moves, they aren't to blame.
   const stiff = wound.map((w) => m.jnt_stiffness[w.j]!);
   let unwound: Watched;
   try {
-    fast();
+    if (Number.isFinite(scale)) fast(scale);
     wound.forEach((w) => (m.jnt_stiffness[w.j] = 0));
-    unwound = watch(sim, id, limit, ffSteps, true);
+    unwound = watch(sim, id, limit, ffSteps, true, true);
   } finally {
     wound.forEach((w, n) => (m.jnt_stiffness[w.j] = stiff[n]!));
     restore();
     sim.reset();
   }
-  if (unwound.moved >= limit || unwound.broke) return { seen: { kind: "slow" }, part };
-  // Name the wound joint (of the one part) whose spring stores the most energy (½·stiffness·wind²): the one that pushes hardest.
-  const energy = (w: { j: number }): number => {
-    const adr = m.jnt_qposadr[w.j]!;
-    return 0.5 * m.jnt_stiffness[w.j]! * (m.qpos_spring[adr]! - d.qpos[adr]!) ** 2;
-  };
-  let best = -1;
-  wound.forEach((w, n) => {
-    if (w.part === part && (best < 0 || energy(w) > energy(wound[best]!))) best = n;
-  });
-  const joint = best >= 0 ? jointName(sim, wound[best]!.j, `ing${wound[best]!.part}_`) : null;
-  return { seen: { kind: "spring", joint }, part };
+  if (harms(unwound, scale) || unwound.broke) return { seen: { kind: "slow" }, part };
+  return { seen: springOf(), part };
 }
 
 /** A joint's name as written in the part's file (without the robot's `ing<i>_` prefix), or null if it has none. */
