@@ -59,8 +59,23 @@ export function fittedGroundProblems(sim: Sim, spec: RobotSpec, nameOf: (index: 
   return out;
 }
 
-/** How long the settle check leaves the robot alone, in seconds of simulated time. */
+/**
+ * How long the settle check always leaves the robot alone, in seconds of
+ * simulated time. A part that moves the robot this soon is a kick (#133);
+ * after it, the check keeps watching until the robot is still (#144).
+ */
 export const SETTLE_SECONDS = 0.5;
+/**
+ * The longest the settle check watches, in seconds of simulated time. A
+ * normal robot is still within about 0.7 s, so this only costs time for a
+ * part that keeps moving (a slow spring, a swinging flap): about 0.1 s on a
+ * throttled phone.
+ */
+export const SETTLE_MAX_SECONDS = 5;
+/** Every joint slower than this (m/s or rad/s) counts as still. */
+const REST_SPEED = 1e-3;
+/** For this long in a row, in seconds, before the check calls the robot still. */
+const REST_HOLD = 0.05;
 /** How far the robot may move on its own in that time when a part is put on, in metres (a bare rover moves about 2 mm). */
 export const SETTLE_LIMIT = 0.02;
 /**
@@ -78,15 +93,18 @@ export type Settle =
   | { kind: "unstable" }
   | { kind: "jumps"; moved: number; joint: string | null }
   | { kind: "tips"; moved: number }
-  | { kind: "moves"; moved: number };
+  | { kind: "moves"; moved: number }
+  | { kind: "spring"; joint: string | null };
 
 /** Plain words for a refused part. `name` is null when the robot has several parts and the check can't tell which one. */
 export function kickWords(name: string | null, spot: MountSpot | null, seen: Settle): string {
-  const cm = seen.kind === "unstable" ? 0 : Math.max(1, Math.round(seen.moved * 100));
+  const cm = seen.kind === "unstable" || seen.kind === "spring" ? 0 : Math.max(1, Math.round(seen.moved * 100));
   if (name === null)
     return seen.kind === "unstable"
       ? "The robot's physics breaks as soon as it starts: one of its parts causes it. Try taking the parts off one at a time."
-      : `The robot would move on its own as soon as it starts (${cm} cm): one of its parts pushes it. Try taking the parts off one at a time.`;
+      : seen.kind === "spring"
+        ? "The robot would move on its own after a few seconds: one of its parts has a wound-up spring that pushes it. Try taking the parts off one at a time."
+        : `The robot would move on its own as soon as it starts (${cm} cm): one of its parts pushes it. Try taking the parts off one at a time.`;
   switch (seen.kind) {
     case "unstable":
       return `"${name}" breaks the robot's physics as soon as it starts. Check its joints, masses and stiffness, or pick another part.`;
@@ -96,16 +114,69 @@ export function kickWords(name: string | null, spot: MountSpot | null, seen: Set
       return `"${name}" is too heavy there, so the robot tips over (it moved ${cm} cm). ${spot === "top" ? "Try another attachment point" : "Try it on top"}, or use a lighter part.`;
     case "moves":
       return `"${name}" makes the robot move on its own when it starts (${cm} cm). Try another spot or attachment point, a smaller or lighter part, or another world.`;
+    case "spring":
+      return `"${name}" has a wound-up spring: left alone, it would slowly push the robot over or off the ground. ${seen.joint ? `Its joint "${seen.joint}"` : "One of its joints"} doesn't start where its spring rests. Set the spring's rest position (springref) to 0, or pick another part.`;
   }
 }
 
+/** What one watch of the robot saw. */
+interface Watched {
+  moved: number;
+  lean: number;
+  broke: boolean;
+  /** Simulated seconds watched when it stopped (refused, still, or the cap). */
+  until: number;
+}
+
 /**
- * The settle check (issue #133): leave the built robot alone for
- * `SETTLE_SECONDS` with no input, and report it if it moves `limit` or
- * more, or the physics goes unstable. This catches what the ground check
- * can't see from the start pose: a part whose joint starts outside its
- * range and snaps into the floor, a spring that pulls a part down, a part
- * so heavy the robot tips, and cases nobody has thought of yet.
+ * Leave the robot alone from its current state, with no input: at least
+ * `SETTLE_SECONDS`, then until it's still, up to `SETTLE_MAX_SECONDS`.
+ * Stops early once it has moved `limit` or the physics breaks.
+ */
+function watch(sim: Sim, id: number, limit: number): Watched {
+  const d = sim.data;
+  const m = sim.model;
+  const at = (): [number, number, number] => [d.xpos[3 * id]!, d.xpos[3 * id + 1]!, d.xpos[3 * id + 2]!];
+  const up = (): number => d.xmat[9 * id + 8]!; // how upright the robot is: 1 when level
+  const p0 = at();
+  const up0 = up();
+  const t0 = sim.time;
+  const first = Math.round(SETTLE_SECONDS / sim.timestep);
+  const n = Math.round(SETTLE_MAX_SECONDS / sim.timestep);
+  const hold = Math.max(1, Math.round(REST_HOLD / sim.timestep));
+  let moved = 0;
+  let lean = 0;
+  let broke = false;
+  let still = 0;
+  for (let i = 1; i <= n; i++) {
+    sim.step();
+    const p = at();
+    moved = Math.max(moved, Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]));
+    lean = Math.max(lean, Math.acos(Math.min(1, up())) - Math.acos(Math.min(1, up0)));
+    // MuJoCo's own reset is caught every step; a scan for NaNs every 25 steps keeps this cheap on phones.
+    broke = sim.instabilityCount() > 0 || ((i % 25 === 0 || i === n || i === first) && sim.hasInvalidState());
+    if (broke || moved >= limit) break;
+    let fast = false;
+    for (let k = 0; k < m.nv && !fast; k++) fast = Math.abs(d.qvel[k]!) >= REST_SPEED;
+    still = fast ? 0 : still + 1;
+    if (i >= first && still >= hold) break;
+  }
+  return { moved, lean, broke, until: sim.time - t0 };
+}
+
+/**
+ * The settle check (issues #133 and #144): leave the built robot alone with
+ * no input and report it if it moves `limit` or more, or the physics goes
+ * unstable. This catches what the ground check can't see from the start
+ * pose: a part whose joint starts outside its range and snaps into the
+ * floor, a spring that pulls a part down, a part so heavy the robot tips,
+ * and cases nobody has thought of yet.
+ *
+ * It judges where the robot ends up, not a fixed slice of time (#144): it
+ * watches until the robot is still (up to `SETTLE_MAX_SECONDS`), and a
+ * part whose spring is wound up (its rest position isn't where the joint
+ * starts) is also watched from where that spring will take it, however
+ * slowly it gets there (a heavy damping can stretch that to minutes).
  *
  * Only for wheeled robots with fitted ingredients: it assumes a robot left
  * alone stands still, which a body that needs a brain to stand (the
@@ -119,46 +190,61 @@ export function settle(sim: Sim, spec: RobotSpec, limit = SETTLE_LIMIT): { seen:
   if (id < 0) return null;
   const m = sim.model;
   const d = sim.data;
-  // The first sliding or turning joint of each part that starts outside its limits (MuJoCo snaps it in on the first step).
   const parts = mounts.map((_, i) => sim.bodyId(`ing${i}_part`));
-  const jumping = new Map<number, string | null>();
-  for (let j = 0; j < m.njnt; j++) {
-    const type = m.jnt_type[j];
-    if ((type !== 2 && type !== 3) || !m.jnt_limited[j]) continue;
-    const q = d.qpos[m.jnt_qposadr[j]!]!;
-    if (q >= m.jnt_range[2 * j]! && q <= m.jnt_range[2 * j + 1]!) continue;
+  const partOf = (j: number): number => {
     let b = m.jnt_bodyid[j]!;
     while (b > 0 && !parts.includes(b)) b = m.body_parentid[b]!;
-    const i = parts.indexOf(b);
-    if (b > 0 && i >= 0 && !jumping.has(i)) jumping.set(i, jointName(sim, j, `ing${i}_`));
+    return b > 0 ? parts.indexOf(b) : -1;
+  };
+  // The first sliding or turning joint of each part that starts outside its limits (MuJoCo snaps it in on the first step).
+  const jumping = new Map<number, string | null>();
+  // Each part's sliding or turning joints with a wound-up spring, and where the spring will take them (#144).
+  const wound = new Map<number, { adr: number; to: number; name: string | null }[]>();
+  for (let j = 0; j < m.njnt; j++) {
+    const type = m.jnt_type[j];
+    if (type !== 2 && type !== 3) continue;
+    const i = partOf(j);
+    if (i < 0) continue;
+    const adr = m.jnt_qposadr[j]!;
+    const q = d.qpos[adr]!;
+    const limited = !!m.jnt_limited[j];
+    const lo = limited ? m.jnt_range[2 * j]! : -Infinity;
+    const hi = limited ? m.jnt_range[2 * j + 1]! : Infinity;
+    if ((q < lo || q > hi) && !jumping.has(i)) jumping.set(i, jointName(sim, j, `ing${i}_`));
+    if (!(m.jnt_stiffness[j]! > 0)) continue;
+    const to = Math.min(hi, Math.max(lo, m.qpos_spring[adr]!));
+    if (to === q) continue;
+    const list = wound.get(i) ?? [];
+    list.push({ adr, to, name: jointName(sim, j, `ing${i}_`) });
+    wound.set(i, list);
   }
-  const at = (): [number, number, number] => [d.xpos[3 * id]!, d.xpos[3 * id + 1]!, d.xpos[3 * id + 2]!];
-  const up = (): number => d.xmat[9 * id + 8]!; // how upright the robot is: 1 when level
-  const p0 = at();
-  const up0 = up();
-  let moved = 0;
-  let lean = 0;
-  let broke = false;
+  // Name the part only when there's one: with several, the robot can't tell which one pushes it.
+  const part = mounts.length === 1 ? 0 : null;
+  const springOf = (): Settle => ({ kind: "spring", joint: part === null ? null : (wound.get(part)?.[0]?.name ?? null) });
+  let seen: Watched;
   try {
-    const n = Math.round(SETTLE_SECONDS / sim.timestep);
-    for (let i = 1; i <= n && !broke; i++) {
-      sim.step();
-      const p = at();
-      moved = Math.max(moved, Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]));
-      lean = Math.max(lean, Math.acos(Math.min(1, up())) - Math.acos(Math.min(1, up0)));
-      // MuJoCo's own reset is caught every step; a scan for NaNs every 25 steps keeps this cheap on phones.
-      broke = sim.instabilityCount() > 0 || ((i % 25 === 0 || i === n) && sim.hasInvalidState());
-    }
+    seen = watch(sim, id, limit);
   } finally {
     sim.reset();
   }
-  if (!broke && moved < limit) return null;
-  // Name the part only when there's one: with several, the robot can't tell which one pushes it.
-  const part = mounts.length === 1 ? 0 : null;
-  if (broke) return { seen: { kind: "unstable" }, part };
-  if (part !== null && jumping.has(part)) return { seen: { kind: "jumps", moved, joint: jumping.get(part)! }, part };
-  if ((lean * 180) / Math.PI > TIP_DEGREES) return { seen: { kind: "tips", moved }, part };
-  return { seen: { kind: "moves", moved }, part };
+  if (seen.broke || seen.moved >= limit) {
+    if (seen.broke) return { seen: { kind: "unstable" }, part };
+    if (part !== null && jumping.has(part)) return { seen: { kind: "jumps", moved: seen.moved, joint: jumping.get(part)! }, part };
+    // Slower than a kick, with a wound-up spring on board: say so.
+    if (seen.until > SETTLE_SECONDS && wound.size) return { seen: springOf(), part };
+    if ((seen.lean * 180) / Math.PI > TIP_DEGREES) return { seen: { kind: "tips", moved: seen.moved }, part };
+    return { seen: { kind: "moves", moved: seen.moved }, part };
+  }
+  if (!wound.size) return null;
+  // Still at the start, but a spring is wound up: watch again from where the springs will take the parts.
+  try {
+    for (const list of wound.values()) for (const w of list) d.qpos[w.adr] = w.to;
+    sim.mj.mj_forward(m, d);
+    seen = watch(sim, id, limit);
+  } finally {
+    sim.reset();
+  }
+  return seen.broke || seen.moved >= limit ? { seen: springOf(), part } : null;
 }
 
 /** A joint's name as written in the part's file (without the robot's `ing<i>_` prefix), or null if it has none. */
