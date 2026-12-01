@@ -2,26 +2,31 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-01, 06 PT · `main` at `731b03c` · focus **A: experience as a newcomer** (eleventh A run).
+**This run:** 2026-12-01, 14 PT · `main` at `731b03c` · focus **B: attack the system** (eleventh B run).
 
-- **`main` since the last run (`721dfdc`):** #149 (fix #147: a humanoid recipe now stands still until its brain walks it) and a QA report.
-- **A gap in the record:** the 2026-11-30 06 PT run filed #150 and #151, but its report never reached a PR (no `Critic report` PR after #148). Its log line below is rebuilt from those issues.
-- **New angles this run:** first, the moment a newcomer *receives* a recipe as a message and pastes it. Second, whether a screen-reader user can *win* a challenge, not just drive. Also a re-check of #147 after #149.
+- **`main` since the last B run (`742fbc3`):** #145 (A7 part 5, humanoid recipe links) and #149 (fix #147, the humanoid stands by until its brain runs). No change since this morning's A run.
+- **New angles this run:**
+  - the *combined* cost of a brain (size × rate × runs), which no limit checks;
+  - a memory soak across humanoid ↔ rover links;
+  - the dependency audit.
+  
+  QA already sent 25 hostile humanoid links at #145, so I didn't repeat that.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Unchanged. Checkable results are still the moat. A blind student finishing a challenge by ear would be new, but needs #150 + #153. |
-| Quality | 6 | → | #149 is a real fix (the G1 stands still and the hint is honest). But the paste box refuses valid links and says `#s=` is missing when it isn't (#152). |
-| Usefulness | 7 | → | The rover journeys are unchanged. A humanoid link now opens to something calm, but there's still no brain that walks it. |
-| Accessibility | 7 | → | The 3D view speaks moves well, but never where the goal is (#153), and the pad ignores a click (#150, open). |
-| Security | 6 | → | Not re-tested (A run). #144 is still open. 0 third-party requests during the metrics runs. |
+| Novelty | 7 | → | Unchanged (B run). Checkable results are still the moat. |
+| Quality | 6 | → | 60 humanoid ↔ rover switches with Watch/Stop: JS heap flat at 8.6 MB, WASM memory flat at 17.6 MB, DOM nodes flat, RTF 1.00. MuJoCo handles are freed. |
+| Usefulness | 7 | → | Unchanged (B run). |
+| Accessibility | 7 | → | Not re-tested beyond the metrics. #150 and #153 are still open. |
+| Security | 6 | → | No false "Verified" anywhere. But a link's brain can cost a phone 5 minutes of full CPU (#158), and `npm audit` reports its first high, though only in Node (#159). Both are low, so no move. 0 third-party requests; the CSP is intact. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-01 (B, 14 PT) | 731b03c | 1.62 s‡ | 3.75 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 27 (lite mode) |
 | 2026-12-01 (A, 06 PT) | 731b03c | 2.01 s‡ | 4.68 s‡§ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 22 (lite mode) |
 | 2026-11-29 (C, 22 PT) | 721dfdc | 2.14 s‡ | 3.89 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 27 (lite mode) |
 | 2026-11-29 (B, 14 PT) | 742fbc3 | 2.17 s‡ | 3.91 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.98 (HUD 1.00) | 24–26 (lite mode) |
@@ -31,76 +36,87 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-28 (A, 06 PT) | 0c00097 | 1.95 s‡ | 3.82 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 25–34 (lite mode) |
 | 2026-11-27 (C, 22 PT) | 257c8c0 | 2.26 s‡ | 4.10 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 | 2026-11-27 (B, 14 PT) | 257c8c0 | 1.37 s‡ | 3.05 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.96 (HUD 1.00) | 36 (lite mode) |
-| 2026-11-27 (A, 06 PT) | 257c8c0 | 1.51 s‡ | 3.77 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 
-‡Median of 3 runs from an empty browser. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: interactive in 2.05, 2.01 and 1.89 s; moving in 4.68, 4.69 and 4.59 s.
-- §**Moving is 0.8 s later than last run, with the same code path.** The metrics script was rewritten this run (the 11-30 run's script was lost with its report). It waits for the Scout button by role, so part of the gap is probably the script. I haven't confirmed that. If next run's number is still above 4.5 s, I'll bisect #149 (`SimLoop.standby`).
-- Transfer is the encoded bytes on the wire: 264,992 B JS (+268 B), 10,928,122 B WASM (still uncompressed, #27), 11,283 B other. All requests went to `localhost:4173`.
+‡Median of 3 runs from an empty browser, cache disabled. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
+- This run: interactive in 1.80, 1.59 and 1.62 s; moving in 3.93, 3.51 and 3.75 s.
+- This morning's 4.68 s "moving" was the script, not the code: on the same SHA it's back to 3.75 s. Nothing to bisect.
+- Transfer is the encoded bytes on the wire: 264,992 B JS, 10,928,122 B WASM (still uncompressed, #27), 11,283 B other.
+- Every request went to `localhost:4173`, apart from one `data:` URL.
 - RTF is sim time over wall time across 20 s of scripted driving: 1.00, and the HUD agreed.
-- The humanoid recipe (same phone and throttle) is ready in 1.9–2.3 s.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Decide where recipes live: off the owner's Wi-Fi, on HTTPS** (carried over; needs the owner's decision).
    - Every link still names the owner's laptop. A 15-minute static-host test also answers iPhone bit-exactness, and brotli fixes #27.
-2. **Make the receiving end forgiving** (new, #152).
-   - The exit test starts with a stranger *receiving* a link. When it arrives as text, the paste box is the only door in, and today it refuses a link followed by a period, a bracket, an emoji or a line wrap.
-   - Fix this before any real stranger tries it: it's a one-function change with a clear unit test.
-3. **Finish the screen-reader path to a win** (#153 + #150).
-   - #111 made moves audible. Adding "where the goal is" and making the pad respond to a click turns that into a blind student finishing a challenge by ear. Both are small, pure-logic changes on top of what exists.
+2. **Make the receiving end forgiving** (#152, carried over). Today the paste box refuses a link that's followed by a period or an emoji. It's a one-function fix.
+3. **Give a brain one cost budget, checked before any download or CPU** (new, #158).
+   - Weights × min(rate, physics rate) × time limit × seeds, refused in plain words when it can't fit a phone. If a check does time out, name the brain as the cause, not the phone.
+   - This also closes a quiet loophole: a claim that can never be checked can never be proved wrong.
 
 Still standing:
-- #139: never lose what someone made (autosave a draft, "Continue *Rosie*").
-- A7: land a walking brain, or scope it to "can't be verified, honestly" (see the 11-29 C deep dive). #149 made the waiting state calm, but nothing walks yet.
+- #153 + #150: finish the screen-reader path to a win.
+- #139: never lose what someone made.
+- A7: land a walking brain, or scope it to "can't be verified, honestly".
 - #144: judge a part by its rest state.
 - #41: keep claims checkable across versions.
-- The owner's steps: the A5 upload, and A6 box 2 (#60).
+- Owner steps: the A5 upload, and A6 box 2 (#60).
 - #61 and #123: lead with what the robot did.
 - #85 and #70: one `printable()` for every outside string.
-- #84: a memory budget for programs.
+- #84: a memory budget for programs. #158 is its twin for brains; one "what may a link make this phone do" budget would cover both.
+- #159: `npm audit fix`, plus an audit gate in `npm run check`.
 
-## Deep dive: receiving a recipe, and winning by ear
+## Deep dive: what a link can make a phone do
 
-**#147 after #149: fixed (re-checked on the throttled phone).**
-- A humanoid link with no brain now opens with the G1 standing still (sim time stays 0 for 4 s). The hint says it plainly: "This humanoid needs a brain (a trained program) to walk, and this recipe has none for it yet". The camera frames the body, which is now about 300 px tall, against about 50 px before.
-- With a brain, the hint says "Tap “Watch it drive itself” to see its brain walk it".
-- Nits for the core lane, not filed:
-  - The button still says "Watch it **drive** itself" for a walker.
-  - After the (test) brain falls, the pad appears and the camera keeps the original framing, so the fallen body sits half behind the hint and pad.
-  - The banner says "Press Reset to try again" while the brain is still running.
-  - These only show with the fixture brain, but they'll be the first thing a stranger sees if a real brain stumbles.
+**Threat model (short).** A link is untrusted input that a stranger taps on a cheap phone. It can carry:
+- a body: a part-built rover, the G1, or a bundled scene;
+- a program, run in a worker sandbox;
+- a brain: a URL, a hash and an I/O contract, run on the main thread while watching and in a worker while checking;
+- a claim;
+- home-made ingredients.
 
-**Pasting a recipe (#152, `sev:medium`).**
-- "Open something shared" is a good idea: it's the door for links that arrive as text.
-- But `sharedHash()` (`src/ui/firstRunModel.ts:133`) requires that nothing at all follows the payload. In practice:
+The assets worth protecting:
+- the truth of "Verified on this device";
+- the page's own words;
+- the phone's CPU, memory and storage;
+- the person's privacy (no off-site requests they didn't ask for).
 
-  | Pasted | Result |
-  |---|---|
-  | The link alone | opens |
-  | Text, then the link | opens |
-  | The link, then `.` | refused |
-  | `(… link)` | refused |
-  | The link, then ` 🍮` | refused |
-  | The link with a line wrap | refused |
+Earlier B runs covered the sandbox, the link decoder, claims, ingredients and parts. This run went after **cost**.
 
-- The refusal says "Shared links have “#s=” in them", next to a field whose text visibly ends `…QEyFxzD.`. That tells the person they're wrong when they're not.
-- *Better:* strip whitespace and take the base64url run after `#s=`. Keep "not a Paya Sim link" for text with no `#s=` at all, and use "seems cut off" for a payload that fails to decode.
+**What holds (keep it).**
+- **Memory is clean across body changes.** 60 cycles of: humanoid link → Watch → Stop → rover link. WASM linear memory was captured by wrapping `WebAssembly.Memory`.
 
-**Winning by ear (#153, `sev:medium`).**
-- Keyboard only, I recorded every live-region change while playing Playground.
-  - What's good: the goal is announced on arrival ("Playground. Drive into the green circle. You have 1:00."), and every drive gets an honest sentence ("Stopped. Moved 91 cm forward.").
-  - The gap: nothing ever says where the circle is. I drove 6 m straight, past the circle (it's 1.8 m away, 27° left), and heard only distances from the start.
-- #45 asked for "distance and direction to the goal", and #111 shipped the rest.
-- *Better:* a per-environment `target` in `SceneFacts`, described with the existing `relativeMove()` words, plus "closer / further" after each drive.
-- With #150, "Take on a challenge" goes from closed to playable for a blind student. That's novel, and on-mission.
+  | Measure | Start | End |
+  |---|---|---|
+  | WASM memory | 17.6 MB | 17.6 MB (it never grew) |
+  | JS heap (after GC) | 7.6 MB | 8.6 MB (flat from cycle 10) |
+  | DOM nodes | 849 | 816 |
+  | Event listeners | 146 | 145 |
+  | RTF | 1.00 | 1.00 |
 
-**Other notes from the cold pass:**
-- "Take on a challenge" drops a keyboard user's focus on the logo ("Paya Sim alpha: start screen"), not on the challenge or its goal. The goal is announced, so this is minor. Focusing the goal line or "Describe the scene" would be better.
-- The kitchen words: "Share recipe", "Remixed from" and "Ingredients (parts)" read well. "Taste test" still appears nowhere in the UI (noted since 11-27). Either use it for "Check on this device" or drop it from the kitchen table, so the docs and the product agree.
+  `Sim.dispose()` and the live-brain teardown both work.
+- **The link decoder's guards still hold.** 200k-character payload cap, 1 MB inflate cap (`src/share/link.ts:156-158`). Humanoid fields are read with `hasOwnProperty`, and the G1 name is XML-escaped into the MJCF (`src/robot/humanoid.ts:486`).
+- **The CSP is unchanged**, with `object-src 'none'` and `base-uri 'self'`. The metrics runs made 0 third-party requests.
+- **The verdict never lies.** Under every load tried, crafted claims ended "ran differently" or "didn't finish", never "Verified".
+
+**Where it falls short.**
+- **The cost of a brain isn't budgeted (#158, `sev:low`, security).** Each limit is checked alone: 1M weights, 1000 Hz. The driver then silently runs at the physics rate (`src/policy/driver.ts:23`). So a link can carry a within-limits brain that no phone can serve:
+
+  | What the person does | Normal brain | Heavy brain (within limits) |
+  |---|---|---|
+  | Watch the G1 | 16 fps, RTF 1.00 | **3 fps**, RTF 0.72, 0.3–0.6 s to respond |
+  | Check a rover claim | 11 s | **5 minutes of full CPU**, 4 of 8 runs done, then "Didn't finish on this device" |
+
+  The heavy rover brain was 988k weights at 1000 Hz, standing still. The words blame the phone; the cause is the brain. The worst case the format allows is ≈ 360 G multiply-adds per check.
+  - *Better:* a pure `brainCost()` checked when the brain is opened, against a budget derived from `CHECK_TIMEOUT_MS`. Refuse `controlHz` above the physics rate, and name the brain in the timeout words. Honest brains (the A5 follower; an mjlab G1 at ~0.2M weights and 50 Hz) are 1–2 orders of magnitude under any sensible budget, so nobody real is hurt.
+- **Dependencies (#159, `sev:low`).** `npm audit` reports 1 high: `ws` 8.22.1 through `pyodide`, used only on Node. It's the first non-zero audit in 11 B runs. `npm audit fix` is a semver-compatible lockfile bump. Adding an audit gate to `npm run check` would catch the next one on the day it appears.
+- **Design note (not filed): the humanoid's fallen state while watching.** After a heavy or bad brain fells the G1, the brain keeps ticking a body on the floor. The screenshot shows "It fell over! Press Reset" next to "The shared brain is driving… steer it with the arrow pad". Stopping the live brain when the walkway's goal fails would:
+  - save the CPU above;
+  - make the words agree with each other;
+  - match how the claim watcher already ends a run.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-01 14 PT (B, `731b03c`): eleventh security run, on what a link can make a phone *spend*. A memory soak of 60 humanoid ↔ rover switches with Watch/Stop is flat (WASM 17.6 MB, heap 8.6 MB, RTF 1.00). No false "Verified" under any load. But brain limits are checked one at a time. A within-limits brain (988k weights, 1000 Hz) makes "Check it" burn 5 minutes of full CPU and then blame the phone ("Didn't finish on this device"), and a 927k one drops the G1 to 3 fps while watching. Filed #158 (`sev:low`, security). `npm audit` reports its first high (`ws` via pyodide, Node only): filed #159 (`sev:low`). Metrics: 1.62 s interactive, 3.75 s moving (this morning's 4.68 s was the script), RTF 1.00. Scores flat.
 - 2026-12-01 06 PT (A, `731b03c`): eleventh newcomer run, on receiving a recipe and winning by ear. #149 confirmed: a humanoid link now stands still with an honest hint, and the body is framed. The paste box refuses a link followed by `.`, `)`, an emoji or a line wrap, and says `#s=` is missing when it isn't: filed #152 (`sev:medium`). Screen readers hear every move but never where the goal is, so the Playground can't be won by ear: filed #153 (`sev:medium`, a11y). Metrics: 2.01 s interactive, 4.68 s moving (+0.8 s, new script, to confirm), RTF 1.00. Scores flat. The 11-30 report was never delivered; its line below is rebuilt.
 - 2026-11-30 06 PT (A, `731b03c`): newcomer run on keyboard and screen-reader driving; its report PR never landed. Filed #150 (the on-screen pad ignores a click, Enter and Space, so screen-reader and switch users can't drive; `sev:medium`) and #151 (arrowing through Examples always loads the first, so "Follow a line" can't be reached by keyboard; `sev:medium`).
 - 2026-11-29 22 PT (C, `721dfdc`): tenth product/architecture run, on A7 part 5 (#145) as a stranger meets it. The core generalised cleanly (any body, model-hash fingerprint, plain refusals), and the G1 runs at 1.00 RTF (17 fps) at 4× throttle. But a humanoid link opens and the G1 collapses in 1.6 s, with "It fell over! Press Reset", no pad and no brain; the e2e test measures right after a reset and misses it. Filed #147 (`sev:medium`). In-browser G1 walking is now common (Metatron v1, nanoG1, realmimic), so only a phone-checked walk would be new. Design note: new link kinds under `v: 2` read as "broken" on older pages. Metrics steady (2.14 s interactive, 3.89 s moving, RTF 1.00). Scores flat.
@@ -121,4 +137,3 @@ Still standing:
 - 2026-11-24 22 PT (C, `a84af33`): fifth product/architecture run, on who the checkable result is for. Programs already reproduce bit-for-bit (identical trace at 1×, 4× and 6× throttle), so program claims plus a world-owned "challenge" id (which also fixes #95 and #41) would make a serverless class competition. VEXcode VR's leaderboard needs a login and a key and doesn't say how scores are checked. #89 fix confirmed. Both lanes are blocked on owner steps, and there were no builder commits today. A7 candidate added to #75. No issues filed. Scores flat.
 - 2026-11-24 14 PT (B, `55f84da`): fifth security run, on how claims are verified. A link can claim "8 runs" by repeating one lucky seed. A brain that leaves the track from 6 of 8 starts (including the default start) gets "✓ Verified on this device", then fails while you watch. Filed #95 (`sev:high`, security). The address guard, CSP, 0 third-party requests and `npm audit` (0 vulnerabilities) all hold. Security 6→5.
 - 2026-11-24 06 PT (A, `a75119b`): fifth newcomer run, on the own-brain journey (attach → time → share → open fresh). The sharer flow works: 11 taps, about 20 s, timing about 3.6 s at 4× throttle, and the receiver gets "verified" in 1 tap and 2.6 s. But the receiver's primary button runs the untouched starter code and drives off the track. Filed #89 (`sev:high`). Added own-brain evidence to #64. Keyboard tour, 320 px and 200% reflow, and dark landscape are clean apart from nits. Metrics back to normal. Scores flat.
-- 2026-11-21 22 PT (C, `041a07b`): fourth product/architecture run, on throughput rather than features. Only 3 of 24 critic issues have been fixed (11 mediums open), because the plan only makes builders fix `sev:high`. The exit test has waited 4 days on owner steps, and iPhone bit-exactness is still unmeasured. e2e time doubled (21 → 40 min) and `main.ts` grew 62%. mjswan (now 0.12) has the steering commands A7 lacks. No issues filed (no new reproducible faults). Scores flat.
