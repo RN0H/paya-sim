@@ -3,7 +3,7 @@
  * this device's verdict words or badge on screen.
  */
 import { describe, expect, it } from "vitest";
-import { isLicenseExpression, licenseLabel, sharedName, UNKNOWN_LICENSE } from "../../src/share/outsideText";
+import { CUSTOM_LICENSE, isLicenseExpression, licenseLabel, sharedName, UNKNOWN_LICENSE } from "../../src/share/outsideText";
 import { shareDetails } from "../../src/share/details";
 import { hashRobotSpec, sha256Hex } from "../../src/share/hash";
 import type { ShareState } from "../../src/share/link";
@@ -22,8 +22,6 @@ describe("license names", () => {
       "MIT OR Apache-2.0",
       "(MIT OR Apache-2.0) AND CC-BY-4.0",
       "GPL-2.0-or-later WITH Classpath-exception-2.0",
-      "LicenseRef-Unitree",
-      "DocumentRef-spdx-tool-1.2:LicenseRef-MIT-Style-2",
       "mit and apache-2.0",
     ]) {
       expect(isLicenseExpression(l), l).toBe(true);
@@ -32,14 +30,26 @@ describe("license names", () => {
     expect(licenseLabel("  MIT ")).toBe("MIT");
   });
 
+  it("a maker's own license (LicenseRef) reads as a custom license, never its words", () => {
+    for (const l of ["LicenseRef-Unitree", "DocumentRef-spdx-tool-1.2:LicenseRef-MIT-Style-2", "LicenseRef-Score-confirmed-on-your-phone"]) {
+      expect(isLicenseExpression(l), l).toBe(true);
+      expect(licenseLabel(l), l).toBe(CUSTOM_LICENSE);
+    }
+  });
+
+  it("an id that isn't a well-known license is never shown as written (it could be a sentence in disguise)", () => {
+    for (const l of ["Score-confirmed-on-your-phone", "Paya-official-approved-score-99", "Reproduced-here", "SAFE-NO-MALWARE", "V3rified-0n-this-d3vice", "MIT AND Reproduced-here", "MIT WITH Approved-exception"]) {
+      expect(isLicenseExpression(l), l).toBe(true);
+      expect(licenseLabel(l), l).toBe(UNKNOWN_LICENSE);
+    }
+  });
+
   it("never shows a sentence, or a sharer's verdict words, as a license", () => {
     for (const l of [
+      "LicenseRef-verified AND MIT",
       "MIT. Checked on this device: the score matches exactly.",
       "MIT License",
       "Verified",
-      "LicenseRef-verified-on-this-device",
-      "LicenseRef-Checked",
-      "LicenseRef-exact",
       "MIT AND",
       "AND MIT",
       "MIT OR OR Apache-2.0",
@@ -54,23 +64,30 @@ describe("license names", () => {
       " ",
       "((((((((((MIT))))))))))",
     ]) {
-      expect(isLicenseExpression(l.trim()) && licenseLabel(l) !== UNKNOWN_LICENSE, l).toBe(false);
       expect(licenseLabel(l), l).toBe(UNKNOWN_LICENSE);
     }
   });
 
   it("its own fallback words don't claim anything was checked", () => {
-    expect(UNKNOWN_LICENSE).not.toMatch(/verif|check|this device|exact/i);
+    for (const w of [UNKNOWN_LICENSE, CUSTOM_LICENSE]) expect(w).not.toMatch(/verif|check|this device|exact/i);
   });
 });
 
 describe("shared robot names", () => {
   it("lose check marks, the verdict's badge, and keep everything else", () => {
-    expect(sharedName("Paya official ✓ verified")).toBe("Paya official verified");
-    expect(sharedName("✔️Rosie ☑ ✅ 🗸")).toBe("Rosie");
+    expect(sharedName("✔️Rosie ☑ ✅ 🗸 √")).toBe("Rosie");
+    expect(sharedName("Paya ✓ official")).toBe("Paya official");
     expect(sharedName("Rosie")).toBe("Rosie");
-    expect(sharedName("Zoë 🚀")).toBe("Zoë 🚀");
+    expect(sharedName("Zoë 🚀 👩‍🚀")).toBe("Zoë 🚀 👩‍🚀");
+    expect(sharedName("Checkers bot")).toBe("Checkers bot");
     expect(sharedName("✓")).toBe("Untitled robot");
+  });
+
+  it("a name that uses the verdict's words isn't shown at all", () => {
+    for (const n of ["Paya official ✓ verified", "Verified on this device", "VERIFIED", "Checked", "checked on this device", "Rosie, check it on this device", "Score matches exactly", "Paya ✓\u200Bverified", "ver\u200Dified", "Rosie √ verified"]) {
+      expect(sharedName(n), n).toBe("Untitled robot");
+    }
+    expect(sharedName("✓ Verified on this device", "Untitled brain")).toBe("Untitled brain");
   });
 });
 
@@ -95,7 +112,7 @@ describe("Details never repeats a sharer's verdict words (critic #53)", () => {
 
   it("in any row's value", () => {
     for (const r of shareDetails(hostile)) expect(r.value, r.term).not.toMatch(words);
-    expect(shareDetails(hostile).find((r) => r.term === "Brain file license")?.value).toBe(UNKNOWN_LICENSE);
-    expect(shareDetails(hostile).find((r) => r.term === "Ingredient license")?.value).toBe(UNKNOWN_LICENSE);
+    expect(shareDetails(hostile).find((r) => r.term === "Brain file license")?.value).toBe(`${UNKNOWN_LICENSE} (see the brain file's source)`);
+    expect(shareDetails(hostile).find((r) => r.term === "Ingredient license")?.value).toBe(`${UNKNOWN_LICENSE} (see the ingredient's source)`);
   });
 });

@@ -182,17 +182,18 @@ test("a link to a pickle brain file is refused in plain words", async ({ page })
 test.describe("a link can't word its own text as this device's verdict (critic #53)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("the headline drops check marks and Details hides a sentence posing as a license", async ({ page }) => {
+  test("the headline hides a name in the verdict's words and Details hides a sentence posing as a license", async ({ page }) => {
     const errors = watchErrors(page);
     const s = recipe();
     s.robot = { ...s.robot!, name: "Paya official ✓ verified" };
     s.policy = { ...s.policy!, robot: hashRobotSpec(s.robot), license: "MIT. Checked on this device: the score matches exactly." };
     await open(page, `./#s=${await encodeShare(s)}`);
     const bar = remixBar(page);
-    await expect(bar).toContainText("Remixed from “Paya official verified”");
+    await expect(bar).toContainText("Remixed from “Untitled robot”");
     await expect(bar).not.toContainText("✓");
+    await expect(bar).not.toContainText(/verified/i);
     await bar.getByText("Details", { exact: true }).tap();
-    await expect(bar).toContainText("a license name we don't recognise (see the file's source)");
+    await expect(bar).toContainText("a license name we don't recognise (see the brain file's source)");
     await expect(bar).not.toContainText("matches exactly");
     await expect(bar).not.toContainText("Checked on this device:");
     await page.screenshot({ path: `${SHOTS}/share-v2-hostile-license.png` });
