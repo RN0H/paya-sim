@@ -5,16 +5,17 @@
  * jack lifted the rover 25 cm in 6 s, and slow arms laid it on its side or
  * rolled it wheels-up, in the builder and through shared links.
  *
- * The check now judges where the robot ends up: it watches until the robot
- * is still (up to `SETTLE_MAX_SECONDS`), and a part with a wound-up spring
- * is also watched from where its spring will take it, so no amount of
- * damping hides it.
+ * The check now judges where the robot ends up: after the 0.5 s kick
+ * check it watches again, fast-forwarded (a joint damped far more than it
+ * needs gets just enough damping, and armature no bigger than the part's
+ * own inertia), until the robot is still. Damping and armature change how
+ * fast a part gets somewhere, never where, so they can't hide it.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadEngine, Sim, type Mujoco } from "../../src/physics/engine";
 import { validateIngredient, type IngredientPackage, type PreparedIngredient } from "../../src/robot/ingredient";
 import { mountParts } from "../../src/robot/mount";
-import { fittedProblems, kickWords, settle, SETTLE_LIMIT_LINK, SETTLE_MAX_SECONDS } from "../../src/robot/mountCheck";
+import { fittedProblems, kickWords, settle, SETTLE_LIMIT_LINK, SETTLE_MAX_SECONDS, SETTLE_SECONDS } from "../../src/robot/mountCheck";
 import { MOUNT_SPOTS, SPEC_VERSION, type MountSpot, type RobotSpec } from "../../src/robot/spec";
 import { ENVIRONMENTS, envScene, findEnv } from "../../src/envs";
 
@@ -121,7 +122,7 @@ describe("a part that moves the robot slowly is refused too: the check judges wh
   it("the slow jack on top (25 cm in 6 s, unseen in 0.5 s) is refused in plain words naming the spring's joint", () => {
     const r = check([gate(part("Slow jack", slowJack(8000, "lift")))], ["top"]);
     expect(r).toEqual([
-      `"Slow jack" has a wound-up spring: left alone, it would slowly push the robot over or off the ground. Its joint "lift" doesn't start where its spring rests. Set the spring's rest position (springref) to 0, or pick another part.`,
+      `"Slow jack" has a wound-up spring: left alone for a while, it would push the robot over or off the ground. Its joint "lift" doesn't start where its spring rests. Set the spring's rest position (springref) to 0, or pick another part.`,
     ]);
   });
 
@@ -162,7 +163,7 @@ describe("a part that moves the robot slowly is refused too: the check judges wh
 
   it("with two parts the words don't guess which one has the spring", () => {
     const r = check([gate(part("Flag", FLAG)), gate(part("Slow jack", slowJack(8000, "lift")))], ["front", "top"]);
-    expect(r).toEqual(["The robot would move on its own after a few seconds: one of its parts has a wound-up spring that pushes it. Try taking the parts off one at a time."]);
+    expect(r).toEqual(["The robot would move on its own if it's left alone for a while: one of its parts slowly pushes it. Try taking the parts off one at a time."]);
     expect(kickWords(null, null, { kind: "spring", joint: "lift" })).not.toMatch(/Flag|lift|cm/);
   });
 
@@ -186,7 +187,7 @@ describe("a part that moves the robot slowly is refused too: the check judges wh
     }
   });
 
-  it("stays cheap: a part that never stops swinging is watched at most SETTLE_MAX_SECONDS of simulated time", () => {
+  it("stays cheap: a part that never stops swinging is watched at most 3.5 s of simulated time", () => {
     const flap = gate(part("Flap", FLAP));
     const b = build([flap], ["top"])!;
     try {
@@ -197,8 +198,8 @@ describe("a part that moves the robot slowly is refused too: the check judges wh
         step();
       };
       expect(settle(b.sim, b.robot)).toBeNull();
-      expect(steps * b.sim.timestep).toBeLessThanOrEqual(SETTLE_MAX_SECONDS + 1e-9);
-      expect(SETTLE_MAX_SECONDS).toBeLessThanOrEqual(5);
+      expect(steps * b.sim.timestep).toBeLessThanOrEqual(SETTLE_SECONDS + SETTLE_MAX_SECONDS + 1e-9);
+      expect(SETTLE_SECONDS + SETTLE_MAX_SECONDS).toBeLessThanOrEqual(3.5);
     } finally {
       b.sim.dispose();
     }
@@ -215,7 +216,82 @@ describe("a part that moves the robot slowly is refused too: the check judges wh
         step();
       };
       expect(settle(b.sim, b.robot)).toBeNull();
-      expect(steps * b.sim.timestep).toBeLessThan(1);
+      expect(steps * b.sim.timestep).toBeLessThan(1.5);
+    } finally {
+      b.sim.dispose();
+    }
+  });
+
+  it("a harmless wound-up flag is judged in well under the cap too", () => {
+    const b = build([gate(part("Flag", FLAG))], ["top"])!;
+    try {
+      let steps = 0;
+      const step = b.sim.step.bind(b.sim);
+      b.sim.step = () => {
+        steps++;
+        step();
+      };
+      expect(settle(b.sim, b.robot)).toBeNull();
+      expect(steps * b.sim.timestep).toBeLessThan(2);
+    } finally {
+      b.sim.dispose();
+    }
+  });
+
+  it("a spring wound a full turn (or nearly) is refused: it sweeps the arm through the robot on its way round", () => {
+    for (const ref of ["6.2832", "6.0"]) {
+      for (const damping of [1000, 5000]) {
+        const xml = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.02"><joint type="hinge" axis="0 1 0" stiffness="50" damping="${damping}" springref="${ref}"/><geom type="capsule" size="0.01" fromto="0 0 0 0 0 0.25" mass="1"/></body>`;
+        const prep = gate(part("Turn", xml));
+        if (damping === 1000) expect(leftAlone([prep], ["top"], 60).up, ref).toBeLessThan(0.5); // really tipped over
+        const r = check([prep], ["top"], SETTLE_LIMIT_LINK);
+        expect(r, `${ref} ${damping}`).toHaveLength(1);
+        expect(r![0]).toContain("has a wound-up spring");
+      }
+    }
+  });
+
+  it("a heavy part with no joints that tips the robot only after half a second is refused (it fell 17 cm)", () => {
+    const tipper = gate(part("Weight", `<geom type="capsule" size="0.01" fromto="0 0 0 0.3 0 0" mass="2.5"/>`));
+    expect(leftAlone([tipper], ["back"], 0.5).moved).toBeLessThan(0.02);
+    expect(leftAlone([tipper], ["back"], 5).moved).toBeGreaterThan(0.1);
+    expect(check([tipper], ["back"])).toEqual([
+      `"Weight" slowly moves the robot: left alone for a while, the part sags or swings until the robot tips or slides. Try another spot or attachment point, or a lighter part.`,
+    ]);
+  });
+
+  it("a spring that holds a heavy arm up against its own weight is allowed, even pressed on the floor (no false refusal)", () => {
+    // 1 kg, 30 cm arm; its spring is wound just enough (±0.294 rad) to hold it level, or to press it gently down.
+    for (const ref of ["-0.294", "0.294"]) {
+      const xml = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.02"><joint type="hinge" axis="0 1 0" stiffness="5" damping="1" springref="${ref}"/><geom type="capsule" size="0.01" fromto="0 0 0 0.3 0 0" mass="1"/></body>`;
+      const prep = gate(part("Arm", xml));
+      for (const spot of ["top", "back"] as const) {
+        expect(leftAlone([prep], [spot], 10).moved).toBeLessThan(0.02);
+        expect(check([prep], [spot]), `${ref} ${spot}`).toEqual([]);
+      }
+    }
+  });
+
+  it("the words blame the right thing: the jack's joint, not a harmless flag beside it; a heavy part, not a flag's spring", () => {
+    const flagThenJack = `<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.02"><joint name="flag" type="hinge" axis="0 0 1" stiffness="0.05" damping="0.5" springref="1"/><geom type="capsule" size="0.004" fromto="0 0 0 0.04 0 0" mass="0.01"/></body><body pos="0 0 0.01"><joint name="lift" type="slide" axis="0 0 1" stiffness="2000" damping="8000" springref="-0.4"/><geom type="box" size="0.03 0.03 0.03" mass="5"/></body>`;
+    const r = check([gate(part("Two", flagThenJack))], ["top"]);
+    expect(r).toHaveLength(1);
+    expect(r![0]).toContain('Its joint "lift" doesn\'t start where its spring rests');
+    const tipperAndFlag = `<geom type="capsule" size="0.01" fromto="0 0 0 0.3 0 0" mass="2.5"/><body pos="0 0 0.02"><joint name="flag" type="hinge" axis="0 0 1" stiffness="0.05" damping="0.5" springref="1"/><geom type="capsule" size="0.004" fromto="0 0 0 0.04 0 0" mass="0.01"/></body>`;
+    const t = check([gate(part("Weight", tipperAndFlag))], ["back"]);
+    expect(t).toHaveLength(1);
+    expect(t![0]).toContain('"Weight" slowly moves the robot');
+    expect(t![0]).not.toContain("flag");
+  });
+
+  it("the model's damping, armature and stiffness are put back exactly", () => {
+    const b = build([gate(part("Slow jack", slowJack(8000)))], ["top"])!;
+    try {
+      const m = b.sim.model;
+      const snap = () => [Array.from(m.dof_damping as ArrayLike<number>), Array.from(m.dof_armature as ArrayLike<number>), Array.from(m.jnt_stiffness as ArrayLike<number>)];
+      const before = snap();
+      expect(settle(b.sim, b.robot)).not.toBeNull();
+      expect(snap()).toEqual(before);
     } finally {
       b.sim.dispose();
     }

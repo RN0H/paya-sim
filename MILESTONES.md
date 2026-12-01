@@ -1798,3 +1798,32 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   shown name drops direction overrides (part of #85). Left: the Build
   panel's editable Name field shows the link's name as written; part
   (ingredient) names from a link aren't filtered (follow-up issue).
+- 2026-12-01 (fix #144, experience lane): a part that moves the robot
+  slowly is refused too, so a heavy `damping` can no longer hide a
+  wound-up spring that lifts or flips the rover after a few seconds. No
+  milestone box was open in this lane that an agent can finish (A8 box 1
+  waits on the A7 walking brain and the owner's upload; the critic's top 3
+  also says not to ship a brainless humanoid Offering) and no `sev:high`
+  issue was open, so this fixes the newest `sev:medium` one in this lane.
+  - The settle check (`settle`, `src/robot/mountCheck.ts`, pure) keeps its
+    0.5 s kick check, then watches again *fast-forwarded* until the robot
+    is still (`SETTLE_MAX_SECONDS`, 3 s; a normal robot is still in about
+    1 s): a joint damped far more than it needs gets just enough damping,
+    and armature no bigger than the part's own inertia. Damping and
+    armature change how fast a part gets somewhere, never where. The model
+    is put back exactly and the sim reset bit for bit.
+  - "Still" means slow *and* not speeding up. A part with no joints that
+    tips the robot after 0.5 s is caught too.
+  - Words: a wound-up spring is named by its joint (the one storing the
+    most energy) only when unwinding the springs stops the push; otherwise
+    "slowly moves the robot". Several parts get one general sentence.
+  - Tests: `tests/unit/mountSettleSlow.test.ts` (the critic's four parts,
+    damping up to the gate's 1e6, full-turn springs, a slow tipper,
+    counterbalanced arms allowed, words, cost, exact restore),
+    `tests/e2e/mountSettleSlow.spec.ts` (builder and shared link at
+    390×844), and a step in `a11y.spec.ts`.
+  - Left: a heavy arm balanced exactly upright on a knife edge only falls
+    after about a minute of numerical drift, which fast-forwarding can't
+    bring forward (the old check missed it too). Capping `damping` and
+    `armature` in the ingredient gate (`src/robot/ingredient.ts`, share
+    lane) would close it; left for the owner.

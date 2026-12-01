@@ -591,6 +591,38 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
+// #144: a part refused because its wound-up spring would slowly push the robot over, in the builder's alert.
+const SLOW_JACK = JSON.stringify({
+  format: "paya-ingredient",
+  version: 1,
+  card: { name: "Slow jack", material: "plastic", attachments: [{ name: "b", pos: [0, 0, 0], axis: [0, 0, -1] }], joint: "none", collision: "box", license: "MIT" },
+  shape: {
+    kind: "mjcf",
+    xml: '<geom type="box" size="0.01 0.01 0.01"/><body pos="0 0 0.01"><joint name="lift" type="slide" axis="0 0 1" stiffness="2000" damping="8000" springref="-0.4"/><geom type="box" size="0.03 0.03 0.03" mass="5"/></body>',
+  },
+});
+for (const scheme of ["light", "dark"] as const) {
+  for (const [size, device] of [["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ["desktop", {}]] as const) {
+    test.describe(`a part refused for a slow spring, ${size}, ${scheme}`, () => {
+      test.use({ ...device, colorScheme: scheme });
+      test(`a part with a wound-up spring passes the accessibility check (${size}, ${scheme})`, async ({ page }) => {
+        const errors = watchErrors(page);
+        await open(page, "./?env=playground");
+        await header(page).getByRole("button", { name: "Build", exact: true }).click();
+        const builder = panel(page, "Build your robot");
+        await builder.getByRole("region", { name: "My ingredients" }).locator('input[type="file"]').setInputFiles({ name: "slow-jack.json", mimeType: "application/json", buffer: Buffer.from(SLOW_JACK) });
+        await builder.getByRole("button", { name: "Put on robot: Slow jack" }).click();
+        const alert = builder.getByRole("alert").filter({ hasText: "wound-up spring" });
+        await expect(alert).toBeVisible();
+        await alert.scrollIntoViewIfNeeded();
+        await audit(page, "a part refused because of a wound-up spring");
+        await page.screenshot({ path: `${SHOTS}/a11y-spring-refused-${size}-${scheme}.png` });
+        expect(errors).toEqual([]);
+      });
+    });
+  }
+}
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 

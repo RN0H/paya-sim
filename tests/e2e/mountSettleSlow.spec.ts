@@ -26,7 +26,7 @@ const SLOW_JACK = JSON.stringify({
 });
 const HF_FILE = "https://huggingface.co/paya-maker/parts/resolve/main/slow-jack.paya.json";
 const RETURNING = { cookies: [], origins: [{ origin: "http://localhost:4173", localStorage: [{ name: "paya.firstRun", value: "done" }] }] };
-const WORDS = '"Slow jack" has a wound-up spring: left alone, it would slowly push the robot over or off the ground. Its joint "lift" doesn\'t start where its spring rests.';
+const WORDS = '"Slow jack" has a wound-up spring: left alone for a while, it would push the robot over or off the ground. Its joint "lift" doesn\'t start where its spring rests.';
 
 const builder = (page: Page) => page.getByRole("complementary", { name: "Build your robot" });
 const mine = (page: Page) => builder(page).getByRole("region", { name: "My ingredients" });
