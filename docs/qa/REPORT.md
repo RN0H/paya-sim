@@ -2,57 +2,54 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-11-29 (late). Tested `main` at `742fbc3` and PR #145 at `4a04255`. #142 (fixes #133) merged since the last run, and #133 is closed.
-- **PR #145 (A7 part 5, a humanoid recipe): pass with notes.**
-  - Unit 885/885. e2e: 314 passed, 4 skipped (WebKit), and 1 failed, the #116 dark-mode flake (2 of 15 targeted reruns on the branch, 0 of 12 on `main`).
-  - All 25 hostile humanoid links and 7 hostile brains were refused in plain words.
-  - No A7 box is ticked, which is correct: there's still no walking brain.
-  - **4 low notes:**
-    - Details shows the site's body license under "The sharer says".
-    - The G1 is tiny on a phone and falls 1.5 s after the link opens.
-    - The G1's inputs and outputs fill about 2 screens of jargon.
-    - The bidi name (#85) now also shows in "Humanoid: <name>".
-- **`main` `742fbc3`:**
-  - Unit 871/871.
-  - e2e: 308 passed, 4 skipped (WebKit), and 1 failed: `code:113`, the #80 real-time gate (median 0.74; 1 of 3 on rerun).
-- **No new QA issues. No `sev:high` issues are open.** Critic #144 (medium) is new: a slow spring gets past the #142 settle check. It's the gap QA flagged as a medium note when reviewing #142. Evidence added to #80 and #116.
+**Last run:** 2026-12-01. Tested `main` at `731b03c`. There are no open builder PRs. Since the last run, #145 (A7 part 5, humanoid recipes) and #149 (fixes critic #147) have merged.
+- **`main` `731b03c` is fully green.**
+  - Unit 889/889.
+  - e2e: 316 passed and 4 skipped (WebKit), in 33.7 min. That includes all three program real-time gates (#80) and every axe step (#116 didn't flake).
+- **#147 is fixed** (exploratory run, 390×844 touch):
+  - A humanoid link with no brain stands still. After 4 s, and again after Reset, the pelvis is at 0.76 m, sim time is 0 and the goal is not `fail`. ArrowUp and Pause/Play don't start it.
+  - With the (test) brain, it falls as expected. "Stop watching" puts it back to standing.
+  - Switching to Hello rover afterwards keeps physics running, so standby doesn't leak.
+  - No console errors and no horizontal overflow.
+- **New: #155 (low, core).** With no brain, the goal banner still says "0:30 left · the clock starts when you move", but nothing can move.
+- **No `sev:high` issues are open.** The critic filed 4 new mediums since the last run: #150, #151, #152 and #153.
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen (30 steps). #116 didn't flake in either run today. | #58 (low), #116 (medium) |
-| A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run); the tour is green on `main` | none |
-| A3 Share v2 | 8/8 boxes | `main` green | #30 (low) |
-| A4 Policy runner | 7/7 boxes | `main` green; goldens reproduce in Node and Chromium | none |
+| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen, including the 2 new humanoid steps. #116 didn't flake this run. | #58 (low), #116 (medium); critic #150, #151, #153 (medium, a11y) |
+| A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | none |
+| A3 Share v2 | 8/8 boxes | `main` green | #30 (low); critic #152 (medium, pasting a link) |
+| A4 Policy runner | 7/7 boxes | `main` green. The goldens reproduce in Node and Chromium. | none |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
 | A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green | #92 (low); critic #104, #69, #53, #61, #60 |
-| A7 Humanoid showcase | 0/4 boxes. Parts 1–4 are merged (#103, #114, #122, #138). Part 5 (#145, a humanoid recipe link) is open. | #145: **pass with notes**. A link can now carry the G1, and open, check, run and re-share work at 390×844. Every box still waits on a walking brain (owner). | #117 (low); critic #75 |
+| A7 Humanoid showcase | 0/4 boxes. Parts 1–5 are merged (#103, #114, #122, #138, #145), plus #149 (it stands until a brain walks it). | `main` green. A link carries the G1, and open, check, run and re-share work at 390×844. Every box still waits on a walking brain **(owner)**. | #117 (low), #155 (low, new); critic #75 |
 | A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
-| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green. #142 (fixes #133) merged; #133 is closed. | #50 (low), #58 (low); critic #144 (medium, new), #139 (medium), #140 (low) |
+| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #50 (low), #58 (low); critic #144 (medium), #139 (medium), #140 (low) |
 
 Outside the milestones:
-- The program real-time gates (#80) fail on this runner on most runs (this run: `code:113` on `main`; all passed on the #145 branch). Which of `code:113`, `python:109` and `blocks:128` fail changes from run to run.
+- The program real-time gates (#80) all passed this run. They have failed on most earlier runs on this runner.
 
-## Checks on `main` (742fbc3)
+## Checks on `main` (731b03c)
 
 - `npm run check` with system Chrome on 2 CPUs.
-  - Typecheck and build are OK. Unit is 871/871, including the golden traces and hashes in Node.
-  - e2e: 308 passed, 4 skipped (WebKit) and 1 failed (`code:113`, #80), in 28.7 min.
-- **Determinism:** the goldens reproduce in Node. In Chromium:
-  - the line follower reproduces its claim exactly;
-  - `checkOnDevice` says "Verified";
-  - the G1 humanoid matches Node bit for bit.
+  - Typecheck and build are OK.
+  - Unit is 889/889, including the golden traces and hashes in Node.
+  - e2e: 316 passed and 4 skipped (WebKit), in 33.7 min.
+- **Determinism:**
+  - The goldens reproduce in Node.
+  - In Chromium, the line follower's claim, `checkOnDevice` ("Verified") and the G1 Node/browser match are all green in the e2e suite.
 - **Ground rules:**
   - `@mujoco/mujoco` is exactly `3.17.0`.
   - There's no WebGPU.
-  - From `3bb2b72` to `742fbc3` (#142), `tests/` changes are additions only.
   - The network is mocked in the specs.
+  - From `742fbc3` to `731b03c` (#145, #149), `tests/` changes are additions only. The 2 changed lines are a comment and a widened import.
 - **WebKit is still unavailable.** The sandbox blocks Playwright's browser download, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
 
-Unchanged for the rover. It runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. #145 would add the same open, check, run and share flow for a humanoid link, waiting on a G1 walking brain.
+Unchanged for the rover. It runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. A humanoid link now runs the same open, check, run and share flow, and waits calmly for a brain. A walking G1 brain doesn't exist yet.
 
 1. **Open a shared recipe with a policy and a claim: works.**
 2. **Weights download and the hash checks out: works, with the network mocked.**
@@ -64,19 +61,24 @@ Still blocking, all **(owner)** steps:
 - A6 box 2, a decision;
 - the same flow on the owner's iPhone, in Safari.
 
+Related: critic #152 (a pasted link with a trailing period is refused) affects how a stranger *receives* step 1.
+
 ## Open `qa` and `critic` issues
 
 - **High:** none.
 - **Medium:**
   - qa: #116 (core).
-  - critic: #144 (ux, security, new), #139 (ux), #84 (core, security), #75 (core), #69 (core, security), #53 (core, security), #41 (core).
+  - critic: #150, #151, #152 and #153 (ux, all new; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #84, #69 and #53 (core, security); #75 and #41 (core).
 - **Low:**
-  - qa: #117 (core), #118 (ux), #119 (ux), #92 (core), #58 (ux), #50 (ux), #30 (core).
-  - critic: #140 (ux); #104, #85, #70 and #60 (core, security); #123 (ux); #80 and #61 (core); and #46, #35, #34, #27, #26.
-- **Closed since the last run:** #133 (by #142).
+  - qa: #155 (core, new); #117 and #92 (core); #118, #119, #58 and #50 (ux); #30 (core).
+  - critic: #140 and #123 (ux); #104, #85, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
+- **Closed since the last run:** #147 (critic, by #149).
 
 ## Log
 
+- 2026-12-01:
+  - No open builder PRs. `main` 731b03c (#145 and #149 merged): fully green. Unit 889/889; e2e 316 passed + 4 WebKit skips, with the real-time gates and axe included.
+  - #147 (critic) confirmed fixed by exploratory runs at 390×844. Filed #155 (low): with no brain, the goal banner still offers a countdown "when you move".
 - 2026-11-29 (late):
   - PR #145 (A7 part 5, a humanoid recipe): **pass with notes**. Unit 885; e2e 314 passed, 1 failed (the #116 flake). Hostile links and brains were all refused. 4 low notes.
   - `main` 742fbc3 (#142 merged): unit 871; e2e 308 passed, 1 real-time gate failed (`code:113`; #80).
@@ -130,8 +132,3 @@ Still blocking, all **(owner)** steps:
 - 2026-11-21 (run 2):
   - No open builder PRs. #82 and #77 merged; `main` eb4bd22 is green: 698 unit, 228 e2e + 2 WebKit skips; one a11y desktop timeout passed on two clean reruns (~10 % headroom).
   - Merge resolution checked at 390×844: own-brain hint shows correctly. #65 confirmed fixed (closed by #82). No new issues.
-- 2026-11-21:
-  - PR #77 (A6 box 1, attach a brain): **pass with notes**. 696 unit, 224 e2e. Two low notes: the trailing-dot HF host, and an oversized io.json reported as missing.
-  - PR #82 (fix #65, phone hint): **pass with notes**. 675 unit, 225 e2e; the #65 repro is fixed. Low note: the hint floats above an open builder sheet.
-  - The two PRs conflict with each other in `src/main.ts`.
-  - `main` 5f9f025 has no code change since the last run: unit and targeted e2e are green. No new issues.
