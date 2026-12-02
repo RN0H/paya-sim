@@ -316,7 +316,7 @@ describe("memory budget: the runner stops the program", () => {
 
   it("the budget is 256 MB, and the message is plain words", () => {
     expect(PROGRAM_MEMORY_BUDGET_BYTES).toBe(256 * MB);
-    expect(MEMORY_MESSAGE).toMatch(/^Your program stopped: it kept too much memory \(more than 256 MB\)/);
+    expect(MEMORY_MESSAGE).toMatch(/^Your program kept too much memory \(more than 256 MB\)/);
     expect(MEMORY_MESSAGE).not.toMatch(/heap|ArrayBuffer|RangeError|alloc/i);
   });
 });

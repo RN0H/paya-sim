@@ -11,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 const SHOTS = "test-results/screenshots";
 /** Loading Pyodide in software-rendered Chrome takes a few seconds; allow plenty. */
 const LOAD_MS = 60_000;
-const STOPPED = "Your program stopped: it kept too much memory (more than 256 MB)";
+const STOPPED = "Your program kept too much memory (more than 256 MB)";
 
 /** A plain-format (`#s=0…`) share link for a rover on the playground running `code`. */
 function link(code: string, language: "javascript" | "python" = "javascript"): string {

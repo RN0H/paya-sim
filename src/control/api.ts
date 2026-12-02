@@ -29,7 +29,7 @@ export const PROGRAM_MEMORY_BUDGET_BYTES = 256 * 1024 * 1024;
 
 /** What a program stopped for using too much memory says. */
 export const MEMORY_MESSAGE =
-  `Your program stopped: it kept too much memory (more than ${PROGRAM_MEMORY_BUDGET_BYTES / (1024 * 1024)} MB), and that could close this page on a phone. ` +
+  `Your program kept too much memory (more than ${PROGRAM_MEMORY_BUDGET_BYTES / (1024 * 1024)} MB), which could close this page on a phone. ` +
   "Does it save something new on every loop()? Reuse one list or array instead of making a new one each time.";
 
 /** Most `console.log` lines kept per tick, and characters per line. */

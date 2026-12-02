@@ -1805,7 +1805,7 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   this fixes the oldest-filed open `sev:medium` security issue that has a
   clear, local fix.
   - Budget: 256 MB per program (`PROGRAM_MEMORY_BUDGET_BYTES`). Over it, the
-    program stops with "Your program stopped: it kept too much memory…",
+    program stops with "Your program kept too much memory…",
     and the page and the robot carry on. Catching the error doesn't help:
     the runner checks the meter after every tick.
   - JavaScript (`src/control/memoryBudget.ts`, pure): buffers are counted
