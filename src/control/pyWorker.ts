@@ -9,9 +9,10 @@
  * needs fetch to load itself), and before any user code runs. Python's
  * `js` module sees the same, emptied, worker globals.
  */
-import type { TickMessage } from "./api";
-import { PythonRunner, type PythonRuntime } from "./python";
-import { blockWorkerApis } from "./workerSafety";
+import { MEMORY_MESSAGE, PROGRAM_MEMORY_BUDGET_BYTES, type TickMessage } from "./api";
+import { installMemoryBudget, type MemoryMeter } from "./memoryBudget";
+import { PythonRunner, pythonHeapBytes, pythonModule, type PythonRuntime } from "./python";
+import { blockWorkerApis, UNCOUNTED_MEMORY_APIS } from "./workerSafety";
 
 /** Page → worker: load Pyodide from `indexURL` (ends with "/"). */
 export interface InitMessage {
@@ -30,6 +31,8 @@ type LoadPyodide = (opts: { indexURL: string }) => Promise<PythonRuntime>;
 const scope = self as unknown as WorkerScope & Record<string, unknown>;
 const post = scope.postMessage.bind(scope);
 let runner: PythonRunner | null = null;
+/** Set once Pyodide has loaded, before any user code runs (#84). */
+let meter: MemoryMeter | null = null;
 let loading = false;
 
 async function load(indexURL: string): Promise<void> {
@@ -53,7 +56,11 @@ async function loadRuntime(indexURL: string): Promise<void> {
   const mod = (await import(/* @vite-ignore */ `${indexURL}pyodide.mjs`)) as { loadPyodide?: LoadPyodide };
   if (typeof mod.loadPyodide !== "function") throw new Error("the Python loader didn't start");
   const py = await mod.loadPyodide({ indexURL });
-  runner = new PythonRunner(py);
+  // Python objects live in Pyodide's heap, which the meter stops growing past the
+  // budget (`limitWasm`); this reads its size too. The meter also covers memory
+  // made through the `js` module.
+  const heap = pythonModule(py);
+  runner = new PythonRunner(py, () => !!meter?.tripped || pythonHeapBytes(heap) > PROGRAM_MEMORY_BUDGET_BYTES);
 }
 
 function loadFailed(err: unknown): void {
@@ -78,7 +85,8 @@ scope.onmessage = (e) => {
     load(msg.indexURL).then(() => {
       if (!loading) return; // already failed
       loading = false;
-      blockWorkerApis(scope);
+      meter = installMemoryBudget(scope, PROGRAM_MEMORY_BUDGET_BYTES, MEMORY_MESSAGE, { limitWasm: true });
+      blockWorkerApis(scope, UNCOUNTED_MEMORY_APIS);
       post({ type: "ready" } satisfies LoadReply);
     }, loadFailed);
     return;

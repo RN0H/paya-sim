@@ -20,6 +20,18 @@ export const CONTROL_HZ = 50;
 /** How long one tick (or the program's start-up) may run before it's stopped, in ms. */
 export const TICK_TIMEOUT_MS = 1000;
 
+/**
+ * Most memory a program may keep, in bytes (#84). Low-RAM phones kill the
+ * whole tab long before a worker's own allocation fails, so the worker stops
+ * the program at this budget instead (./memoryBudget.ts).
+ */
+export const PROGRAM_MEMORY_BUDGET_BYTES = 256 * 1024 * 1024;
+
+/** What a program stopped for using too much memory says. */
+export const MEMORY_MESSAGE =
+  `Your program stopped: it kept too much memory (more than ${PROGRAM_MEMORY_BUDGET_BYTES / (1024 * 1024)} MB), and that could close this page on a phone. ` +
+  "Does it save something new on every loop()? Reuse one list or array instead of making a new one each time.";
+
 /** Most `console.log` lines kept per tick, and characters per line. */
 export const MAX_LOG_LINES = 20;
 export const MAX_LOG_CHARS = 200;

@@ -10,7 +10,7 @@
  * This is NOT a security sandbox: the worker is. It keeps a stuck or broken
  * program away from the page; the page times it out and restarts it.
  */
-import { MAX_LOG_CHARS, MAX_LOG_LINES, type ProgramError, type Reply, type TickMessage } from "./api";
+import { MAX_LOG_CHARS, MAX_LOG_LINES, MEMORY_MESSAGE, type ProgramError, type Reply, type TickMessage } from "./api";
 
 /** The object a program drives. */
 export interface RobotApi {
@@ -115,8 +115,14 @@ export class ProgramRunner {
   /**
    * @param locateSyntaxError optional: finds the line of a syntax error (the
    *   worker passes a parser here; `new Function` doesn't report one).
+   * @param overBudget optional: true once the program has used more memory
+   *   than it may (the worker passes its meter, ./memoryBudget.ts). Checked
+   *   after every tick, so catching the allocation error doesn't help.
    */
-  constructor(private readonly locateSyntaxError?: (code: string) => { line: number; message: string } | null) {
+  constructor(
+    private readonly locateSyntaxError?: (code: string) => { line: number; message: string } | null,
+    private readonly overBudget?: () => boolean,
+  ) {
     const self = this;
     this.robot = Object.freeze({
       setWheels(left: unknown, right: unknown): void {
@@ -148,6 +154,12 @@ export class ProgramRunner {
 
   /** Run one tick. After an error reply the runner stays failed. */
   handle(msg: TickMessage): Reply {
+    const reply = this.step(msg);
+    if (this.overBudget?.()) return this.error(msg.seq, { kind: "runtime", line: null, message: MEMORY_MESSAGE });
+    return reply;
+  }
+
+  private step(msg: TickMessage): Reply {
     this.logs = [];
     this.time = msg.time;
     this.sensors = msg.sensors;

@@ -1798,3 +1798,33 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   shown name drops direction overrides (part of #85). Left: the Build
   panel's editable Name field shows the link's name as written; part
   (ingredient) names from a link aren't filtered (follow-up issue).
+- 2026-12-02 (fix #84, share & policy lane): a program from a share link
+  can't keep unlimited memory. No milestone box was open in this lane that
+  an agent can finish (A6 box 2 waits on the owner's "on open" vs "on tap"
+  call; A7 waits on a walking brain) and no `sev:high` issue was open, so
+  this fixes the oldest-filed open `sev:medium` security issue that has a
+  clear, local fix.
+  - Budget: 256 MB per program (`PROGRAM_MEMORY_BUDGET_BYTES`). Over it, the
+    program stops with "Your program stopped: it kept too much memory…",
+    and the page and the robot carry on. Catching the error doesn't help:
+    the runner checks the meter after every tick.
+  - JavaScript (`src/control/memoryBudget.ts`, pure): buffers are counted
+    as they're made (ArrayBuffer, typed arrays, copies such as `slice`,
+    `map`, `toSorted`, `transfer`, `TextEncoder.encode`), refused before
+    they're made where the size is known, and given back when the garbage
+    collector frees them. The worker also loses WebAssembly and the APIs
+    that copy memory out of sight (`structuredClone`, `MessageChannel`,
+    `Response`, decompression, images, `crypto.subtle`).
+  - Python: Pyodide's heap may not grow past the budget (one huge
+    allocation is refused), it's read after every tick, and modules that
+    bring their own WebAssembly memory are refused.
+  - Tests: `tests/unit/memoryBudget.test.ts`,
+    `tests/unit/memoryBudgetGc.test.ts` (unit tests now run with
+    `--expose-gc`), `tests/e2e/memoryBudget.spec.ts` (phone: the issue's
+    link, a caught error, `.buffer`, Python slow and all at once; a
+    program that makes and drops 8 MB a tick keeps running).
+  - Left (a known gap, written in the module's header): plain arrays
+    (`concat`, `fill`), strings, objects and `Blob`s aren't counted. The
+    lasting fix is an interpreter with a hard limit (QuickJS, the issue's
+    longer-term idea). Whether a program that makes and drops nearly the
+    whole budget every tick is stopped depends on the garbage collector.

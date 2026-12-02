@@ -131,5 +131,7 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.ts"],
     environment: "node",
     testTimeout: 30_000,
+    // tests/unit/memoryBudget.test.ts checks that memory a program drops is given back once collected.
+    execArgv: ["--expose-gc"],
   },
 });
