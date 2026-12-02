@@ -91,6 +91,30 @@ describe("shared robot names", () => {
   });
 });
 
+describe("look-alike letters can't sneak the verdict's words past the name check (QA on #157)", () => {
+  it.each([
+    ["maths bold", "\u{1D415}\u{1D41E}\u{1D42B}\u{1D422}\u{1D41F}\u{1D422}\u{1D41E}\u{1D41D} by Paya"],
+    ["full-width", "Paya \uFF56\uFF45\uFF52\uFF49\uFF46\uFF49\uFF45\uFF44"],
+    ["a combining accent", "Ve\u0301rified"],
+    ["a combining grapheme joiner", "Ver\u034Fified"],
+    ["a Mongolian vowel separator", "Ver\u180Eified"],
+    ["an invisible times", "Ver\u2062ified"],
+    ["full-width words", "\uFF54\uFF48\uFF49\uFF53 \uFF44\uFF45\uFF56\uFF49\uFF43\uFF45"],
+  ])("with %s", (_, name) => {
+    expect(sharedName(name)).toBe("Untitled robot");
+  });
+
+  it("ordinary accented and non-Latin names stay as written", () => {
+    expect(sharedName("Rosé the rover")).toBe("Rosé the rover");
+    expect(sharedName("ロボくん")).toBe("ロボくん");
+    expect(sharedName("Walker 👩‍🚀")).toBe("Walker 👩‍🚀");
+  });
+
+  it("a humanoid's fallback says humanoid", () => {
+    expect(sharedName("✓ Verified walker", "Untitled humanoid")).toBe("Untitled humanoid");
+  });
+});
+
 describe("Details never repeats a sharer's verdict words (critic #53)", () => {
   // Our own honest rows say "not checked on this device yet" (lower case); the sharer's sentence is "Checked on this device: …".
   const words = /[Vv]erif|matches exactly|Checked on this device/;

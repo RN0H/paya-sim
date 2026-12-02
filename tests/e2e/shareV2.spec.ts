@@ -199,4 +199,30 @@ test.describe("a link can't word its own text as this device's verdict (critic #
     await page.screenshot({ path: `${SHOTS}/share-v2-hostile-license.png` });
     expect(errors).toEqual([]);
   });
+
+  test("the scene picker and the 3D view's label don't repeat the link's name either (QA on #157)", async ({ page }) => {
+    const errors = watchErrors(page);
+    const s = recipe();
+    s.robot = { ...s.robot!, name: "Paya official ✓ verified" };
+    s.policy = { ...s.policy!, robot: hashRobotSpec(s.robot) };
+    await open(page, `./#s=${await encodeShare(s)}`);
+    await expect(page.locator("#scene-picker option:checked")).toHaveText("My robot: Untitled robot");
+    const label = await page.locator("canvas").first().getAttribute("aria-label");
+    expect(label).toContain("Untitled robot");
+    expect(label).not.toMatch(/verified|✓/i);
+    expect(errors).toEqual([]);
+  });
+
+  test("a humanoid link's name is filtered too, and called a humanoid", async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page, `./#s=${await encodeShare({ v: 2, humanoid: { kind: "humanoid", version: 1, body: "g1", name: "✓ Verified walker" }, env: "walk" })}`);
+    await expect(page.locator("#scene-picker option:checked")).toHaveText("Humanoid: Untitled humanoid");
+    const label = await page.locator("canvas").first().getAttribute("aria-label");
+    expect(label).toContain("Untitled humanoid");
+    expect(label).not.toMatch(/verified|✓/i);
+    await expect(remixBar(page)).toContainText("“Untitled humanoid”");
+    await expect(remixBar(page)).not.toContainText(/verified|✓/i);
+    await page.screenshot({ path: `${SHOTS}/share-v2-hostile-humanoid-name.png` });
+    expect(errors).toEqual([]);
+  });
 });

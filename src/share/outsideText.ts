@@ -127,6 +127,15 @@ const INVISIBLE = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
 const VERDICT_WORDS = /verif|checked|check(?:s|ing)? (?:it )?on|this device|matches exactly/i;
 
 /**
+ * The form of a name the verdict-word check reads: look-alike letters
+ * folded to plain ones (maths bold, full-width: NFKD), accents and other
+ * combining marks removed, and every invisible format character dropped.
+ */
+function checkedForm(name: string): string {
+  return name.normalize("NFKD").replace(/[\p{M}\p{Cf}]/gu, "").replace(INVISIBLE, "");
+}
+
+/**
  * A name from outside (a shared robot, a downloaded brain) as Paya Sim
  * shows it: without check marks or invisible characters, and replaced by
  * `fallback` when it uses the verdict's words.
@@ -134,5 +143,5 @@ const VERDICT_WORDS = /verif|checked|check(?:s|ing)? (?:it )?on|this device|matc
 export function sharedName(name: string, fallback = "Untitled robot"): string {
   const shown = name.replace(CHECK_MARKS, "").replace(/[\u00AD\u200B\u2060\uFEFF]/g, "").replace(/\s{2,}/g, " ").trim();
   // Joiners stay in what's shown (emoji like 👩‍🚀 use them), but not in what's checked.
-  return shown === "" || VERDICT_WORDS.test(shown.replace(INVISIBLE, "")) ? fallback : shown;
+  return shown === "" || VERDICT_WORDS.test(checkedForm(shown)) ? fallback : shown;
 }
