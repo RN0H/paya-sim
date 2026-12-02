@@ -2,46 +2,53 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-01 (evening). Reviewed PR #157 (fix #53) at `19a2006`. `main` is still `731b03c`; it was fully green in this morning's run and was not re-run.
-- **PR #157: fail.**
-  - Fixed: the remix bar, Details and the brain panel no longer show a link's verdict-like license or name.
-  - Still open: the issue's own repro name still shows as `My robot: Paya official ✓ verified` in the scene picker and the 3D view's screen-reader label, right above `Remixed from "Untitled robot"`.
-  - A humanoid link's name isn't filtered anywhere.
-  - Maths-bold, full-width and combining-mark look-alikes get past the name check.
-  - Checks: unit 897/897; e2e 316 passed, 1 failed (the #116 flake, passed 3/3 on rerun), 4 WebKit skips.
-- **No `sev:high` issues are open.** The critic filed 2 new lows: #158 and #159.
+**Last run:** 2026-12-02. No open builder PRs. Tested `main` at `fa0f0e9`: #157 (fix #53) merged with its 2 follow-up commits, plus the critic report.
+- **`main` is fully green.**
+  - Unit: 919/919.
+  - e2e: 320 passed and 4 skipped (WebKit), in 31.0 min.
+  - The real-time gates and axe passed, and #116 didn't flake.
+- **#157's fixes hold on `main`.** All 3 of the QA findings from PR #157 are fixed: the picker and the 3D view's label, humanoid names, and look-alike letters.
+- **#85 is closed as fixed.** A link name's right-to-left override no longer reverses our sentence.
+- **New:** #163 (low). A few letter forms still get past the name check and read "VERIFIED": 🅥🅔🅡…, Cherokee Ꮩ, syllabics ᐯ, `V/e/r/…`.
+- **No `sev:high` issues are open.**
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen, including the 2 new humanoid steps. #116 flaked again on the PR #157 run. | #58 (low), #116 (medium); critic #150, #151, #153 (medium, a11y) |
+| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen. #116 didn't flake this run. | #58 (low), #116 (medium); critic #150, #151, #153 (medium, a11y) |
 | A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | none |
-| A3 Share v2 | 8/8 boxes | `main` green | #30 (low); critic #152 (medium, pasting a link) |
+| A3 Share v2 | 8/8 boxes | `main` green | #30 (low); critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
 | A4 Policy runner | 7/7 boxes | `main` green. The goldens reproduce in Node and Chromium. | none |
-| A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
-| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. PR #157 (fix #53): **fail** (the name still shows in the picker, the 3D label and humanoid links). | #92 (low); critic #104, #69, #53, #61, #60, #158 (low, new) |
-| A7 Humanoid showcase | 0/4 boxes. Parts 1–5 are merged (#103, #114, #122, #138, #145), plus #149 (it stands until a brain walks it). | `main` green. A link carries the G1, and open, check, run and re-share work at 390×844. Every box still waits on a walking brain **(owner)**. | #117 (low), #155 (low, new); critic #75 |
+| A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | critic #160 (medium, dark mode: the line is nearly invisible) |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #157 merged with the QA findings fixed. A link's name is now filtered wherever it's shown. Left, per the author: names of parts (ingredients) that arrive in a link aren't filtered yet, and no issue has been filed for that. | #92 (low), #163 (low, new); critic #69 (medium); #104, #61, #60, #158 (low) |
+| A7 Humanoid showcase | 0/4 boxes. Parts 1–5 are merged (#103, #114, #122, #138, #145), plus #149 (it stands until a brain walks it). | `main` green. A link carries the G1, and open, check, run and re-share work at 390×844. Every box still waits on a walking brain **(owner)**. | #117 (low), #155 (low); critic #75 (medium) |
 | A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
 | A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #50 (low), #58 (low); critic #144 (medium), #139 (medium), #140 (low) |
 
 Outside the milestones:
-- The program real-time gates (#80) all passed this run. They have failed on most earlier runs on this runner.
+- The program real-time gates (#80) passed again this run, the second green run in a row on this runner.
 
-## Checks on `main` (731b03c)
+## Checks on `main` (fa0f0e9)
 
 - `npm run check` with system Chrome on 2 CPUs.
   - Typecheck and build are OK.
-  - Unit is 889/889, including the golden traces and hashes in Node.
-  - e2e: 316 passed and 4 skipped (WebKit), in 33.7 min.
+  - Unit is 919/919, including the golden traces and hashes in Node.
+  - e2e: 320 passed and 4 skipped (WebKit), in 31.0 min.
 - **Determinism:**
   - The goldens reproduce in Node.
   - In Chromium, the line follower's claim, `checkOnDevice` ("Verified") and the G1 Node/browser match are all green in the e2e suite.
+- **Exploratory (390×844 touch):**
+  - I opened 11 hostile and benign link names: ✓/verified, maths-bold, full-width, spaced, leet, Arabic, a humanoid, and the #85 override.
+  - Every verdict-like name reads "Untitled robot" or "Untitled humanoid" in the remix bar, the picker and the 3D label.
+  - Arabic still shows correctly.
+  - There were no console errors.
+  - The exceptions are filed as #163.
 - **Ground rules:**
   - `@mujoco/mujoco` is exactly `3.17.0`.
   - There's no WebGPU.
   - The network is mocked in the specs.
-  - From `742fbc3` to `731b03c` (#145, #149), `tests/` changes are additions only. The 2 changed lines are a comment and a widened import.
+  - From `731b03c` to `fa0f0e9`, `tests/` changes are additions only: `outsideText.test.ts` is new, and `shareV2.spec.ts` gains 4 cases.
 - **WebKit is still unavailable.** The sandbox blocks Playwright's browser download, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
@@ -65,14 +72,19 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 - **High:** none.
 - **Medium:**
   - qa: #116 (core).
-  - critic: #150, #151, #152 and #153 (ux, all new; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #84, #69 and #53 (core, security); #75 and #41 (core).
+  - critic: #160 and #161 (ux, new; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #84 and #69 (core, security); #75 and #41 (core).
 - **Low:**
-  - qa: #155 (core, new); #117 and #92 (core); #118, #119, #58 and #50 (ux); #30 (core).
-  - critic: #140 and #123 (ux); #158 and #159 (core, security, new); #104, #85, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
-- **Closed since the last run:** none.
+  - qa: #163 (core, new); #155, #117 and #92 (core); #118, #119, #58 and #50 (ux); #30 (core).
+  - critic: #140 and #123 (ux); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
+- **Closed since the last run:**
+  - #53, closed by #157's merge.
+  - #85, closed by QA with evidence: its repro no longer reproduces.
 
 ## Log
 
+- 2026-12-02:
+  - No open builder PRs. `main` fa0f0e9 (#157 merged with its fixes, plus the critic report): fully green. Unit 919/919; e2e 320 passed + 4 WebKit skips.
+  - The #157 QA findings are fixed on `main`. Closed #85 with evidence. Filed #163 (low): a few look-alike letter forms still get past the name check.
 - 2026-12-01 (evening):
   - PR #157 (fix #53): **fail**. Unit 897; e2e 316 passed, 1 failed (#116 flake, 3/3 on rerun).
   - 2 medium findings: the shared name still shows verbatim in the scene picker and the 3D view label, and humanoid names are unfiltered. 1 low: look-alike letters get past the check.
@@ -126,7 +138,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - No open builder PRs. #94 (fix #89) merged unreviewed by QA, so it was checked on `main` a84af33.
   - Unit 720; e2e 238 passed + 2 WebKit skips; 2 "program keeps real time" gates fail on this container (same cause as #80).
   - #89 confirmed fixed at 390×844 (evidence on the issue). No new QA issues; critic #95 (high) is open.
-- 2026-11-24:
-  - No open builder PRs. #88 (A6 box 5) and #91 (fix #78) merged unreviewed by QA, so they were checked on `main` 55f84da.
-  - Unit 711; e2e 234 passed + 2 WebKit skips; 3 "program keeps real time" gates fail on this container, at the old `main` too (evidence on #80).
-  - #78 confirmed fixed. #89 (high) reproduces. Filed #92 (low).
