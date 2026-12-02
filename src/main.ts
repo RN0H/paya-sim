@@ -37,6 +37,7 @@ import { compareEngine, type VerifyOutcome } from "./share/version";
 /** The remix bar's line for a claim not measured from the world's standard starts (#95). */
 const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measured from the world's standard starting spots, so it can't be checked.";
 import { recipeMjz } from "./share/mjz";
+import { sharedName } from "./share/outsideText";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
 import type { HumanoidReply } from "./policy/humanoidTrial";
@@ -282,6 +283,11 @@ async function main(): Promise<void> {
     let first: Current | null = null;
     /** A7: the opened recipe's humanoid (the one `HUMANOID_SCENE` shows), if it has one. */
     let shownHumanoid: HumanoidSpec | null = null;
+    /** #53: names an opened link brought. They're the sender's words, so they're shown filtered; a name the person types stays as written. */
+    const linkNames = new Set<string>();
+    if (opened?.robot) linkNames.add(opened.robot.name);
+    if (opened?.humanoid) linkNames.add(opened.humanoid.name);
+    const shownName = (name: string, fallback?: string): string => (linkNames.has(name) ? sharedName(name, fallback) : name);
     /** The scene that shows the opened recipe's own robot: its humanoid, or the builder's robot. */
     const recipeScene = () => (opened?.humanoid ? HUMANOID_SCENE : BUILD_SCENE);
     /** A9: ingredients that passed the gate this session, by id (the user's own are checked again before first use). */
@@ -451,7 +457,7 @@ async function main(): Promise<void> {
     };
     const sceneFacts = (): SceneFacts => {
       const name =
-        cur.sceneId === BUILD_SCENE ? builtSpec.name : cur.sceneId === HUMANOID_SCENE && shownHumanoid ? shownHumanoid.name : cur.sceneId === "custom" ? cur.sim.modelName || "Your robot" : findScene(cur.sceneId).name;
+        cur.sceneId === BUILD_SCENE ? shownName(builtSpec.name) : cur.sceneId === HUMANOID_SCENE && shownHumanoid ? shownName(shownHumanoid.name, "Untitled humanoid") : cur.sceneId === "custom" ? cur.sim.modelName || "Your robot" : findScene(cur.sceneId).name;
       const env = cur.envId ? findEnv(cur.envId) : null;
       const now = robotPose();
       // Same cases as the hint (syncUi), as one plain sentence.
@@ -780,7 +786,7 @@ async function main(): Promise<void> {
       builder.setShowing(cur.sceneId === BUILD_SCENE);
       envPicker.value = cur.envId ?? "";
       // A humanoid has no sensor parts, so the banner gives no sensor tips for it.
-      banner.show(cur.envId ? findEnv(cur.envId) : null, cur.envId && cur.sceneId === BUILD_SCENE ? builtSpec : null);
+      banner.show(cur.envId ? findEnv(cur.envId) : null, cur.envId && cur.sceneId === BUILD_SCENE ? shownSpec() : null);
       if (goal) banner.update(goal.status);
       const hasDrive = cur.drive !== null;
       remixBar?.setProgramRunning(program !== null);
@@ -812,12 +818,12 @@ async function main(): Promise<void> {
       if (cur.sceneId === BUILD_SCENE) {
         let opt = picker.querySelector<HTMLOptionElement>(`option[value="${BUILD_OPTION}"]`);
         if (!opt) picker.add((opt = new Option("", BUILD_OPTION)));
-        opt.textContent = `My robot: ${cur.sim.modelName || "robot"}`;
+        opt.textContent = `My robot: ${shownName(cur.sim.modelName) || "robot"}`;
         picker.value = BUILD_OPTION;
       } else if (cur.sceneId === HUMANOID_SCENE) {
         let opt = picker.querySelector<HTMLOptionElement>(`option[value="${HUMANOID_OPTION}"]`);
         if (!opt) picker.add((opt = new Option("", HUMANOID_OPTION)));
-        opt.textContent = `Humanoid: ${shownHumanoid?.name ?? "G1"}`;
+        opt.textContent = `Humanoid: ${shownHumanoid ? shownName(shownHumanoid.name, "Untitled humanoid") : "G1"}`;
         picker.value = HUMANOID_OPTION;
       } else if (cur.sceneId === "custom") {
         let opt = picker.querySelector<HTMLOptionElement>(`option[value="${CUSTOM_OPTION}"]`);
@@ -889,6 +895,8 @@ async function main(): Promise<void> {
      */
     /** The robot in the "My robot" scene (the builder only takes a spec once it has loaded). */
     let builtSpec: RobotSpec = initialSpec;
+    /** The robot as the goal banner names it (#53: a name a link brought is filtered). */
+    const shownSpec = (): RobotSpec => (linkNames.has(builtSpec.name) ? { ...builtSpec, name: shownName(builtSpec.name) } : builtSpec);
     const loadBuild = (spec: RobotSpec, env: string = envId, reframe = false): string | null => {
       let mounted;
       if (spec.ingredients?.length) {
@@ -934,6 +942,7 @@ async function main(): Promise<void> {
     const builder = new BuilderPanel($<HTMLFormElement>("#builder-form"), {
       initial: initialSpec, // the Hello scene's robot, or the template suiting ?env=
       onChange: (spec) => loadBuild(spec),
+      shownName: (name) => shownName(name),
       ingredient: (id) => {
         const item = mine?.find(id);
         const card = checkedParts.get(id)?.pkg.card;
@@ -1461,7 +1470,8 @@ async function main(): Promise<void> {
     };
     /** Where links point: this page without its query (the link holds everything). */
     const siteUrl = () => location.origin + location.pathname;
-    const coreName = (c: ShareCore) => c.robot?.name ?? c.humanoid?.name ?? findScene(c.scene).name;
+    // Names in a link are the sender's words: never shown as written (#53).
+    const coreName = (c: ShareCore) => (c.robot ? sharedName(c.robot.name) : c.humanoid ? sharedName(c.humanoid.name, "Untitled humanoid") : findScene(c.scene).name);
     const shareDialog = new ShareDialog($("#share"), $<HTMLButtonElement>("#share-toggle"), {
       makeLink: async (): Promise<LinkResult> => {
         const core = snapshot();
@@ -1786,7 +1796,7 @@ async function main(): Promise<void> {
       stopDemo();
       document.body.classList.remove("touring");
     };
-    const robotName = () => builtSpec.name;
+    const robotName = () => shownName(builtSpec.name);
     const guide = new Guide({
       onPick: (id) => {
         envId = DEFAULT_ENV_ID; // the tour drives on the open playground

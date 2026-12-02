@@ -1771,3 +1771,30 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     `a11y.spec.ts`. Left: the walkway's goal banner still shows its goal
     while a brainless humanoid waits (an existing test expects it; the
     owner may want it hidden).
+- 2026-12-01 (fix #53, share & policy lane): a link's own words can't pass
+  for this device's verdict. No milestone box was open in this lane that an
+  agent can finish (A6 box 2 waits on the owner's "on open" vs "on tap"
+  call; A7 waits on a walking brain) and no `sev:high` issue was open, so
+  this finishes the oldest open `lane:core` security issue.
+  - Licenses (`licenseLabel()`, `src/share/outsideText.ts`, pure): shown as
+    written only when every id is a well-known SPDX license (a short list;
+    `AND`/`OR`/`WITH` and parentheses allowed). A `LicenseRef-…` reads "a
+    custom license"; anything else "a license name we don't recognise",
+    and Details adds "(see the brain file's source)". Links are never
+    refused for it, so older links keep opening.
+  - Names (`sharedName()`): the remix bar and the brain panel drop check
+    marks; a name that still says "verified", "checked" or "this device"
+    reads "Untitled robot" / "Untitled brain".
+  - Tests: `tests/unit/outsideText.test.ts`, a phone case in
+    `tests/e2e/shareV2.spec.ts`. Left: #85 (right-to-left tricks in names).
+- 2026-12-02 (fix #53 follow-up, share & policy lane): QA on #157 found the
+  link's name still shown as written in the scene picker and the 3D view's
+  label, and humanoid names unfiltered. A name an opened link brought is now
+  filtered wherever the app shows or says it (picker, 3D view label, move
+  guide, remix bar, builder's "is in the scene", goal banner's confirm); a
+  name the person types stays as written. A humanoid falls back to
+  "Untitled humanoid". The check folds maths-bold/full-width letters,
+  accents, Cyrillic/Greek/Lisu look-alikes, blank fillers and dots, and the
+  shown name drops direction overrides (part of #85). Left: the Build
+  panel's editable Name field shows the link's name as written; part
+  (ingredient) names from a link aren't filtered (follow-up issue).

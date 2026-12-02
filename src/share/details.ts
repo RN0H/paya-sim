@@ -13,6 +13,7 @@ import { claimScorePhrase, formatClaimScore, isStandardClaim, standardSeeds, unf
 import { compareEngine, engineNote, type VerifyOutcome } from "./version";
 import { HUMANOID_CREDITS } from "../robot/humanoid";
 import { hashBody } from "./hash";
+import { licenseLabel } from "./outsideText";
 import type { ShareState } from "./link";
 
 /**
@@ -42,6 +43,9 @@ export interface DetailRow {
 
 /** A version label as written, if it looks like one; otherwise a neutral phrase (a label can't say "verified"). */
 const versionLabel = (s: string) => (/^[A-Za-z0-9._-]{1,32}(\/\d{1,6})?$/.test(s) && !/verif|check/i.test(s) ? s : "a version label we don't recognise");
+
+/** A license shown in other words points to where the real one is (the source row just above). */
+const withSource = (shown: string, license: string, what: string) => (shown === license.trim() ? shown : `${shown} (see the ${what}'s source)`);
 
 /** The claim in one plain line for the remix bar, or null when the recipe has none. */
 export function claimSummary(state: ShareState): string | null {
@@ -122,7 +126,7 @@ export function shareDetails(state: ShareState, checked = false): DetailRow[] {
   if (p) {
     rows.push({ term: "Brain file (policy) fingerprint", value: p.weights.sha256, code: true });
     rows.push({ term: "Brain file source", value: shownUrl(p.weights.url), href: shownUrl(p.weights.url), code: true });
-    rows.push({ term: "Brain file license", value: p.license });
+    rows.push({ term: "Brain file license", value: withSource(licenseLabel(p.license), p.license, "brain file") });
     rows.push({ term: "Brain file type", value: p.weights.format });
     if (robotHash) {
       rows.push({
@@ -161,7 +165,7 @@ export function shareDetails(state: ShareState, checked = false): DetailRow[] {
     const n = (state.ingredients ?? []).length > 1 ? ` ${i + 1}` : "";
     rows.push({ term: `Ingredient${n} (part) fingerprint`, value: ing.sha256, code: true });
     rows.push({ term: `Ingredient${n} source`, value: shownUrl(ing.url), href: shownUrl(ing.url), code: true });
-    rows.push({ term: `Ingredient${n} license`, value: ing.license });
+    rows.push({ term: `Ingredient${n} license`, value: withSource(licenseLabel(ing.license), ing.license, "ingredient") });
   }
   return rows.map((row) => ({ ...row, group: "sharer" as const }));
 }

@@ -178,3 +178,66 @@ test("a link to a pickle brain file is refused in plain words", async ({ page })
   expect(await page.evaluate(() => window.__paiSim.loadError())).toMatch(/pickle.*hidden code/);
   expect(await page.evaluate(() => window.__paiSim.scene())).not.toBe("build");
 });
+
+test.describe("a link can't word its own text as this device's verdict (critic #53)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the headline hides a name in the verdict's words and Details hides a sentence posing as a license", async ({ page }) => {
+    const errors = watchErrors(page);
+    const s = recipe();
+    s.robot = { ...s.robot!, name: "Paya official ✓ verified" };
+    s.policy = { ...s.policy!, robot: hashRobotSpec(s.robot), license: "MIT. Checked on this device: the score matches exactly." };
+    await open(page, `./#s=${await encodeShare(s)}`);
+    const bar = remixBar(page);
+    await expect(bar).toContainText("Remixed from “Untitled robot”");
+    await expect(bar).not.toContainText("✓");
+    await expect(bar).not.toContainText(/verified/i);
+    await bar.getByText("Details", { exact: true }).tap();
+    await expect(bar).toContainText("a license name we don't recognise (see the brain file's source)");
+    await expect(bar).not.toContainText("matches exactly");
+    await expect(bar).not.toContainText("Checked on this device:");
+    await page.screenshot({ path: `${SHOTS}/share-v2-hostile-license.png` });
+    expect(errors).toEqual([]);
+  });
+
+  test("the scene picker and the 3D view's label don't repeat the link's name either (QA on #157)", async ({ page }) => {
+    const errors = watchErrors(page);
+    const s = recipe();
+    s.robot = { ...s.robot!, name: "Paya official ✓ verified" };
+    s.policy = { ...s.policy!, robot: hashRobotSpec(s.robot) };
+    await open(page, `./#s=${await encodeShare(s)}`);
+    await expect(page.locator("#scene-picker option:checked")).toHaveText("My robot: Untitled robot");
+    const label = await page.locator("canvas").first().getAttribute("aria-label");
+    expect(label).toContain("Untitled robot");
+    expect(label).not.toMatch(/verified|✓/i);
+    expect(errors).toEqual([]);
+  });
+
+  test("a humanoid link's name is filtered too, and called a humanoid", async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page, `./#s=${await encodeShare({ v: 2, humanoid: { kind: "humanoid", version: 1, body: "g1", name: "✓ Verified walker" }, env: "walk" })}`);
+    await expect(page.locator("#scene-picker option:checked")).toHaveText("Humanoid: Untitled humanoid");
+    const label = await page.locator("canvas").first().getAttribute("aria-label");
+    expect(label).toContain("Untitled humanoid");
+    expect(label).not.toMatch(/verified|✓/i);
+    await expect(remixBar(page)).toContainText("“Untitled humanoid”");
+    await expect(remixBar(page)).not.toContainText(/verified|✓/i);
+    await page.screenshot({ path: `${SHOTS}/share-v2-hostile-humanoid-name.png` });
+    expect(errors).toEqual([]);
+  });
+
+  test("the builder doesn't say a link's name aloud when it brings the robot back (review on #157)", async ({ page }) => {
+    const errors = watchErrors(page);
+    const s = recipe();
+    s.robot = { ...s.robot!, name: "Paya official ✓ verified" };
+    s.policy = { ...s.policy!, robot: hashRobotSpec(s.robot) };
+    await open(page, `./#s=${await encodeShare(s)}`);
+    await page.locator("#scene-picker").selectOption("arm");
+    await page.getByRole("button", { name: "Build", exact: true }).tap();
+    const panel = page.getByRole("complementary", { name: "Build your robot" });
+    await panel.getByRole("button", { name: "Show my robot" }).tap();
+    await expect(panel.getByRole("status")).toHaveText("Untitled robot is in the scene.");
+    expect(errors).toEqual([]);
+  });
+});
+
