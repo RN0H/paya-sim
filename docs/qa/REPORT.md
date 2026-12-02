@@ -2,28 +2,25 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-01. Tested `main` at `731b03c`. There are no open builder PRs. Since the last run, #145 (A7 part 5, humanoid recipes) and #149 (fixes critic #147) have merged.
-- **`main` `731b03c` is fully green.**
-  - Unit 889/889.
-  - e2e: 316 passed and 4 skipped (WebKit), in 33.7 min. That includes all three program real-time gates (#80) and every axe step (#116 didn't flake).
-- **#147 is fixed** (exploratory run, 390×844 touch):
-  - A humanoid link with no brain stands still. After 4 s, and again after Reset, the pelvis is at 0.76 m, sim time is 0 and the goal is not `fail`. ArrowUp and Pause/Play don't start it.
-  - With the (test) brain, it falls as expected. "Stop watching" puts it back to standing.
-  - Switching to Hello rover afterwards keeps physics running, so standby doesn't leak.
-  - No console errors and no horizontal overflow.
-- **New: #155 (low, core).** With no brain, the goal banner still says "0:30 left · the clock starts when you move", but nothing can move.
-- **No `sev:high` issues are open.** The critic filed 4 new mediums since the last run: #150, #151, #152 and #153.
+**Last run:** 2026-12-01 (evening). Reviewed PR #157 (fix #53) at `19a2006`. `main` is still `731b03c`; it was fully green in this morning's run and was not re-run.
+- **PR #157: fail.**
+  - Fixed: the remix bar, Details and the brain panel no longer show a link's verdict-like license or name.
+  - Still open: the issue's own repro name still shows as `My robot: Paya official ✓ verified` in the scene picker and the 3D view's screen-reader label, right above `Remixed from "Untitled robot"`.
+  - A humanoid link's name isn't filtered anywhere.
+  - Maths-bold, full-width and combining-mark look-alikes get past the name check.
+  - Checks: unit 897/897; e2e 316 passed, 1 failed (the #116 flake, passed 3/3 on rerun), 4 WebKit skips.
+- **No `sev:high` issues are open.** The critic filed 2 new lows: #158 and #159.
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen, including the 2 new humanoid steps. #116 didn't flake this run. | #58 (low), #116 (medium); critic #150, #151, #153 (medium, a11y) |
+| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen, including the 2 new humanoid steps. #116 flaked again on the PR #157 run. | #58 (low), #116 (medium); critic #150, #151, #153 (medium, a11y) |
 | A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | none |
 | A3 Share v2 | 8/8 boxes | `main` green | #30 (low); critic #152 (medium, pasting a link) |
 | A4 Policy runner | 7/7 boxes | `main` green. The goldens reproduce in Node and Chromium. | none |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | none |
-| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green | #92 (low); critic #104, #69, #53, #61, #60 |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. PR #157 (fix #53): **fail** (the name still shows in the picker, the 3D label and humanoid links). | #92 (low); critic #104, #69, #53, #61, #60, #158 (low, new) |
 | A7 Humanoid showcase | 0/4 boxes. Parts 1–5 are merged (#103, #114, #122, #138, #145), plus #149 (it stands until a brain walks it). | `main` green. A link carries the G1, and open, check, run and re-share work at 390×844. Every box still waits on a walking brain **(owner)**. | #117 (low), #155 (low, new); critic #75 |
 | A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
 | A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #50 (low), #58 (low); critic #144 (medium), #139 (medium), #140 (low) |
@@ -71,11 +68,15 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - critic: #150, #151, #152 and #153 (ux, all new; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #84, #69 and #53 (core, security); #75 and #41 (core).
 - **Low:**
   - qa: #155 (core, new); #117 and #92 (core); #118, #119, #58 and #50 (ux); #30 (core).
-  - critic: #140 and #123 (ux); #104, #85, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
-- **Closed since the last run:** #147 (critic, by #149).
+  - critic: #140 and #123 (ux); #158 and #159 (core, security, new); #104, #85, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
+- **Closed since the last run:** none.
 
 ## Log
 
+- 2026-12-01 (evening):
+  - PR #157 (fix #53): **fail**. Unit 897; e2e 316 passed, 1 failed (#116 flake, 3/3 on rerun).
+  - 2 medium findings: the shared name still shows verbatim in the scene picker and the 3D view label, and humanoid names are unfiltered. 1 low: look-alike letters get past the check.
+  - `main` 731b03c unchanged, not re-run. No new QA issues; added evidence to #116.
 - 2026-12-01:
   - No open builder PRs. `main` 731b03c (#145 and #149 merged): fully green. Unit 889/889; e2e 316 passed + 4 WebKit skips, with the real-time gates and axe included.
   - #147 (critic) confirmed fixed by exploratory runs at 390×844. Filed #155 (low): with no brain, the goal banner still offers a countdown "when you move".
@@ -129,6 +130,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - No open builder PRs. #88 (A6 box 5) and #91 (fix #78) merged unreviewed by QA, so they were checked on `main` 55f84da.
   - Unit 711; e2e 234 passed + 2 WebKit skips; 3 "program keeps real time" gates fail on this container, at the old `main` too (evidence on #80).
   - #78 confirmed fixed. #89 (high) reproduces. Filed #92 (low).
-- 2026-11-21 (run 2):
-  - No open builder PRs. #82 and #77 merged; `main` eb4bd22 is green: 698 unit, 228 e2e + 2 WebKit skips; one a11y desktop timeout passed on two clean reruns (~10 % headroom).
-  - Merge resolution checked at 390×844: own-brain hint shows correctly. #65 confirmed fixed (closed by #82). No new issues.
