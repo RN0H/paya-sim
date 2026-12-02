@@ -786,7 +786,7 @@ async function main(): Promise<void> {
       builder.setShowing(cur.sceneId === BUILD_SCENE);
       envPicker.value = cur.envId ?? "";
       // A humanoid has no sensor parts, so the banner gives no sensor tips for it.
-      banner.show(cur.envId ? findEnv(cur.envId) : null, cur.envId && cur.sceneId === BUILD_SCENE ? builtSpec : null);
+      banner.show(cur.envId ? findEnv(cur.envId) : null, cur.envId && cur.sceneId === BUILD_SCENE ? shownSpec() : null);
       if (goal) banner.update(goal.status);
       const hasDrive = cur.drive !== null;
       remixBar?.setProgramRunning(program !== null);
@@ -895,6 +895,8 @@ async function main(): Promise<void> {
      */
     /** The robot in the "My robot" scene (the builder only takes a spec once it has loaded). */
     let builtSpec: RobotSpec = initialSpec;
+    /** The robot as the goal banner names it (#53: a name a link brought is filtered). */
+    const shownSpec = (): RobotSpec => (linkNames.has(builtSpec.name) ? { ...builtSpec, name: shownName(builtSpec.name) } : builtSpec);
     const loadBuild = (spec: RobotSpec, env: string = envId, reframe = false): string | null => {
       let mounted;
       if (spec.ingredients?.length) {
@@ -940,6 +942,7 @@ async function main(): Promise<void> {
     const builder = new BuilderPanel($<HTMLFormElement>("#builder-form"), {
       initial: initialSpec, // the Hello scene's robot, or the template suiting ?env=
       onChange: (spec) => loadBuild(spec),
+      shownName: (name) => shownName(name),
       ingredient: (id) => {
         const item = mine?.find(id);
         const card = checkedParts.get(id)?.pkg.card;

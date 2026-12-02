@@ -45,6 +45,8 @@ export interface BuilderOptions {
   onChange(spec: RobotSpec): string | null;
   /** Look up one of the user's own ingredients (A9), for the "On your robot" list. */
   ingredient?(id: string): IngredientInfo | undefined;
+  /** How a robot's name is said aloud (#53: a name a link brought is filtered); as written when absent. */
+  shownName?(name: string): string;
 }
 
 const PART_LEGENDS: Record<PartField, string> = { chassis: "Chassis", wheels: "Wheels", motor: "Motors" };
@@ -81,7 +83,7 @@ export class BuilderPanel {
 
     // ---- Not-showing notice ------------------------------------------------
     const showBtn = button("Show my robot", { small: true, className: "b-show" });
-    showBtn.addEventListener("click", () => this.apply(this.current, `${this.current.name} is in the scene.`));
+    showBtn.addEventListener("click", () => this.apply(this.current, `${this.opts.shownName ? this.opts.shownName(this.current.name) : this.current.name} is in the scene.`));
     this.notice = el("p", { className: "b-notice" }, "Another scene is running. ", showBtn);
     this.notice.hidden = true;
 

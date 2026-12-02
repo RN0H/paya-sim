@@ -120,11 +120,15 @@ export function licenseLabel(license: string): string {
 }
 
 /** Check marks, ballot boxes with a check and the square-root sign, with an optional emoji variation selector. */
-const CHECK_MARKS = /[\u221A\u2611\u2705\u2713\u2714\u{1F5F8}\u{1F5F9}\u{2BBD}\u{2BBE}\u{2BBF}][\uFE0E\uFE0F]?/gu;
+const CHECK_MARKS = /[\u221A\u237B\u2611\u2705\u2713\u2714\u{10102}\u{1F5F8}\u{1F5F9}\u{1FBB1}\u{2BBD}\u{2BBE}\u{2BBF}][\uFE0E\uFE0F]?/gu;
 /** Invisible characters that could hide a word from the check below (zero-width spaces and joiners, soft hyphen, word joiner, BOM). */
 const INVISIBLE = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
+/** Direction controls (embeddings, overrides, isolates, marks): "‮deifirev" would be drawn as "verified". */
+const DIRECTION = /[\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C]/g;
+/** Characters drawn as blank space (fillers, Braille blank) and punctuation that could split a word for the check. */
+const BLANKS = /[\s\u2800\u3164\uFFA0\u115F\u1160.·•\-_'*]/g;
 /** The verdict's own words. */
-const VERDICT_WORDS = /verif|checked|check(?:s|ing)? (?:it )?on|this device|matches exactly/i;
+const VERDICT_WORDS = /verif|checked|check(?:s|ing)?(?:it)?on|thisdevice|thisphone|yourphone|confirmed|matchesexactly/i;
 
 /**
  * The form of a name the verdict-word check reads: look-alike letters
@@ -132,8 +136,26 @@ const VERDICT_WORDS = /verif|checked|check(?:s|ing)? (?:it )?on|this device|matc
  * combining marks removed, and every invisible format character dropped.
  */
 function checkedForm(name: string): string {
-  return name.normalize("NFKD").replace(/[\p{M}\p{Cf}]/gu, "").replace(INVISIBLE, "");
+  const plain = name.normalize("NFKD").replace(/[\p{M}\p{Cf}]/gu, "").replace(INVISIBLE, "").replace(BLANKS, "");
+  return Array.from(plain, (c) => LOOK_ALIKES[c] ?? c).join("");
 }
+
+/**
+ * Letters from other scripts that look like the Latin ones in the verdict's
+ * words (Cyrillic, Greek, Lisu, small capitals, dotless i), folded for the check
+ * only: a name in Russian or Greek is still shown as written.
+ */
+const LOOK_ALIKES: Readonly<Record<string, string>> = Object.fromEntries(
+  (
+    [
+      ["a", "аɑα"], ["c", "сϲ"], ["d", "ԁ"], ["e", "еєεᴇ"], ["f", "ϝ"], ["h", "һ"], ["i", "іıιɩꓲӏ"], ["j", "ј"],
+      ["k", "κк"], ["m", "м"], ["n", "ոп"], ["o", "оοσ"], ["p", "рρ"], ["r", "гᴦꓣ"], ["s", "ѕ"], ["t", "т"],
+      ["u", "υս"], ["v", "νѵꓦ"], ["x", "хχ"], ["y", "уγ"],
+      ["A", "АΑꓮ"], ["C", "СϹꓚ"], ["D", "ꓓ"], ["E", "ЕΕꓰ"], ["H", "НΗꓧ"], ["I", "ІΙꓲ"], ["K", "КΚꓗ"],
+      ["M", "МΜꓟ"], ["O", "ОΟꓳ"], ["P", "РΡꓑ"], ["T", "ТΤꓔ"], ["V", "ѴꓦⅤ"], ["X", "ХΧꓫ"], ["Y", "ҮΥꓬ"],
+    ] as const
+  ).flatMap(([latin, alikes]) => Array.from(alikes, (c) => [c, latin] as const)),
+);
 
 /**
  * A name from outside (a shared robot, a downloaded brain) as Paya Sim
@@ -141,7 +163,7 @@ function checkedForm(name: string): string {
  * `fallback` when it uses the verdict's words.
  */
 export function sharedName(name: string, fallback = "Untitled robot"): string {
-  const shown = name.replace(CHECK_MARKS, "").replace(/[\u00AD\u200B\u2060\uFEFF]/g, "").replace(/\s{2,}/g, " ").trim();
+  const shown = name.replace(CHECK_MARKS, "").replace(/[\u00AD\u200B\u2060\uFEFF]/g, "").replace(DIRECTION, "").replace(/\s{2,}/g, " ").trim();
   // Joiners stay in what's shown (emoji like 👩‍🚀 use them), but not in what's checked.
-  return shown === "" || VERDICT_WORDS.test(checkedForm(shown)) ? fallback : shown;
+  return checkedForm(shown) === "" || VERDICT_WORDS.test(checkedForm(shown)) ? fallback : shown;
 }

@@ -225,4 +225,19 @@ test.describe("a link can't word its own text as this device's verdict (critic #
     await page.screenshot({ path: `${SHOTS}/share-v2-hostile-humanoid-name.png` });
     expect(errors).toEqual([]);
   });
+
+  test("the builder doesn't say a link's name aloud when it brings the robot back (review on #157)", async ({ page }) => {
+    const errors = watchErrors(page);
+    const s = recipe();
+    s.robot = { ...s.robot!, name: "Paya official ✓ verified" };
+    s.policy = { ...s.policy!, robot: hashRobotSpec(s.robot) };
+    await open(page, `./#s=${await encodeShare(s)}`);
+    await page.locator("#scene-picker").selectOption("arm");
+    await page.getByRole("button", { name: "Build", exact: true }).tap();
+    const panel = page.getByRole("complementary", { name: "Build your robot" });
+    await panel.getByRole("button", { name: "Show my robot" }).tap();
+    await expect(panel.getByRole("status")).toHaveText("Untitled robot is in the scene.");
+    expect(errors).toEqual([]);
+  });
 });
+

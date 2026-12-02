@@ -100,11 +100,39 @@ describe("look-alike letters can't sneak the verdict's words past the name check
     ["a Mongolian vowel separator", "Ver\u180Eified"],
     ["an invisible times", "Ver\u2062ified"],
     ["full-width words", "\uFF54\uFF48\uFF49\uFF53 \uFF44\uFF45\uFF56\uFF49\uFF43\uFF45"],
+    ["a Cyrillic е", "V\u0435rified by Paya"],
+    ["Cyrillic in both words", "Ch\u0435cked on this d\u0435vice"],
+    ["a Greek iota", "Ver\u03B9fied"],
+    ["a dotless i", "Ver\u0131fied"],
+    ["a small-capital E", "V\u1D07rified"],
+    ["a Lisu letter", "Ver\uA4F2fied"],
+    ["a Hangul filler", "Ver\u3164ified"],
+    ["a Braille blank", "Ver\u2800ified"],
+    ["a dot", "Veri.fied"],
+    ["spaced letters", "V e r i f i e d"],
+    ["other wording", "Confirmed on your phone"],
   ])("with %s", (_, name) => {
     expect(sharedName(name)).toBe("Untitled robot");
   });
 
+  it("a reversed word never reaches the screen with its direction override", () => {
+    // Without the override "deifirev" is drawn as stored: backwards, so it no longer reads "verified".
+    expect(sharedName("\u202Edeifirev")).toBe("deifirev");
+    expect(sharedName("\u2067deifirev\u2069")).toBe("deifirev");
+    expect(sharedName("\u202Ebot")).toBe("bot");
+    expect(sharedName("Rover \u2067X\u2069")).toBe("Rover X");
+  });
+
+  it("other check-like symbols are dropped, and a name of only invisible characters isn't shown", () => {
+    expect(sharedName("\u{10102} Rover \u{1FBB1}\u237B")).toBe("Rover");
+    expect(sharedName("\u2062")).toBe("Untitled robot");
+    expect(sharedName("\u3164")).toBe("Untitled robot");
+  });
+
   it("ordinary accented and non-Latin names stay as written", () => {
+    expect(sharedName("Ворон")).toBe("Ворон");
+    expect(sharedName("Αθηνά")).toBe("Αθηνά");
+    expect(sharedName("Zip-Zap the 2nd")).toBe("Zip-Zap the 2nd");
     expect(sharedName("Rosé the rover")).toBe("Rosé the rover");
     expect(sharedName("ロボくん")).toBe("ロボくん");
     expect(sharedName("Walker 👩‍🚀")).toBe("Walker 👩‍🚀");
