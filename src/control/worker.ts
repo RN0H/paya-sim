@@ -10,10 +10,11 @@
  * (`import()`) is blocked by the page's Content-Security-Policy, which this
  * worker inherits because ./host.ts starts it from a blob: URL (./sandbox.ts).
  */
-import type { TickMessage } from "./api";
+import { MEMORY_MESSAGE, PROGRAM_MEMORY_BUDGET_BYTES, type TickMessage } from "./api";
+import { installMemoryBudget } from "./memoryBudget";
 import { ProgramRunner } from "./program";
 import { locateSyntaxError } from "./syntax";
-import { blockWorkerApis } from "./workerSafety";
+import { blockWorkerApis, UNCOUNTED_MEMORY_APIS } from "./workerSafety";
 
 interface WorkerScope {
   onmessage: ((e: MessageEvent<TickMessage>) => void) | null;
@@ -22,10 +23,14 @@ interface WorkerScope {
 // The worker global scope; typed loosely because tsconfig uses the DOM lib.
 const scope = self as unknown as WorkerScope & Record<string, unknown>;
 const post = scope.postMessage.bind(scope);
-const runner = new ProgramRunner(locateSyntaxError);
+// A budget on bulk memory (#84), before any user code runs.
+const meter = installMemoryBudget(scope, PROGRAM_MEMORY_BUDGET_BYTES, MEMORY_MESSAGE);
+const runner = new ProgramRunner(locateSyntaxError, () => meter.tripped);
 
 scope.onmessage = (e) => {
   post(runner.handle(e.data));
 };
 
-blockWorkerApis(scope);
+// JavaScript programs don't need WebAssembly (its modules' own memories would
+// escape the budget) or the other APIs that make memory the budget can't see.
+blockWorkerApis(scope, ["WebAssembly", ...UNCOUNTED_MEMORY_APIS]);

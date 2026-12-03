@@ -15,7 +15,7 @@
  *
  * Errors carry the line in the user's code (the last traceback frame in it).
  */
-import { MAX_LOG_CHARS, MAX_LOG_LINES, type Reply, type TickMessage } from "./api";
+import { MAX_LOG_CHARS, MAX_LOG_LINES, MEMORY_MESSAGE, type Reply, type TickMessage } from "./api";
 
 /** The part of Pyodide's API this needs (so tests and the worker can pass the real thing). */
 export interface PythonRuntime {
@@ -166,6 +166,30 @@ def _pai_tick(time, sensors_json, code):
     return _json.dumps(result)
 `;
 
+/** Pyodide's Emscripten module, where its heap lives. Read it before user code runs (Python can replace `pyodide._module`). */
+export function pythonModule(py: unknown): unknown {
+  try {
+    return (py as { _module?: unknown })._module ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Bytes in Pyodide's WebAssembly heap, where every Python object lives (0 if
+ * it can't be read), from its module (see `pythonModule`). The heap only
+ * grows, so this is the most the program has ever held at once, plus
+ * Pyodide's own ~30 MB.
+ */
+export function pythonHeapBytes(mod: unknown): number {
+  try {
+    const n = (mod as { HEAP8?: { length?: unknown } } | null)?.HEAP8?.length;
+    return typeof n === "number" && Number.isFinite(n) ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
 type TickFn = ((time: number, sensorsJson: string, code: string | undefined) => unknown);
 
 export class PythonRunner {
@@ -173,14 +197,29 @@ export class PythonRunner {
   private started = false;
   private failed = false;
 
-  /** Sets up the driver on `py`. One runner per runtime: the driver keeps the program's state there. */
-  constructor(py: PythonRuntime) {
+  /**
+   * Sets up the driver on `py`. One runner per runtime: the driver keeps the program's state there.
+   * `overBudget`, if given, is checked after every tick: true stops the program for using too much memory (#84).
+   */
+  constructor(
+    py: PythonRuntime,
+    private readonly overBudget?: () => boolean,
+  ) {
     py.runPython(PY_DRIVER);
     this.tick = py.globals.get("_pai_tick") as TickFn;
   }
 
   /** Run one tick. After an error reply the runner stays failed. */
   handle(msg: TickMessage): Reply {
+    const reply = this.step(msg);
+    if (this.overBudget?.()) {
+      this.failed = true;
+      return { type: "error", seq: msg.seq, kind: "runtime", line: null, message: MEMORY_MESSAGE, logs: reply.logs };
+    }
+    return reply;
+  }
+
+  private step(msg: TickMessage): Reply {
     if (this.failed) return { type: "error", seq: msg.seq, kind: "runtime", line: null, message: "The program has stopped.", logs: [] };
     // undefined (not null: Pyodide turns null into `jsnull`, not None) after the first tick.
     const code = this.started ? undefined : (msg.code ?? "");
