@@ -6,7 +6,7 @@
  *
  * 1. The page's policy (src/app/csp.ts, a `<meta>` tag) allows scripts only
  *    from our own site. That stops `import("https://…")`: syntax that the
- *    name deny-list in ./workerSafety.ts can't remove.
+ *    allow-list of globals in ./workerSafety.ts can't remove.
  * 2. The page itself must download models and brain files from https links,
  *    so its `connect-src` allows `https:`. A program must not: a JSON module
  *    import (`import(url, { with: { type: "json" } })`) is checked against

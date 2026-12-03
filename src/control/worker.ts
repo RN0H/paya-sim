@@ -5,10 +5,11 @@
  * program can't freeze it.
  *
  * Programs may come from share links (M6), so before any user code runs
- * the worker removes what it doesn't need: messaging the page directly and
- * the network APIs (./workerSafety.ts). Loading code from other servers
- * (`import()`) is blocked by the page's Content-Security-Policy, which this
- * worker inherits because ./host.ts starts it from a blob: URL (./sandbox.ts).
+ * the worker keeps only an allow-list of globals (./workerSafety.ts, #33):
+ * no messaging the page directly, no network, no storage. Loading code
+ * from other servers (`import()`) is blocked by the page's
+ * Content-Security-Policy, which this worker inherits because ./host.ts
+ * starts it from a blob: URL (./sandbox.ts).
  */
 import { MEMORY_MESSAGE, PROGRAM_MEMORY_BUDGET_BYTES, type TickMessage } from "./api";
 import { installMemoryBudget } from "./memoryBudget";
@@ -27,10 +28,13 @@ const post = scope.postMessage.bind(scope);
 const meter = installMemoryBudget(scope, PROGRAM_MEMORY_BUDGET_BYTES, MEMORY_MESSAGE);
 const runner = new ProgramRunner(locateSyntaxError, () => meter.tripped);
 
+/** Set once the lockdown below has finished: no tick runs user code before. */
+let locked = false;
 scope.onmessage = (e) => {
-  post(runner.handle(e.data));
+  if (locked) post(runner.handle(e.data));
 };
 
 // JavaScript programs don't need WebAssembly (its modules' own memories would
 // escape the budget) or the other APIs that make memory the budget can't see.
 blockWorkerApis(scope, ["WebAssembly", ...UNCOUNTED_MEMORY_APIS]);
+locked = true;

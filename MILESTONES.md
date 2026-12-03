@@ -1828,3 +1828,31 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     lasting fix is an interpreter with a hard limit (QuickJS, the issue's
     longer-term idea). Whether a program that makes and drops nearly the
     whole budget every tick is stopped depends on the garbage collector.
+- 2026-12-02 (fix #33, share & policy lane): a program from a share link
+  can't touch the device's storage or leave a device ID for another link's
+  program. No milestone box was open in this lane that an agent can finish
+  (A6 box 2 waits on the owner's "on open" vs "on tap" call; A7 waits on a
+  walking brain) and no `sev:high` issue was open, so this fixes the oldest
+  open `sev:medium` security issue (the critic's top change 3).
+  - The program workers keep an **allow-list** of globals
+    (`src/control/workerSafety.ts`, pure): the language's own globals, timers,
+    `console`, text encoding, `atob`/`btoa`, `location`, `URL`/`Blob`, and
+    nothing else, on the global and on every prototype above it. Gone:
+    `navigator.storage` (the private file system), `locks`, devices,
+    `indexedDB`, `caches`, the network, events, and any API a browser adds
+    later. `navigator`, `performance` and `crypto` are frozen plain objects
+    (`userAgent`/`language`/`languages`; `now`/`timeOrigin`;
+    `getRandomValues`/`randomUUID`), so `crypto.subtle` and
+    `performance.mark` can't be reached through their prototypes (#84).
+    `onmessage` reads as undefined. Neither worker answers a tick until the
+    lockdown has finished.
+  - Tests: `tests/unit/workerSafety.test.ts` (a real V8 context with
+    browser-style prototypes), `tests/e2e/workerSafety.spec.ts` (phone: the
+    issue's 400 MB repro writes nothing, link B can't read link A's ID, and a
+    walk of everything a JS or Python program can reach finds only allowed
+    names).
+  - Left (known gaps, in the module's header): a program can still
+    `import()` files from our own site, which lands them in the browser's HTTP
+    cache (readable back only by timing now); `Blob` memory isn't counted.
+    Only Chromium runs the e2e walk: a global Safari won't let us remove would
+    stay reachable there (owner check on the iPhone).

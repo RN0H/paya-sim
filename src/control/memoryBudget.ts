@@ -26,7 +26,8 @@
  *
  * The APIs that copy memory natively where it can't be counted (structured
  * clones, `MessageChannel`, `Response`, decompression, images,
- * `crypto.subtle`) are removed from both workers (./workerSafety.ts).
+ * `crypto.subtle`, `performance.mark`) are out of reach in both workers
+ * (./workerSafety.ts).
  *
  * Not counted (a known gap; the lasting fix is an interpreter with a hard
  * limit, such as QuickJS): plain arrays (`concat`, `fill` on a long array,

@@ -5,9 +5,10 @@
  * It's started as a module worker: Pyodide's loader doesn't support classic
  * workers (so Python needs a recent browser, e.g. Firefox 114+).
  *
- * Network and messaging APIs are removed only after Pyodide has loaded (it
- * needs fetch to load itself), and before any user code runs. Python's
- * `js` module sees the same, emptied, worker globals.
+ * The worker is locked down to an allow-list of globals (./workerSafety.ts,
+ * #33) only after Pyodide has loaded (it needs fetch to load itself), and
+ * before any user code runs. Python's `js` module sees the same, emptied,
+ * worker globals.
  */
 import { MEMORY_MESSAGE, PROGRAM_MEMORY_BUDGET_BYTES, type TickMessage } from "./api";
 import { installMemoryBudget, type MemoryMeter } from "./memoryBudget";
@@ -34,6 +35,8 @@ let runner: PythonRunner | null = null;
 /** Set once Pyodide has loaded, before any user code runs (#84). */
 let meter: MemoryMeter | null = null;
 let loading = false;
+/** Set once the worker is locked down (./workerSafety.ts), before any user code runs. */
+let locked = false;
 
 async function load(indexURL: string): Promise<void> {
   // A failed download of the WebAssembly file makes Pyodide log a warning and
@@ -87,9 +90,11 @@ scope.onmessage = (e) => {
       loading = false;
       meter = installMemoryBudget(scope, PROGRAM_MEMORY_BUDGET_BYTES, MEMORY_MESSAGE, { limitWasm: true });
       blockWorkerApis(scope, UNCOUNTED_MEMORY_APIS);
+      locked = true;
       post({ type: "ready" } satisfies LoadReply);
     }, loadFailed);
     return;
   }
-  if (msg.type === "tick" && runner) post(runner.handle(msg));
+  // Only once locked down: a load that reported a failure and then finished anyway never runs user code.
+  if (msg.type === "tick" && runner && locked) post(runner.handle(msg));
 };
