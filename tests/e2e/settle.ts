@@ -23,6 +23,8 @@ export async function settled(page: Page, timeoutMs = 10_000): Promise<void> {
     const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
     const running = () =>
       document.getAnimations().filter((a) => {
+        // Paused animations are skipped: nothing in the app pauses one today. If something ever
+        // does, treat it here, or an audit would read it mid-fade.
         if (a.playState !== "running" && !a.pending) return false;
         const end = a.effect?.getComputedTiming().endTime;
         return typeof end === "number" && Number.isFinite(end);
@@ -40,7 +42,7 @@ export async function settled(page: Page, timeoutMs = 10_000): Promise<void> {
         return now.map((a) => {
           const target = (a.effect as KeyframeEffect | null)?.target;
           const name = a instanceof CSSTransition ? a.transitionProperty : a instanceof CSSAnimation ? a.animationName : "animation";
-          return `${name} on ${target ? target.id || target.className || target.tagName : "?"}`;
+          return `${name} on ${target ? target.id || target.getAttribute("class") || target.tagName : "?"}`;
         });
       }
       await Promise.race([Promise.all(now.map((a) => a.finished.catch(() => undefined))), new Promise((r) => setTimeout(r, left))]);

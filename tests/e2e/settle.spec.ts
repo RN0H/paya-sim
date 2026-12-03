@@ -25,6 +25,9 @@ for (const [from, to] of [
     await settled(page);
     const before = await page.locator("#pause").evaluate((el) => getComputedStyle(el).backgroundColor);
 
+    // Stretch the fade to 3 s, so it is certainly still running when we look, even on a slow
+    // machine, and so settled() is shown to wait far longer than the old fixed 300 ms sleep.
+    await page.addStyleTag({ content: ":root { --motion-fast: 3000ms !important; }" });
     await page.emulateMedia({ colorScheme: to });
     // The switch starts fades (this is what the audits used to catch mid-way).
     const fading = await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSTransition && a.playState !== "finished").length);

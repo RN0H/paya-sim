@@ -2047,3 +2047,17 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     cache (readable back only by timing now); `Blob` memory isn't counted.
     Only Chromium runs the e2e walk: a global Safari won't let us remove would
     stay reachable there (owner check on the iPhone).
+- 2026-12-03 (fix #116, share & policy lane): the accessibility audits no
+  longer flake on colour fades. No milestone box was open in this lane that
+  an agent can finish (A6 box 2 waits on the owner's "on open" vs "on tap"
+  call; A7 waits on a walking brain) and no `sev:high` issue was open, so
+  this fixes the oldest open `sev:medium` lane issue with a clear, local
+  fix (it made `npm run check` red for every builder about once a run).
+  - Every axe audit first calls `settled(page)` (`tests/e2e/settle.ts`): it
+    waits for the page's CSS transitions and animations to finish, and
+    throws, naming what's still moving, after 10 s. The walkway's fixed
+    300 ms sleep uses it too. `tests/e2e/settle.spec.ts` pins it down.
+  - Left: #174 (plain arrays escape a program's memory budget) needs an
+    owner call: a real limit means running JavaScript programs in a metered
+    interpreter (for example QuickJS), a new dependency and a change to how
+    every program runs.
