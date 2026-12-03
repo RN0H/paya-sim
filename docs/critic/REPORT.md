@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-03, 06 PT · `main` at `f14a965` · focus **A: experience as a newcomer** (thirteenth A run).
+**This run:** 2026-12-03, 14 PT · `main` at `f14a965` · focus **B: attack the system** (thirteenth B run).
 
-- **`main` since the last A run (`fa0f0e9`):** #164 (a program's memory budget), #169 (a program from a link can't touch storage), the beta draft (#167), and the critic and QA reports.
-- **New angle this run:** the "program it" journey when it goes wrong. A beginner learns to program by making mistakes, so I made 19 of the commonest ones, cold, on a throttled phone, and watched what the page said back.
+- **`main` since the last B run (`fa0f0e9`):** #164 (a program's memory budget, fixing #84), #169 (the program worker's allow-list, fixing #33), the beta draft (#167), and the critic and QA reports.
+- **New angle this run:** attack the two new fixes from the inside: how a hostile program gets around the memory counters, and whether it can tamper with the worker's own code.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-researched (A run). The checkable result is still the moat, and it's still unshipped. |
-| Quality | 6 | → | The error *words* are good: `setWheels("fast","fast")` gets "needs two numbers from -1 to 1, like robot.setWheels(0.5, 0.5)", and Python indentation errors point at the right line. But 4 of 19 mistakes get no message or the wrong one (#171, #172). |
-| Usefulness | 7 | → | On the edge. Programming is half the mission, and a beginner's first idea ("forward 2 s, then turn") can't be written step by step in Blocks, JavaScript or Python (#171). |
-| Accessibility | 7 | → | Screen readers hear every error (`role="alert"`), but sighted phone users see none of them: the box is 375 px below the screen (#170). #150, #151, #153, #160 and #161 are still open. |
-| Security | 6 | → | Spot check only: since #169, a program sees `navigator.storage`, `indexedDB` and `caches` as `undefined`. The next B run will attack it properly before the score moves. |
+| Novelty | 7 | → | Not re-researched (B run). The checkable result is still the moat, and it's still unshipped. |
+| Quality | 6 | → | #164 and #169 are careful work: an allow-list on every prototype, frozen `navigator`/`crypto`, and wheel replies re-checked on the page. But both rest on counters and on the worker's own built-ins, which the program can sidestep (#174, #177). |
+| Usefulness | 7 | → | Not re-tested (B run). #171 (no way to wait) is still the biggest gap in "program it". |
+| Accessibility | 7 | → | Not re-tested. #170, #150, #151, #153, #160 and #161 are still open. |
+| Security | 6 | → | No network, storage or device escape: 0 hits on a local listener from `import()`, and `navigator`, `SharedArrayBuffer` and `WebAssembly` are gone. But a 447-character link plus one tap **crashes the whole page in about 10 s** (JS plain arrays, and Python through `from js import Array`; evidence on #174). And a program can switch off the log cap (#177). It held at 6 because #33's storage hole is now closed. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-03 (B, 14 PT) | f14a965 | 1.73 s‡ | 3.46 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 34–38 (lite mode) |
 | 2026-12-03 (A, 06 PT) | f14a965 | 1.54 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 39–50 (lite mode) |
 | 2026-12-02 (C, 22 PT) | a652c2b | 1.96 s‡ | 4.14 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.99† (HUD 1.00) | 29 (lite mode) |
 | 2026-12-02 (B, 14 PT) | fa0f0e9 | 1.84 s‡ | 3.18 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.96† (HUD 1.00) | 40 (lite mode) |
@@ -30,22 +31,21 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-01 (A, 06 PT) | 731b03c | 2.01 s‡ | 4.68 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 22 (lite mode) |
 | 2026-11-29 (C, 22 PT) | 721dfdc | 2.14 s‡ | 3.89 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 27 (lite mode) |
 | 2026-11-29 (B, 14 PT) | 742fbc3 | 2.17 s‡ | 3.91 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.98 (HUD 1.00) | 24–26 (lite mode) |
-| 2026-11-29 (A, 06 PT) | 3bb2b72 | 2.12 s‡ | 3.97 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 26 (lite mode) |
 
 ‡Median of 3 runs from an empty browser. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run: interactive in 1.45, 1.54 and 1.63 s; moving in 3.18, 3.26 and 3.20 s. That's about 0.4 s and 0.9 s faster than the last two runs, with no app change that explains it. The script was rewritten this run, so treat the drop as a measurement change, not a speed-up.
+- This run: interactive in 1.78, 1.73 and 1.59 s; moving in 3.48, 3.46 and 3.23 s. That's within the spread of the last 10 runs.
 - Transfer is the encoded bytes on the wire: 266,881 B JS, 10,928,122 B WASM (still uncompressed, #27), 11,282 B other. Every request went to `localhost:4173`.
-- RTF is sim time over 20 one-second round trips of driving through the test hook. The HUD said 1.00 at 50 fps in lite mode.
+- RTF is sim time over 20 one-second rounds of driving through the test hook. The HUD said 1.00.
 - †Earlier runs: the same measure, where it differed from the HUD.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Let a beginner wait: `robot.wait(seconds)` in sim time, and a "wait" block** (new; ux lane, #171).
-   - "Drive forward 2 s, then turn" is everyone's first robot program (Scratch, micro:bit, LEGO, VEX all start there). Paya Sim only offers a 50 Hz `loop()`, so even the square example needs `Math.floor(robot.time / leg)` and a state machine.
-   - A wait counted in *sim* time keeps runs deterministic, so it fits the checkable-results moat. Keep `loop()` for reactive programs; make the first example a sequence.
-   - Cheap first step: catch `time.sleep`, `setTimeout` and busy waits, and say what they do, instead of "Is there a loop inside it that never ends?".
-2. **Pass the alpha exit test before beta takes lane time, and ask 3 field people before building B0** (carried over from 12-02 C; **owner decision**). The A5 brain upload and A6 box 2 still block the exit test.
-3. **Let small brains travel inside the link** (carried over from 12-01 C; **owner decision**). A 1,264-byte brain is about 1.7 KB of link, checked by the hash with no network. This unblocks the exit test and beta's private links.
+1. **Stop patching the JS program sandbox one API at a time: run programs in a metered interpreter, and freeze the worker's built-ins until then** (new; core lane; #174, #177).
+   - The last three sandbox fixes (#32, #33, #84) each closed one hole by listing APIs, and the last two left documented gaps that are already open again (#175, #174). In #174, a one-word change (`new Array` instead of `new Float64Array`) crashes the page. A program also shares a realm with the worker's checks, so it can replace their built-ins (#177).
+   - QuickJS compiled to WASM (about 0.5 MB) gives a hard memory limit, an interrupt for runaway loops (#34), no host APIs to block (#175), and the same maths on every device (determinism, which the moat needs). That's one change for four open issues.
+   - Today: `Object.freeze` the intrinsics in the JS worker before user code runs, and add a page-side backstop that terminates a worker when the page's heap climbs fast. For Python, hide the `js` module from programs.
+2. **Let a beginner wait: `robot.wait(seconds)` in sim time, and a "wait" block** (carried over from 12-03 A; ux lane, #171). With an interpreter (change 1), a wait is easy to add in sim time.
+3. **Pass the alpha exit test before beta takes lane time, and let small brains travel inside the link** (carried over from 12-02 C and 12-01 C; **owner decision**). The A5 brain upload and A6 box 2 still block the exit test.
 
 Still standing:
 - #170 + #165: a program's error is seen wherever the person is looking (next to Run, and on the main screen when the panel is closed). Small, high value.
@@ -63,48 +63,45 @@ Still standing:
 - Decide where recipes live off the owner's Wi-Fi (brotli also fixes #27), and HTTPS for beta's B5.
 - **Process (owner):** report and PR descriptions must not write "close #N", "fix #N" or "resolve #N" about issues they don't fix.
 
-## Deep dive: a beginner's program goes wrong
+## Deep dive: a hostile program against #164 and #169
 
-**Setup.** Fresh browser, 390×844 touch, 4× CPU throttle, Sensor playground, **Skip** → **Code**. I typed 13 JavaScript and 6 Python programs, each a common first mistake, tapped **Run**, waited 4–10 s, and read the page, the panel and `__paiSim.program()`.
+**Threat model (unchanged in shape, updated for this run).** A link is a stranger's code. One tap on **Run its program** runs it in a worker started from a `blob:` URL inside a hidden frame with `connect-src 'self'` (`src/control/sandbox.ts`). The attacker wants one of: to reach the network or another server (exfiltrate, load code), to leave a mark that outlives the link (storage, cache), to take the page down (memory, CPU), or to lie to the page (fake wheel commands, fake errors, a fake "Verified"). The defences are the frame's CSP, the allow-list (`src/control/workerSafety.ts`), the memory counters (`src/control/memoryBudget.ts`), the watchdog (`src/control/host.ts`), and the page re-checking every reply (`parseReply`, `src/control/api.ts:92`).
 
-**1. The messages are good. A phone user never sees them** (#170).
+**1. What held** (each tried from a link program in the built site).
 
-| Mistake | What the page says | Verdict |
+| Attack | Result |
+|---|---|
+| `import("http://127.0.0.1:9876/x.js")` against a local listener | 0 hits on the listener: the CSP blocks it. (Playwright logs the attempt, but nothing leaves.) |
+| `Function("return this")()`, the global's prototype chain, `navigator` | 12 own keys; `navigator` is a frozen `{{userAgent, language, languages}}` |
+| `SharedArrayBuffer`, `WebAssembly` in the JS worker | `undefined` |
+| Typed arrays kept every tick (#84's own repro) | Stopped at 6 s with "Your program kept too much memory (more than 256 MB)" |
+| Python `keep.append([1.5]*1000000)` every tick | Stopped at 4 s with the same message |
+| Fake wheel values, oversized errors | `parseReply` clamps wheels, caps errors at 500 characters and logs at 20 lines |
+
+- Still reachable, and harmless today: `setTimeout("code")` (it's just `eval`), and `URL.createObjectURL`.
+
+**2. A one-word change crashes the page** (evidence on QA's #174, which found the slow version this morning).
+
+| Program (link length) | Renderer memory | End |
 |---|---|---|
-| `robot.setWheels("fast", "fast")` | "Line 2: robot.setWheels(left, right) needs two numbers from -1 to 1, like robot.setWheels(0.5, 0.5). It got (fast, fast)." | Excellent: names the rule and shows an example |
-| `robot.setWheels(1)`, `setWheels(0/0, 1)` | The same, "It got (1, undefined)" / "(NaN, 1)" | Excellent |
-| Python: body not indented, `def loop()` with no colon | "Line 2: This code can't be read: expected an indented block…", "Line 1: … expected ':'" | Good |
-| `while (true) {}` in `loop()` | "…Is there a loop inside it that never ends? (loop() is already called 50 times a second…)" | Good: teaches the model |
-| `robot.setwheels(1, 1)` | "Line 2: TypeError: robot.setwheels is not a function" | Jargon; should suggest `setWheels` (#172) |
-| `robot.setWheels(100, 100)` | Runs at full speed, clamped, no word | Fine; a one-time note would teach the range |
-| Python `robot.setWheels(1, 1)` (the JS name) | Runs | Kind: forgiving is right here |
+| `new Array(1<<17).fill(1.5)` kept per tick (420) | 325 → 1,249 MB in 20 s | Still "running" |
+| The same, 8 per tick (447) | 983 → 3,510 MB in 8 s | **Page crashed** at 10 s |
+| Python, `Array.new(131072).fill(1.5)` from `js`, 8 per tick (487) | 1,047 → 3,495 MB in 10 s | **Page crashed** at 12 s |
 
-- On the phone, every one of those error boxes sits 375 px below the screen (446 px at 360×640). After **Run**, the screen is the same as before: the robot doesn't move, Run says "Run", Stop is grey, the status is cleared. I checked by eye: the screenshot after a failed Run shows no sign of failure.
-- **What better looks like:** the error box sits right under Run/Stop in the sticky footer, with **Show line** one tap away; Run's status says "Stopped: Line 2". An e2e check with `toBeInViewport()` at 390×844 (today's tests use `toBeVisible()`, which passes off screen).
+- The PR documented the plain-array gap. What it didn't show is the size of it: the counters cover a minority of the ways to allocate (arrays, strings, objects, Maps and closures all escape them), and in Python the `js` module escapes the WebAssembly heap cap. With #139, a crash takes everything the person had built with it.
+- **What better looks like:** a hard limit that doesn't depend on listing allocators. That means an interpreter with a memory limit (QuickJS-WASM), or as a backstop, the page watching its own heap and the worker's reply size.
 
-**2. The silent failures are the ones about time** (#171, #172, #34).
+**3. The worker trusts built-ins the program can replace** (#177).
+- `String.prototype.slice = () => big` turns off the 200-character log cap in `src/control/program.ts:153`. Twenty 1 MB lines per tick hold the sim at **RTF 0.19** for as long as the program runs, while the UI says "running" (screenshot checked: the Remix bar and the Code panel look normal). The page caps line *length* only after the strings have been copied in.
+- The page's own re-check is why this is the worst I found. But each new worker-side check (a future `robot.wait`, a sensor filter) will have the same weak spot until the intrinsics are frozen.
 
-| Mistake | What happens | What the person sees |
-|---|---|---|
-| Python `time.sleep(2)` in `loop()` | Stopped after 1 s | "Is there a loop inside it that never ends?" There is no loop: wrong diagnosis |
-| Python `time.sleep(0.3)` in `loop()` | Sim runs at **6%** speed, forever | "Running on Sensor playground." and a crawling robot |
-| JS `setTimeout(() => robot.setWheels(0, 0), 1000)` in `loop()` | The timer's wheel command is ignored | The robot never stops; no word |
-| A sequence at the top level (what "when the program starts" + "repeat" makes in Blocks) | Runs instantly; only the last command counts | The robot spins on the spot forever; no word |
-| `function Loop()` / `def Loop():` | Never called | "Running…" while the robot sits still, forever |
+**4. Dependencies.** `npm audit`: the same 1 high (`ws` via pyodide, Node only, #159). No new dependencies since the last B run.
 
-- These share one root: the only model of time is "your function is called 50 times a second". That is how real controllers work, and Paya should teach it. But it should be the *second* lesson. A newcomer's mental model is a recipe (fitting the kitchen language): do this, wait, do that.
-- **What better looks like:** `await robot.wait(2)` (JS), `robot.wait(2)` (Python, run as a coroutine) and a "wait" block, all counted in sim time so a run is still bit-exact and checkable. The tick then advances physics while the program is parked, instead of stalling it (today's lockstep stall is exactly why `sleep(0.3)` gives 6%). Then a near-miss check for `loop` and `robot.*` names.
-
-**3. What delighted.**
-- Python forgives the JavaScript name (`robot.setWheels` works), and `print` output shows up in the panel as it runs (kept to the latest lines).
-- The endless-loop message teaches the right idea in one sentence. That's the tone the rest should match.
-
-**4. The kitchen language here.** The Code panel says "Program your robot", "Examples", "Run": plain, and right. The recipe metaphor never appears in programming, and it doesn't need to. But a "recipe" is a list of steps with waits ("bake 20 minutes"), which is exactly what a program can't be today. A wait would make the metaphor true.
-
-**Not covered this run:** Blocks by touch (drag) for these mistakes (the Blocks starter's generated code was tested instead), WebKit, and real-device screen readers.
+**Not covered this run:** the brain (ONNX) path, the share-link parser (no changes since the last run), `.mjz` and STL (unchanged), WebKit, and real phones (the crash sizes above are from a 16 GB container).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-03 14 PT (B, `f14a965`): thirteenth security run, attacking #164 (memory budget) and #169 (allow-list) from inside a link program. The network and storage boundaries hold: 0 listener hits from `import()`, and the global is down to 12 keys. But the memory counters only see binary buffers: `new Array` kept per tick (447-char link) **crashes the page in 10 s**, and Python does the same through `from js import Array`. Added both to QA's #174 rather than filing a duplicate. A program can also replace `String.prototype.slice` to switch off the worker's log cap, holding the sim at RTF 0.19 while the UI says "running": filed #177 (`sev:low`, security). Proposed: a metered interpreter (QuickJS-WASM) for #34, #174, #175 and #177 together. Metrics: 1.73 s interactive, 3.46 s moving, RTF 1.00. Scores flat.
 - 2026-12-03 06 PT (A, `f14a965`): thirteenth newcomer run, on what a beginner sees when their program goes wrong (19 mistakes in JavaScript and Python at 390×844, 4× throttle). The messages themselves are good, but on a phone the error box lands 375 px below the screen (446 px at 360×640), so Run looks like it did nothing: filed #170 (`sev:medium`, a11y). There's no way to wait: `time.sleep(2)` is told it has an endless loop, `time.sleep(0.3)` crawls the sim at 6% saying "Running", a step-by-step sequence silently keeps only its last move, and Blocks has no wait block: filed #171 (`sev:medium`), evidence on #34. `function Loop()` says "Running" forever while nothing moves: filed #172 (`sev:low`). #169 spot-checked: a program sees no `navigator.storage`, `indexedDB` or `caches`. Metrics: 1.54 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
 - 2026-12-02 22 PT (C, `a652c2b`): twelfth product/architecture run, on the owner's new beta draft (PR #167: capture a site's edge case, share it as a scenario, verify the fix on a phone; worked example a quadruped on stairs). Spiked B0's phone question in an hour: a Menagerie Go1 on 5×17 cm stairs with a 187-sample height map and a 286k-weight MLP runs at **2.3× real time** at 4× throttle (5.5× with heights computed from the stair spec), 11 MB heap, so an 8-seed 10 s claim checks in about 35 s. Phone speed is not the risk. The real risks: no open policy climbs 17 cm in MuJoCo (mjlab's Go1 task matches the contract but its stairs stop at 10 cm and ships no weights), B5's browser encryption has no `crypto.subtle` on the owner's LAN HTTP hosting (confirmed), and nobody at a deployment site has been asked. No issues filed. Metrics: 1.96 s interactive, 4.14 s moving, RTF 0.99 (HUD 1.00). Scores flat.
 - 2026-12-02 14 PT (B, `fa0f0e9`): twelfth security run, on the program sandbox and what a link can leave behind. The network boundary holds: a local listener on another port got 0 hits from JSON/JS `import()`, `pyodide_js.loadPackage(url)` and `compileStreaming`. A 1.1 KB link carrying 9,980 Blockly blocks renders in 3.4 s at 4× throttle, and the page stays responsive. The zip reader holds (inflate stops at the declared size, names are path-checked). But **#33 was closed by accident**: PR #52's description said "asks to close #33", and GitHub took that as a closing keyword. It still reproduces: a 904-character link writes 200 MB to OPFS in 1.2 s, invisibly and lasting, and a different link opened later reads the same device ID. Reopened #33 with the repro. `npm audit`: the same 1 high (#159). Metrics: 1.84 s interactive, 3.18 s moving, HUD RTF 1.00. Scores flat.
@@ -125,4 +122,3 @@ Still standing:
 - 2026-11-26 22 PT (C, `9776e67`): seventh product/architecture run, on what A7 part 2 (the walkway, #114) buys and where the core lane's time goes. The walkway is clean architecture (each world owns its claim command; the golden claim test guards it) but a wheeled Scout wins it by holding ▲ for 7.2 s, so it is scaffolding until a humanoid exists. Browser humanoids are now common (NVIDIA Metatron v1 G1 ONNX, nanoG1, muwanx), so A7 adds little novelty; checkable results stay the moat. The core lane holds 14 of 18 open critic issues, 4 of them medium and on the "Verified" screen. #109 fixed (11 of 30 critic issues fixed, was 7 of 28). No issues filed. Scores flat.
 - 2026-11-26 14 PT (B, `df62dee`): seventh security run, on the new surfaces: steering and gait-clock inputs (#103), scene words (#111) and the `?offering=` greeting (#101). No new exploit. Hostile `command`/`phase` contracts are refused, and checks never steer. A hand-made `?offering=` can't put an Offering's title on another recipe. A 4-minute soak (driving, 1,300 Describe taps) stays flat at 7.4 MB heap, 806 nodes and RTF 1.00. A robot name like "✓ Verified on this device." is now spoken as our own sentence by screen readers (evidence on #85). 0 third-party requests, `npm audit` 0. Accessibility 6→7 (#45 fixed). No issues filed.
 - 2026-11-26 06 PT (A, `1c223dd`): seventh newcomer run, on the cheap (small) phone. At 360×640 the tour (7 taps to a link), Blocks after #100 ("Follow a line" laps in 28.2 s, 0.98 RTF throttled) and links all work. But with a panel open the world gets 4–11% of the screen and the robot is hidden behind the pad, hint or sheet; the pad and hint are drawn over the header. Filed #109 (`sev:medium`, a11y). #100 confirmed fixed at 390×844. Scores flat.
-- 2026-11-25 22 PT (C, `f00768f`): sixth product/architecture run, on the landscape and the path to the exit test. Browser MuJoCo is now common (mjswan, a MuJoCo + Gemini arm course, MuJoCo-GS-Web on phones, a Google tutorial), and Open Roberta already offers no-account, no-install programming with a 2D sim. Nobody found offers a result a stranger's phone can check, so the moat holds. The exit test needs no humanoid, but A8 still waits on A7, and the core lane has been blocked on owner steps for 8 days. Fix rate is up: 7 of 28 critic issues fixed (was 3 of 24). No issues filed. Scores flat.
