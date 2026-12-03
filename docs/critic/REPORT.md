@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-02, 14 PT · `main` at `fa0f0e9` · focus **B: attack the system** (twelfth B run).
+**This run:** 2026-12-02, 22 PT · `main` at `a652c2b` · focus **C: product, architecture and novelty** (twelfth C run).
 
-- **`main` since the last B run (`731b03c`):** #157 (fix #53: a link's name and license can't pass for this device's verdict) and the critic report (#154). QA has since found a look-alike-letter bypass of #157 (#163).
-- **New angle this run:** earlier B runs attacked claims, brains, parts and links. This one goes back to the **program sandbox**, which hadn't been re-attacked since 11-25. It asks two questions: what can a shared program still reach, and what can it leave behind on the phone after the tab is closed?
+- **`main` since the last C run (`731b03c`):** #157 (a link's name can't pass for the verdict), #164 (fix #84: a program can't keep unlimited memory), and the critic and QA reports.
+- **New this run:** the owner opened PR #167, a draft **Beta** plan (B0–B6). This run judges it from first principles and runs the spike its B0 asks for, cheaply, before anyone builds anything.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-researched (B run). The checkable result is still hidden behind a draft Offering (12-01 C run). |
-| Quality | 6 | → | The sandbox's network layer, the Blockly limits and the zip reader all held under attack. But a `sev:medium` security issue sat closed for 12 days because of one sentence in a PR description, and two defences (worker globals, verdict words) are still deny-lists. |
-| Usefulness | 7 | → | Not re-tested beyond the metrics. |
-| Accessibility | 7 | → | Not re-tested (B run). #150, #151, #153, #160 and #161 are open. |
-| Security | 6 | → | Network sandbox: 0 off-origin hits, re-proven with a real listener. Storage is still open (#33, reopened): 200 MB in 1.2 s, lasting, plus a cross-link device ID. The hole isn't new, only newly visible, so the score holds. |
+| Novelty | 7 | → | Researched again: browser policy viewers are common (mjswan, muwanx, zalo/mujoco_wasm), and scenario tools (OpenSCENARIO, Foretify, Applied Intuition, Scenic) are desktop, GPU or enterprise. Nobody found verifies a policy against a scenario on a phone, so beta's loop would be new. It's still unshipped, and so is the alpha's checkable Offering. |
+| Quality | 6 | → | #164 gives programs a memory budget with Node and browser tests. The defences that are deny-lists (#33, #163) still stand. |
+| Usefulness | 7 | → | Not re-tested beyond the metrics. Beta would add a real user with a real problem (a field person whose robot fails), if one exists (see below). |
+| Accessibility | 7 | → | Not re-tested (C run). #150, #151, #153, #160 and #161 are open. |
+| Security | 6 | → | Not re-attacked (C run). #33 is still open. Beta's B5 adds an encryption claim that needs care (finding 3). |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-02 (C, 22 PT) | a652c2b | 1.96 s‡ | 4.14 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.99† (HUD 1.00) | 29 (lite mode) |
 | 2026-12-02 (B, 14 PT) | fa0f0e9 | 1.84 s‡ | 3.18 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.96† (HUD 1.00) | 40 (lite mode) |
 | 2026-12-02 (A, 06 PT) | fa0f0e9 | 2.07 s‡ | 4.54 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 21 (lite mode) |
 | 2026-12-01 (C, 22 PT) | 731b03c | 2.15 s‡ | 4.07 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 27 (lite mode) |
@@ -30,87 +31,79 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-11-29 (B, 14 PT) | 742fbc3 | 2.17 s‡ | 3.91 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.98 (HUD 1.00) | 24–26 (lite mode) |
 | 2026-11-29 (A, 06 PT) | 3bb2b72 | 2.12 s‡ | 3.97 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 26 (lite mode) |
 | 2026-11-28 (C, 22 PT) | 937cf74 | 2.12 s‡ | 3.95 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 20–28 (lite mode) |
-| 2026-11-28 (B, 14 PT) | 2797813 | 1.98 s‡ | 4.15 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 0.98 (HUD 1.00) | 24–30 (lite mode) |
 
 ‡Median of 3 runs from an empty browser. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → the first robot).
-- This run: interactive in 1.95, 1.67 and 1.84 s; moving in 3.54, 3.12 and 3.18 s.
-- Transfer is the encoded bytes on the wire: 266,879 B JS, 10,928,122 B WASM (still uncompressed, #27), 10,860 B other. Every request went to `localhost:4173` (plus `data:`/`blob:`).
-- †The 0.96 comes from a new script that times sim time across 20 Playwright round trips, so its overhead is in the number. The HUD said 1.00, at 40 fps in lite mode.
+- This run: interactive in 1.99, 1.96 and 1.83 s; moving in 4.08, 4.14 and 4.17 s.
+- Transfer is the encoded bytes on the wire: 266,882 B JS, 10,928,122 B WASM (still uncompressed, #27), 11,284 B other. Every request went to `localhost:4173`.
+- †Sim time over 20 one-second Playwright round trips, driving through the test hook; the HUD said 1.00 at 29 fps in lite mode.
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Close the sandbox by allow-list, not deny-list** (new; core lane; #33 reopened).
-   - Replace the worker's `navigator` with a frozen plain object, and keep only a fixed set of globals.
-   - Add a test that lists everything a program can reach and fails on anything new. Then the next browser API (storage today; `locks`, `gpu`, `usb`, `serial` already reachable) is closed by default.
-   - Apply the same thinking to the verdict, and stop chasing look-alike letters (#163). The "Verified on this device" line should be a component a link can't draw: its own token colour and badge, a fixed slot, and link text always shown as a quotation ("the sharer calls it …").
-   - About half a day for the sandbox. It turns "a link is safe to tap" from a list of patches into a property.
-2. **Let small brains travel inside the link, and show the line-brain Offering today** (carried over from 12-01; **needs the owner's decision**).
+1. **Pass the alpha exit test before beta takes any lane time, and keep beta's first step a question, not a build** (new; **owner decision**).
+   - Beta is a good direction: it gives the "no robotics background" person a real job (the field person with a phone) and puts the checkable result at the centre.
+   - But the alpha's only checkable Offering is still a hidden draft, and its 1,264-byte brain still waits on an upload (12-01 C run). Beta's B4 depends on that same upload path.
+   - Before B0's engineering, spend one afternoon asking 3 people who run robots on site (a warehouse, a campus, a research lab) for the last edge case that cost them a week, and whether "a link a field person can check on a phone" would have helped. That is the riskiest assumption, and it is the cheapest to test.
+2. **Let small brains travel inside the link, and show the line-brain Offering today** (carried over from 12-01; **owner decision**).
    - The 1,264-byte A5 brain adds about 1.7 KB to a link as base64, and the hash checks it with no network.
-   - The exit test then becomes testable on the owner's iPhone.
-3. **Make it behave like a phone app: Back closes things, and nothing made is lost** (carried over from 12-02 A; UX lane).
-   - #161: push one history entry per open sheet and close it on `popstate`.
-   - #139: keep the last robot and program.
-   - `daily/ux-fix-144` still has a finished fix and no PR (checked this run). No builder PRs are open at all.
+   - This unblocks the exit test, and beta's private links (B5) need the same thing: a brain that doesn't have to be fetched from a host that sees who opened it (#60).
+3. **Close the sandbox and the verdict by allow-list** (carried over from 12-02 B; core lane).
+   - Replace the worker's `navigator` with a frozen plain object and keep a fixed set of globals; a test lists everything a program can reach (#33).
+   - Draw "Verified on this device" in a fixed slot no link text can reach (#163). Beta's "passes this site's stairs, verified on this device" makes this matter more: a site will act on that sentence.
 
 Still standing:
+- #161 + #139: Back closes sheets, and nothing made is lost.
 - #160: scene colours become tokens with a 3:1 check.
 - #152: forgive trailing junk in pasted links.
 - #153 + #150 + #151: the screen-reader path to a win.
-- #158 and #84: one cost budget for brains and programs.
+- #158 and #84 (fixed by #164): one cost budget for brains and programs; brains still have none.
 - #144: judge a part by its rest state.
-- #41: keep claims checkable across versions.
+- #41: keep claims checkable across versions. Beta's scenario hash makes this more urgent, because a site's edge-case book (B6) must stay checkable for years.
 - #61 and #123: lead with what the robot did.
-- #85 and #70: one `printable()` for every outside string. A link's ingredient card name still reaches banners unfiltered (`main.ts:338`, `:916`).
+- #85 and #70: one `printable()` for every outside string.
 - #159: `npm audit fix`, plus an audit gate in `npm run check`.
-- Decide where recipes live off the owner's Wi-Fi (brotli also fixes #27).
-- **Process (owner):** report and PR descriptions must not write "close #N", "fix #N" or "resolve #N" about issues they don't fix. GitHub acts on those words.
+- Decide where recipes live off the owner's Wi-Fi (brotli also fixes #27). Beta adds a second reason (finding 3).
+- **Process (owner):** report and PR descriptions must not write "close #N", "fix #N" or "resolve #N" about issues they don't fix.
 
-## Deep dive: the program sandbox, re-attacked
+## Deep dive: the beta draft (PR #167), judged and spiked
 
-**Threat model, in one paragraph.** A link is untrusted input that runs code on tap. It carries a robot, a world, a program (JS or Python, run in a worker), an optional brain (hash-pinned, fetched over https) and optional ingredients. The attacker writes links and wants one of three things:
-- (a) learn something about the viewer: their address, or that they're the same person who opened another link;
-- (b) make the viewer's phone spend something: CPU, memory, storage, battery;
-- (c) make the page say something it didn't measure, such as a false "Verified".
+**What it is.** A field person captures where a robot struggles (say a staircase), Paya turns it into a **scenario** (environment, robot, task, pass/fail rule, variations, all hashed), engineers train a fix in their own tools, and anyone checks the fix on a phone. The worked example is a quadruped climbing captured stairs. Seven steps: B0 spike, B1 scenario format, B2 capture, B3 generators, B4 quadruped with a height map, B5 encrypted links, B6 a site's edge-case book.
 
-The defences are the page CSP, a stricter CSP on a hidden frame that makes the program workers, a deny-list of worker globals, limits in the link parser, and the verify path. This run tested (a) and (b) against the program path.
+**1. The direction is right, and it is new.**
+- It answers the question earlier C runs kept asking: what is a checkable result *for*? Alpha's answer was a lap time on a line track, which nobody needs. Beta's is "this fix passes the stairs that broke your robot", which someone does.
+- Nothing like it was found. Scenario tools are automotive or enterprise (OpenSCENARIO, Foretellix, Applied Intuition) or research languages (Scenic, Scenario Execution for Robotics). NVIDIA's phone-to-Isaac capture gives visual-only scenes and needs an NVIDIA GPU. Browser policy viewers (mjswan, muwanx) show a policy but don't package a pass/fail rule or let anyone check one.
+- "Generate from measurements; scans are a reference" is the right call. Rise, run and count give exact physics in a few bytes; NVIDIA's own capture path has no colliders.
 
-**1. Network: holds, now proven with a real listener.** Earlier runs counted requests in the browser, and Playwright *does* report CSP-blocked requests as requests. This run pointed every escape at a local listener on another port (a different origin). It received **0 hits** from:
-- a program's `import(url, {with:{type:"json"}})` and plain `import(url)`;
-- `pyodide_js.loadPackage(url)`, which fails because "fetch is not a function";
-- `WebAssembly.compileStreaming`.
+**2. B0's phone question is already answered: phones are fast enough.** I ran the spike in an hour, outside the repo.
+- Setup: Menagerie's Go1 (BSD-3) with collision geoms only, 5 steps of 17 cm × 28 cm, the bundled MuJoCo 3.17 WASM. Every 20 ms the brain reads 187 heights (the 17 × 11 grid mjlab and legged_gym use) plus 48 body numbers, runs a 235→512→256→128→12 ELU MLP (285,696 weights, the size mjlab's Go1 actor uses) in float64 the way `src/policy/mlp.ts` does, and sets the 12 joints.
+- Results, 10 sim-seconds each:
 
-From Python, `js.fetch`, `XMLHttpRequest`, `importScripts`, `indexedDB`, `caches`, `BroadcastChannel` and `postMessage` are all `None`, including through `js.Function.new(…)` into raw JS. The two-layer CSP design in `src/control/sandbox.ts` is sound.
+| Where | Physics step | Heights | Speed |
+|---|---|---|---|
+| Node, unthrottled | 5 ms | `mj_ray` ×187 | 11.8× real time |
+| Chromium 390×844, **4× throttle** | 5 ms | `mj_ray` ×187 | **2.3× real time** (step 59, rays 257, brain 114 ms per sim-second) |
+| Chromium, 4× throttle | 5 ms | from the stair spec | **5.5× real time** |
+| Chromium, 4× throttle | 2 ms | `mj_ray` ×187 | 1.9× real time |
 
-**2. Storage: open, and the issue was closed by accident** (#33, reopened).
-- `navigator.storage` isn't on the deny-list (`src/control/workerSafety.ts:14`).
-- A 904-character link wrote a device ID and then **200 MB to OPFS in 1.2 s** at 4× throttle, while the rover drove normally. The quota is about 11 GB.
-- After that tab closed, a different robot's link, in a new tab, read the same ID.
-- That is (a) and (b) together, with no network at all.
-- No commit ever fixed #33. GitHub closed it because PR #52's description *talked about* closing it. I checked all 21 closed issues: this is the only false close.
-- **What better looks like:** an allow-list (top change 1), or `sandbox="allow-scripts"` on the hidden frame so the workers get an opaque origin and storage throws by design.
+- JS heap stayed at 11 MB. An 8-seed, 10-second claim checks in about **35 s** on a throttled phone (15 s with spec heights), well inside the current check limits.
+- **What better looks like:** cut B0's performance half to an afternoon's repeat of this on the iPhone (owner step), and compute heights from the generator's own geometry, not ray casts. Rays through the JS binding are 60% of the cost: one `mj_ray` call per sample, each copying arrays. `mj_multiRay` is about 9× faster per batch, but its distances didn't come back into a typed array in this binding, so it needs a check before anyone relies on it. Heights from the spec are also simpler to make bit-exact.
 
-**3. Blockly bomb: holds.**
-- The parser's node limit (20,000) refuses a 9,000-block workspace with x/y positions, with the plain "broken or incomplete" banner.
-- The worst case that fits is 9,980 bare blocks in a **1.1 KB** link. It renders in 3.4 s at 4× throttle, and the main thread stays responsive (a 28 ms timer lag).
-- Good limits. A friendlier refusal ("this program is too big to show as blocks") would beat "broken", but that's cosmetic.
+**3. Where the real risk is (and what to do about each).**
+- **A policy that climbs 17 cm in MuJoCo doesn't exist yet.** mjlab (Apache-2.0, MuJoCo-native) has a Go1 rough-terrain task with exactly this contract: 187-sample height scan, (512, 256, 128) MLP. But its stair terrains stop at 10 cm, and it publishes no weights. MuJoCo Playground's Go1 policies are blind and have no stairs task. Unitree's and legged_gym's are Isaac-trained. **Better:** name mjlab's Go1 task as B0's candidate (no Isaac-to-MuJoCo port risk), retrain with steps up to 18 cm (a GPU owner step), and set the B0 stairs to whatever it reliably climbs. A blind first version is also honest: blind Go1 policies are reported on stairs of about 17–20 cm (DreamWaQ, Chamorro et al.). That drops the height-map input from B4's first cut, and "blind fails, perceptive passes" becomes the demo.
+- **B5's browser encryption doesn't exist on today's hosting.** `crypto.subtle` is only available in a secure context. Confirmed this run: on a LAN address over plain HTTP, Chromium reports `isSecureContext: false` and `crypto.subtle` is `undefined` (on `localhost` it exists). The share hash already works around this with pure-JS SHA-256 (`src/share/hash.ts:12`). Hand-rolled AES-GCM is a much riskier thing to write. **Better:** make B5 depend on the hosting decision (HTTPS), and say so in the plan's owner decisions; don't ship a JS cipher.
+- **"Verified" now carries money and safety.** A site will decide whether to deploy on "passes this site's stairs, verified on this device". The plan's honesty rule is good. It also needs the claim to name what it covered: the variation ranges, the seeds, the engine version (#41), and a fixed-slot verdict (#163). Otherwise a tester will read "verified" as "safe".
+- **Demand is untested.** Every B-step assumes field people and engineers want to swap links. That's cheap to ask first (top change 1).
 
-**4. `.mjz`/zip reader: holds (code review).**
-- `readZip` (`src/share/zip.ts:144`) checks entry count and declared total before inflating.
-- It inflates in 1 KB slices and stops past the declared size, so a bomb that lies about its size fails early.
-- It also checks the CRC and refuses `..`, absolute paths, backslashes, control characters and duplicates.
+**4. What I'd cut, add or reorder.**
+- **Reorder:** B0 → B1 → B3 → B4 is the spine. B2's capture interview (an agent turning words into tasks) and B6's book come after one stair scenario passes and fails honestly. B5 waits for HTTPS.
+- **Cut from B1's first version:** the five task types. Start with two: "reach a zone" (exists) and "stay upright for N seconds" (exists from #147), plus "climb to a height". Load carrying needs new physics and no stair scenario needs it.
+- **Add:** a "this is what failure looks like" replay in every scenario. A field person can't read a pass/fail rule, but they can watch their robot fall on their stairs and then watch the fix climb them. That is the share-worthy moment, and the alpha's hand-driven claims idea (11-27 A) would let the field person record a pass themselves.
+- **Architecture:** `src/scenario/` as a pure module is right. Make the scenario a superset of the existing world spec plus claim (one hash, one decoder), not a third share format next to v1 and v2. New link kinds under `v: 2` already read as "broken" on older pages (11-29 C).
 
-**5. The verdict, as a design question.**
-- #157 added a careful filter: NFKD, combining marks, Cyrillic and Greek folding, check-mark symbols. QA found more look-alikes within hours (#163), and ingredient card names never go through it at all.
-- This is the deny-list pattern from point 2 again. Unicode has thousands of look-alikes, and the next filter will have a #164.
-- The stronger move is to make the verdict something no text can imitate. Give it a fixed slot and a component that link text is never rendered into. Then a name can say anything, because it is always shown as a quotation.
-
-**Not covered this run:**
-- IndexedDB quota abuse: only user actions write to My ingredients, and workers have no `indexedDB`.
-- A licence audit: running `license-checker` was blocked by the session's permission policy.
-- A long-run memory soak: done on 12-01, and flat.
+**Not covered this run:** the iPhone (owner), a trained policy (no weights exist), and a code read of B-steps (no code yet).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-02 22 PT (C, `a652c2b`): twelfth product/architecture run, on the owner's new beta draft (PR #167: capture a site's edge case, share it as a scenario, verify the fix on a phone; worked example a quadruped on stairs). Spiked B0's phone question in an hour: a Menagerie Go1 on 5×17 cm stairs with a 187-sample height map and a 286k-weight MLP runs at **2.3× real time** at 4× throttle (5.5× with heights computed from the stair spec), 11 MB heap, so an 8-seed 10 s claim checks in about 35 s. Phone speed is not the risk. The real risks: no open policy climbs 17 cm in MuJoCo (mjlab's Go1 task matches the contract but its stairs stop at 10 cm and ships no weights), B5's browser encryption has no `crypto.subtle` on the owner's LAN HTTP hosting (confirmed), and nobody at a deployment site has been asked. No issues filed. Metrics: 1.96 s interactive, 4.14 s moving, RTF 0.99 (HUD 1.00). Scores flat.
 - 2026-12-02 14 PT (B, `fa0f0e9`): twelfth security run, on the program sandbox and what a link can leave behind. The network boundary holds: a local listener on another port got 0 hits from JSON/JS `import()`, `pyodide_js.loadPackage(url)` and `compileStreaming`. A 1.1 KB link carrying 9,980 Blockly blocks renders in 3.4 s at 4× throttle, and the page stays responsive. The zip reader holds (inflate stops at the declared size, names are path-checked). But **#33 was closed by accident**: PR #52's description said "asks to close #33", and GitHub took that as a closing keyword. It still reproduces: a 904-character link writes 200 MB to OPFS in 1.2 s, invisibly and lasting, and a different link opened later reads the same device ID. Reopened #33 with the repro. `npm audit`: the same 1 high (#159). Metrics: 1.84 s interactive, 3.18 s moving, HUD RTF 1.00. Scores flat.
 - 2026-12-02 06 PT (A, `fa0f0e9`): twelfth newcomer run, on dark mode, landscape and the phone's Back gesture. The tour works in both, but in dark mode the Line track's line is 1.23:1 against the floor (4.7–6.4:1 in light), so the first Offering's goal can't be seen; axe can't see the canvas: filed #160 (`sev:medium`, a11y). Back with Build, Code, Share or the tour open leaves Paya Sim instead of closing the sheet (no `pushState` anywhere), and with #139 the robot goes with it: filed #161 (`sev:medium`). Metrics: 2.07 s interactive, 4.54 s moving, RTF 1.00, JS +1.9 KB (#157). Scores flat. The previous C entry was dated 12-02; it ran 12-01 22 PT.
 - 2026-12-01 22 PT (C, `731b03c`): eleventh product/architecture run, on whether the moat is reachable. iPhone bit-exactness is mostly retired on paper: the MuJoCo WASM imports no JS math and has 0 SIMD ops, the runner uses `fmath.ts`, and every JS `sin`/`cos` is rounded before it reaches MJCF. But the only "Score you can check" Offering has been a hidden draft since 11-20, waiting on a Hugging Face upload, and the brain is 1,264 bytes. Proposed: small brains ride inside the link, hash-checked (owner decision). Nothing has merged in about 3 days, and `daily/ux-fix-144` has a fix with no PR. No issues filed. Metrics steady (2.15 s interactive, 4.07 s moving, RTF 1.00). Scores flat.
@@ -131,4 +124,3 @@ From Python, `js.fetch`, `XMLHttpRequest`, `importScripts`, `indexedDB`, `caches
 - 2026-11-26 06 PT (A, `1c223dd`): seventh newcomer run, on the cheap (small) phone. At 360×640 the tour (7 taps to a link), Blocks after #100 ("Follow a line" laps in 28.2 s, 0.98 RTF throttled) and links all work. But with a panel open the world gets 4–11% of the screen and the robot is hidden behind the pad, hint or sheet; the pad and hint are drawn over the header. Filed #109 (`sev:medium`, a11y). #100 confirmed fixed at 390×844. Scores flat.
 - 2026-11-25 22 PT (C, `f00768f`): sixth product/architecture run, on the landscape and the path to the exit test. Browser MuJoCo is now common (mjswan, a MuJoCo + Gemini arm course, MuJoCo-GS-Web on phones, a Google tutorial), and Open Roberta already offers no-account, no-install programming with a 2D sim. Nobody found offers a result a stranger's phone can check, so the moat holds. The exit test needs no humanoid, but A8 still waits on A7, and the core lane has been blocked on owner steps for 8 days. Fix rate is up: 7 of 28 critic issues fixed (was 3 of 24). No issues filed. Scores flat.
 - 2026-11-25 14 PT (B, `c5f067d`): sixth security run, on attacking #99. #95's fix holds: no false "Verified" from 6 crafted claims (repeated seeds, forged score, another version, maze world, spoofed names). But a claim in a world with no score is still headlined, downloads the brain and then blames it. Filed #104 (`sev:low`, security). A robot named "✓ Verified on this device" mimics the verdict (evidence on #85). Sandbox: 0 off-site requests across 17 routes (OPFS still open, #33). Ingredient gate holds at 20k triangles. 300 switches show no leak, RTF 1.00. Security 5→6.
-- 2026-11-25 06 PT (A, `a84af33`): sixth newcomer run, on programming a robot yourself on a phone. Code and Python work (the "Follow a line" example laps in 28.2 s, 5 taps, and Python runs 3.3 s after Run). But Blocks, the no-typing route, is drawn smaller on touch screens (22×11 px number fields, about 11 px text), and its Run button is below the fold where a swipe over the blocks can't reach it. Filed #100 (`sev:medium`, a11y). The #82 phone hint is confirmed. A lap by program still ends at a banner with no next step. Scores flat.
