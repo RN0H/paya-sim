@@ -13,6 +13,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
+import { settled } from "./settle";
 import { expect, test, type Page } from "@playwright/test";
 import { encodeShare, type ShareState } from "../../src/share/link";
 import { hashHumanoidSpec, hashRobotSpec, sha256Hex } from "../../src/share/hash";
@@ -49,6 +50,7 @@ async function open(page: Page, url: string): Promise<void> {
 
 /** Run axe on the page as it is now; fail on serious or critical violations. */
 async function audit(page: Page, name: string): Promise<void> {
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const bad = results.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
@@ -727,6 +729,7 @@ test("the accessibility check catches real problems (so a pass means something)"
     p.style.cssText = "color:#ccc;background:#fff;position:absolute;top:60px;left:10px";
     document.body.append(p);
   });
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const ids = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id);
   expect(ids).toContain("button-name");

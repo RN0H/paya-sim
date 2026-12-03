@@ -12,6 +12,7 @@
  * - axe passes, light and dark, phone and desktop.
  */
 import AxeBuilder from "@axe-core/playwright";
+import { settled } from "./settle";
 import { expect, test, type Page } from "@playwright/test";
 import type { Mlp } from "../../src/policy/mlp";
 import { writeSafetensors } from "../../src/policy/safetensors";
@@ -71,8 +72,8 @@ async function open(page: Page, url: string): Promise<void> {
 }
 
 async function audit(page: Page, name: string): Promise<void> {
-  // Colours fade between light and dark (--motion-fast); audit the settled page, not mid-fade.
-  await page.waitForTimeout(300);
+  // Colours fade between light and dark (--motion-fast); audit the settled page, not mid-fade (#116).
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
   expect(bad, name).toEqual([]);
