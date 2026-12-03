@@ -2,14 +2,18 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-02. No open builder PRs. Tested `main` at `fa0f0e9`: #157 (fix #53) merged with its 2 follow-up commits, plus the critic report.
-- **`main` is fully green.**
-  - Unit: 919/919.
-  - e2e: 320 passed and 4 skipped (WebKit), in 31.0 min.
-  - The real-time gates and axe passed, and #116 didn't flake.
-- **#157's fixes hold on `main`.** All 3 of the QA findings from PR #157 are fixed: the picker and the 3D view's label, humanoid names, and look-alike letters.
-- **#85 is closed as fixed.** A link name's right-to-left override no longer reverses our sentence.
-- **New:** #163 (low). A few letter forms still get past the name check and read "VERIFIED": 🅥🅔🅡…, Cherokee Ꮩ, syllabics ᐯ, `V/e/r/…`.
+**Last run:** 2026-12-02 (late). PR #164 (fix #84) reviewed. `main` is still `fa0f0e9`, unchanged since the last run, so I didn't re-run it.
+- **PR #164 (fix #84, a program's memory budget): pass with notes.**
+  - Unit: 946/946.
+  - e2e: 327 passed and 4 skipped (WebKit).
+  - The JavaScript and Python programs that keep memory now stop with a plain message, and the page stays up.
+  - Notes:
+    - A tiny typed array now costs about 2 µs, which halves the speed of a program that makes 5000 of them a tick (low).
+    - Plain arrays, `Blob`s and typed arrays of 64 bytes or less still grow the tab at about 50 MB/s, the gaps the PR documents. I suggested "Part of #84" (medium, scope).
+- **New:**
+  - #165 (medium, ux): a stopped program says nothing on screen while the Code panel is closed.
+  - #166 (low, ux): the "Show line" button shows for errors that have no line.
+  - Both are pre-existing on `main`.
 - **No `sev:high` issues are open.**
 
 ## Milestones
@@ -27,9 +31,12 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 | A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #50 (low), #58 (low); critic #144 (medium), #139 (medium), #140 (low) |
 
 Outside the milestones:
+- #164 (fix #84, the program sandbox) is open: **pass with notes**. Its new issues are #165 (medium) and #166 (low), both in the experience lane.
 - The program real-time gates (#80) passed again this run, the second green run in a row on this runner.
 
 ## Checks on `main` (fa0f0e9)
+
+These are from the previous run. `main` hasn't changed since, so this run didn't repeat them.
 
 - `npm run check` with system Chrome on 2 CPUs.
   - Typecheck and build are OK.
@@ -71,17 +78,19 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 
 - **High:** none.
 - **Medium:**
-  - qa: #116 (core).
+  - qa: #165 (ux, new); #116 (core).
   - critic: #160 and #161 (ux, new; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #84 and #69 (core, security); #75 and #41 (core).
 - **Low:**
-  - qa: #163 (core, new); #155, #117 and #92 (core); #118, #119, #58 and #50 (ux); #30 (core).
+  - qa: #166 (ux, new); #163 (core); #155, #117 and #92 (core); #118, #119, #58 and #50 (ux); #30 (core).
   - critic: #140 and #123 (ux); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
-- **Closed since the last run:**
-  - #53, closed by #157's merge.
-  - #85, closed by QA with evidence: its repro no longer reproduces.
+- **Closed since the last run:** none. #84 will close if #164 merges as `Fixes #84`.
 
 ## Log
 
+- 2026-12-02 (late):
+  - PR #164 (fix #84): **pass with notes**. Unit 946; e2e 327 passed + 4 WebKit skips.
+  - 1 medium (scope) note: plain arrays, `Blob`s and typed arrays under 64 B still grow about 50 MB/s, so "Fixes #84" is premature. 1 low note: about 2 µs of overhead per typed-array `new` (A/B against `main`, 2 runs each).
+  - `main` fa0f0e9 unchanged, not re-run. Filed #165 (medium) and #166 (low), both pre-existing on `main`.
 - 2026-12-02:
   - No open builder PRs. `main` fa0f0e9 (#157 merged with its fixes, plus the critic report): fully green. Unit 919/919; e2e 320 passed + 4 WebKit skips.
   - The #157 QA findings are fixed on `main`. Closed #85 with evidence. Filed #163 (low): a few look-alike letter forms still get past the name check.
@@ -134,7 +143,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - PR #101 (fix #79): **pass with notes**. Unit 726; e2e 247 passed, 1 flaky axe failure that passed 3 of 3 reruns.
   - `main` 6736cc0 is fully green: unit 729; e2e 242 passed + 2 WebKit skips, including the real-time gates.
   - #95 confirmed fixed (evidence on the issue). No new QA issues.
-- 2026-11-24 (run 2):
-  - No open builder PRs. #94 (fix #89) merged unreviewed by QA, so it was checked on `main` a84af33.
-  - Unit 720; e2e 238 passed + 2 WebKit skips; 2 "program keeps real time" gates fail on this container (same cause as #80).
-  - #89 confirmed fixed at 390×844 (evidence on the issue). No new QA issues; critic #95 (high) is open.
