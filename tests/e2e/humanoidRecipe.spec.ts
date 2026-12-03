@@ -11,6 +11,7 @@
  * the humanoid falls with it. "It walks" waits for a real G1 brain (owner).
  */
 import AxeBuilder from "@axe-core/playwright";
+import { settled } from "./settle";
 import { expect, test, type Page } from "@playwright/test";
 import { standardSeeds } from "../../src/policy/score";
 import { testBrain } from "../../src/policy/humanoidTrial";
@@ -71,6 +72,7 @@ async function open(page: Page, state: ShareState): Promise<void> {
 
 /** axe on the page as it is now: zero serious or critical violations. */
 async function audit(page: Page, name: string): Promise<void> {
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.help}`);
   expect(bad, name).toEqual([]);

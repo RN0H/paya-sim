@@ -11,6 +11,7 @@
  */
 import { createHash } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
+import { settled } from "./settle";
 import { expect, test, type Page } from "@playwright/test";
 import { shareUrl, type ShareState } from "../../src/share/link";
 
@@ -76,6 +77,7 @@ test("a part whose joint would jump into the floor is refused, and the rover sta
   expect(Math.hypot(after[0] - before[0], after[1] - before[1], after[2] - before[2])).toBeLessThan(0.02);
 
   await alert.scrollIntoViewIfNeeded();
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id);
   expect(bad).toEqual([]);

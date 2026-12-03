@@ -7,6 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { settled } from "./settle";
 import { expect, test, type Page } from "@playwright/test";
 import { engineNote, type EngineMatch } from "../../src/share/version";
 
@@ -43,6 +44,7 @@ for (const [i, link] of LINKS.entries()) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     if (i === 0) {
       await page.screenshot({ path: `${SHOTS}/engine-version-phone-details.png` });
+      await settled(page);
       const axe = await new AxeBuilder({ page }).analyze();
       expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
     }

@@ -14,6 +14,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
+import { settled } from "./settle";
 import { expect, test, type Page } from "@playwright/test";
 import { STARTER_CODE } from "../../src/control/starters";
 import { decodeShare, shareUrl, type ClaimedResult, type ShareState } from "../../src/share/link";
@@ -55,6 +56,7 @@ async function openUrl(page: Page, url: string): Promise<void> {
 }
 
 async function audit(page: Page, name: string): Promise<void> {
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
   expect(bad, name).toEqual([]);

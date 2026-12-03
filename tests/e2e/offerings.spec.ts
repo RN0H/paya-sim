@@ -18,6 +18,7 @@
  */
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { settled } from "./settle";
 import { expect, test, type Page } from "@playwright/test";
 import type { OfferingsFile } from "../../src/ui/offeringsModel";
 import { decodeShare, payloadFromHash } from "../../src/share/link";
@@ -53,6 +54,7 @@ async function ready(page: Page): Promise<void> {
 }
 
 async function audit(page: Page, name: string): Promise<void> {
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const bad = results.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")

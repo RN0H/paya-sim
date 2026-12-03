@@ -16,6 +16,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
+import { settled } from "./settle";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { decodeShare, payloadFromHash } from "../../src/share/link";
 
@@ -64,6 +65,7 @@ async function open(page: Page, url = "./"): Promise<void> {
 }
 
 async function audit(page: Page, name: string): Promise<void> {
+  await settled(page);
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
   expect(bad, `${name}: serious or critical accessibility violations`).toEqual([]);
