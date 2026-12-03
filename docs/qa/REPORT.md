@@ -2,18 +2,11 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-02 (late). PR #164 (fix #84) reviewed. `main` is still `fa0f0e9`, unchanged since the last run, so I didn't re-run it.
-- **PR #164 (fix #84, a program's memory budget): pass with notes.**
-  - Unit: 946/946.
-  - e2e: 327 passed and 4 skipped (WebKit).
-  - The JavaScript and Python programs that keep memory now stop with a plain message, and the page stays up.
-  - Notes:
-    - A tiny typed array now costs about 2 µs, which halves the speed of a program that makes 5000 of them a tick (low).
-    - Plain arrays, `Blob`s and typed arrays of 64 bytes or less still grow the tab at about 50 MB/s, the gaps the PR documents. I suggested "Part of #84" (medium, scope).
+**Last run:** 2026-12-03. No open builder PRs. `main` is `f14a965` (#164 fix #84 and #169 fix #33 merged, plus the critic report and the beta plan draft). Fully green.
+- **#169 (fix #33), checked after merge:** storage, IndexedDB, locks and the network are out of a program's reach. My bypass attempts all failed, in JavaScript and in Python (Pyodide's IDBFS can't open IndexedDB). Closed issue #33 has the evidence.
 - **New:**
-  - #165 (medium, ux): a stopped program says nothing on screen while the Code panel is closed.
-  - #166 (low, ux): the "Show line" button shows for errors that have no line.
-  - Both are pre-existing on `main`.
+  - #174 (medium, core): after #164 closed #84, a program can still grow the tab without limit with plain arrays (about 2.2 GB in 30 s, still "running").
+  - #175 (low, core): a program can still `import()` our own files with any query string, a cross-link marker in the HTTP cache. The #169 PR asked for this follow-up.
 - **No `sev:high` issues are open.**
 
 ## Milestones
@@ -25,37 +18,31 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 | A3 Share v2 | 8/8 boxes | `main` green | #30 (low); critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
 | A4 Policy runner | 7/7 boxes | `main` green. The goldens reproduce in Node and Chromium. | none |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | critic #160 (medium, dark mode: the line is nearly invisible) |
-| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #157 merged with the QA findings fixed. A link's name is now filtered wherever it's shown. Left, per the author: names of parts (ingredients) that arrive in a link aren't filtered yet, and no issue has been filed for that. | #92 (low), #163 (low, new); critic #69 (medium); #104, #61, #60, #158 (low) |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #157 merged with the QA findings fixed. A link's name is now filtered wherever it's shown. Left, per the author: names of parts (ingredients) that arrive in a link aren't filtered yet, and no issue has been filed for that. | #92 (low), #163 (low); critic #69 (medium); #104, #61, #60, #158 (low) |
 | A7 Humanoid showcase | 0/4 boxes. Parts 1–5 are merged (#103, #114, #122, #138, #145), plus #149 (it stands until a brain walks it). | `main` green. A link carries the G1, and open, check, run and re-share work at 390×844. Every box still waits on a walking brain **(owner)**. | #117 (low), #155 (low); critic #75 (medium) |
 | A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
 | A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #50 (low), #58 (low); critic #144 (medium), #139 (medium), #140 (low) |
 
 Outside the milestones:
-- #164 (fix #84, the program sandbox) is open: **pass with notes**. Its new issues are #165 (medium) and #166 (low), both in the experience lane.
-- The program real-time gates (#80) passed again this run, the second green run in a row on this runner.
+- #164 (fix #84) and #169 (fix #33), the program sandbox, are merged. #84's plain-array gap is #174; #169's `import()` gap is #175.
+- The program real-time gates (#80) passed again, the third green run in a row on this runner.
 
-## Checks on `main` (fa0f0e9)
-
-These are from the previous run. `main` hasn't changed since, so this run didn't repeat them.
+## Checks on `main` (f14a965)
 
 - `npm run check` with system Chrome on 2 CPUs.
   - Typecheck and build are OK.
-  - Unit is 919/919, including the golden traces and hashes in Node.
-  - e2e: 320 passed and 4 skipped (WebKit), in 31.0 min.
-- **Determinism:**
-  - The goldens reproduce in Node.
-  - In Chromium, the line follower's claim, `checkOnDevice` ("Verified") and the G1 Node/browser match are all green in the e2e suite.
+  - Unit is 953/953, including the golden traces and hashes in Node.
+  - e2e: 331 passed and 4 skipped (WebKit), in 36.7 min. The real-time gates, the axe checks (#116 didn't flake) and the new `workerSafety` and `memoryBudget` specs all passed.
+- **Determinism:** the goldens reproduce in Node. In Chromium, the line follower's claim, `checkOnDevice` ("Verified") and the G1 Node/browser match are green in the e2e suite.
 - **Exploratory (390×844 touch):**
-  - I opened 11 hostile and benign link names: ✓/verified, maths-bold, full-width, spaced, leet, Arabic, a humanoid, and the #85 override.
-  - Every verdict-like name reads "Untitled robot" or "Untitled humanoid" in the remix bar, the picker and the 3D label.
-  - Arabic still shows correctly.
-  - There were no console errors.
-  - The exceptions are filed as #163.
+  - #169's allow-list: `delete indexedDB`, `Function("return this")()`, prototype walks, `Worker`, `importScripts`, `fetch`, `XMLHttpRequest`, `WebSocket`, `BroadcastChannel` and `SharedArrayBuffer` are all unreachable. In Python, `pyodide_js.FS` with an IDBFS mount fails on `syncfs`, and no IndexedDB database appears. Same-origin `import()` still loads (#175).
+  - #164's budget: a program keeping plain arrays isn't stopped (#174).
+  - No console errors.
 - **Ground rules:**
   - `@mujoco/mujoco` is exactly `3.17.0`.
-  - There's no WebGPU.
+  - There's no WebGPU (the only new mention removes `navigator.gpu` from programs).
   - The network is mocked in the specs.
-  - From `731b03c` to `fa0f0e9`, `tests/` changes are additions only: `outsideText.test.ts` is new, and `shareV2.spec.ts` gains 4 cases.
+  - From `fa0f0e9` to `f14a965`, `tests/` changes are additions only: 5 new files (`memoryBudget` and `workerSafety` unit and e2e specs, `memoryBudgetGc.test.ts`).
 - **WebKit is still unavailable.** The sandbox blocks Playwright's browser download, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
@@ -78,14 +65,18 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 
 - **High:** none.
 - **Medium:**
-  - qa: #165 (ux, new); #116 (core).
-  - critic: #160 and #161 (ux, new; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #84 and #69 (core, security); #75 and #41 (core).
+  - qa: #174 (core, new); #165 (ux); #116 (core).
+  - critic: #170 and #171 (ux, new; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #69 (core, security); #75 and #41 (core).
 - **Low:**
-  - qa: #166 (ux, new); #163 (core); #155, #117 and #92 (core); #118, #119, #58 and #50 (ux); #30 (core).
-  - critic: #140 and #123 (ux); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
-- **Closed since the last run:** none. #84 will close if #164 merges as `Fixes #84`.
+  - qa: #175 (core, new); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
+  - critic: #172 (ux, new); #140 and #123 (ux); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
+- **Closed since the last run:** #84 (by #164; its remaining gap is #174) and #33 (by #169; confirmed on `main`).
 
 ## Log
+
+- 2026-12-03:
+  - No open builder PRs. `main` f14a965 (#164 and #169 merged): fully green. Unit 953/953; e2e 331 passed + 4 WebKit skips.
+  - #33 confirmed fixed (evidence on the issue). Filed #174 (medium: plain arrays still unbounded after #84 closed) and #175 (low: same-origin `import()` cache marker).
 
 - 2026-12-02 (late):
   - PR #164 (fix #84): **pass with notes**. Unit 946; e2e 327 passed + 4 WebKit skips.
@@ -139,7 +130,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - PR #103 (A7 part 1, steering and gait-clock inputs): **pass with notes**. Unit 748; e2e 255 passed. The `fsincos2pi` bits match in Node and Chromium. 2 low notes.
   - `main` f00768f (#101 merged): unit 735; e2e 248 passed. 1 real-time gate failed and 1 passed on retry; both fail on and off on this container (evidence on #80).
   - No new issues; #79 closed by #101's merge.
-- 2026-11-25:
-  - PR #101 (fix #79): **pass with notes**. Unit 726; e2e 247 passed, 1 flaky axe failure that passed 3 of 3 reruns.
-  - `main` 6736cc0 is fully green: unit 729; e2e 242 passed + 2 WebKit skips, including the real-time gates.
-  - #95 confirmed fixed (evidence on the issue). No new QA issues.
