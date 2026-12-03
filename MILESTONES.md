@@ -12,6 +12,10 @@ everyone, on any device.
   teaching and learning are features that ride on those cores; alpha ships
   exactly one showcase feature (a humanoid on a shared pretrained policy) to
   stress-test them.
+- **Beta — close the edge-case gap at deployment sites: drafted, not
+  scheduled.** People at a deployment site capture an edge case on a phone,
+  share it as a scenario, get a fix back and verify it on the phone (B0–B6,
+  after alpha).
 
 Rules for agents (see `CLAUDE.md`):
 
@@ -687,6 +691,193 @@ for alpha: more devices (Android, desktop Safari), other hosting platforms
 besides Hugging Face, batches (collections of links), benchmarks and
 leaderboards (taste tests), volunteer verification, consented data
 contribution, real-robot pairs and the sim-to-real gap graph.
+
+---
+
+# Beta — close the edge-case gap at deployment sites (draft)
+
+**Status: drafted, not scheduled.** Beta starts after the alpha exit test
+passes on the owner's iPhone. None of B0–B6 is in any lane until the owner
+adds it to a lane. Scheduled agents must not start any of it, or build parts
+of it under another milestone, before then.
+
+**North star.** People at a deployment site, whether a company or a single
+user, can close the gap between what a robot was developed for and what it
+meets in the real world. They capture an edge case that development didn't
+cover, share it, get a fix back, and check the fix on a phone, without a
+lab or a GPU, in hours instead of weeks.
+
+**The loop** (the alpha exit test, with the edge case at the centre):
+
+1. **Capture on site.** A field person describes or scans the place where
+   the robot struggles, for example a staircase, and states what it must do
+   ("climb it carrying nothing, at night"). Paya generates the assets from
+   those requirements.
+2. **Scenario.** Paya packages it as a scenario: environment, robot, task, a
+   pass/fail rule and variations. It travels as a share link.
+3. **Train.** Engineers export it to MuJoCo and train or patch the policy in
+   their own tools.
+4. **Share back and verify.** They share the policy back. Anyone, including
+   the field person, opens the link on a phone and checks it: "passes this
+   site's stairs, verified on this device".
+5. **Edge-case book.** The scenario joins the site's book, so every future
+   policy is checked against it.
+
+The worked example for beta is **a quadruped climbing a captured staircase**.
+
+Beta ground rules (on top of the alpha ground rules, which all still apply):
+
+- **Scenarios are what we share.** A scenario is an environment, a robot, a
+  task, a pass/fail rule and its variations, all content-addressed. A
+  verified result always names the scenario hash it passed.
+- **Generate from measurements; scans are a reference.** Stairs, ramps,
+  curbs, gaps, doors and slopes come from parametric generators fed by
+  measurements, so the physics is exact and the spec is small enough for a
+  link. A scan is shown as visual reference and used to check the
+  measurements, not as collision geometry, unless B2's spike shows a scan
+  works better for a case.
+- **Customer sites are confidential.** Photos and scans never leave the
+  user's device or their own agent. Scenario links for sites are private by
+  default (B5).
+- **Honest about what was verified.** "Verified on this device" means the
+  policy passed this scenario on this model of the site. The UI never
+  implies it passed on the real site.
+- **Still no backend.** Everything works from a static site, with users'
+  own agents and compute for anything heavy.
+
+## B0 — Spike: can a phone verify a stair-climbing quadruped?
+
+The riskiest assumption in beta. Do this first, before building anything
+else.
+
+- [ ] A fixed stair scene (5 steps, 17 cm rise, 28 cm run), an
+      open-licensed quadruped model (for example from MuJoCo Menagerie;
+      check the licence), and a dummy brain of realistic size for a
+      perceptive stair policy: proprioception plus a robot-centred height
+      map of about 100–200 samples, an MLP of the size published stair
+      policies use. Run it through A4's deterministic runner.
+- [ ] Measure at 390×844 with 4× CPU throttle in Chromium: real-time factor,
+      time to verify a 10-second, 8-seed claim, and memory. Check the trace
+      hash matches Node. **(owner)**: the same on the iPhone in Safari.
+- [ ] Find one open stair-climbing quadruped policy we can load, and test
+      whether it climbs in MuJoCo as trained. Many are trained in Isaac Lab,
+      so moving one into MuJoCo is a real risk. Record what breaks.
+- **Acceptance:** `docs/research/beta-stairs-spike.md` with the numbers, a
+  go/no-go for B4 as planned, and what would have to change if it's a no-go
+  (smaller brain, shorter claim, fewer seeds, desktop-only verification for
+  heavy robots).
+
+## B1 — Scenario format
+
+- [ ] `src/scenario/` (pure): a versioned `Scenario` = environment spec +
+      robot spec + task + pass/fail rule + variations, hashed like A3's
+      links. The task comes from a fixed set to start with: reach a zone,
+      climb to a height, cross a gap, stay upright for N seconds, carry a
+      load. The rule is deterministic arithmetic, like A5's lap watcher (no
+      `Math.*` transcendentals).
+- [ ] Variations: each scenario lists bounded ranges (for example step
+      height ±1 cm, friction 0.6–1.0) and a seed list, so a claim covers the
+      kind of staircase and not only one exact copy. Seeds pick the values
+      deterministically.
+- [ ] Share v3 (or a v2 slot, with A3's lane deciding): a link carries a
+      scenario, and a claim names the scenario hash. All existing links keep
+      decoding unchanged.
+- **Acceptance:** unit tests and golden hashes for scenarios and variations;
+  a claim made on one scenario is refused on another with a plain reason;
+  all existing share fixtures decode the same; screenshots of the scenario's
+  "Details".
+
+## B2 — Capture a site (A10 Part 3, moved here)
+
+- [ ] A10 Part 3 (the measure-and-describe interview, the Capture UI and the
+      hand-off export) is built as part of beta. It writes a B1 scenario,
+      not only an environment. The interview also asks what the robot has to
+      do there and what counts as passing.
+- [ ] Requirements as well as measurements: the user's own agent turns
+      statements like "climb these stairs carrying nothing, at night" into
+      the task, the pass/fail rule and the variations, and shows anything it
+      guessed for the user to confirm.
+- [ ] A10 Part 3's scan spike and scan import, kept as the upgrade path.
+- **Acceptance:** A10 Part 3's acceptance, plus an e2e where an interview
+  fixture produces a stair scenario whose hash is stable across runs.
+
+## B3 — Generated assets, stairs first
+
+- [ ] `src/envs/generators/` (pure): parametric generators that output
+      environment-spec parts. Stairs first (step count, rise, run, width,
+      landings, nosing, handrail, straight or L-shaped), then ramps, curbs,
+      gaps, doors and slopes. Each generator validates its inputs against
+      plain-language limits ("a 40 cm step is taller than this robot can be
+      asked to climb") and passes the physics sanity test.
+- [ ] Generators are tools in A10's harness, so a user's agent can call them
+      from an interview, a description or a scan's measurements.
+- **Acceptance:** unit tests and golden hashes per generator; the template
+  quadruped (or rover, for ramps) settles without instability on every
+  generator's defaults; e2e: generate stairs from a fixture interview, add
+  them, share, and reopen with the same hash.
+
+## B4 — A quadruped with a terrain-sensing brain
+
+Needs B0's go.
+
+- [ ] An open-licensed quadruped body as a robot template, compiled through
+      the parts compiler or brought in as an A9 ingredient.
+- [ ] The A4 runner and the brain contract (`io.json`) gain the inputs a
+      stair policy needs: a robot-centred height map sampled from the
+      scenario's geometry (deterministic, computed in the sim, no rendering
+      involved), a velocity command and a gait clock. This also closes
+      critic #75.
+- [ ] One open stair-climbing policy, converted to the deterministic runner
+      subset, climbs B3's default stairs, with its claim verified in Node
+      and Chromium. **(owner)**: pick the policy and model from B0's
+      shortlist, upload it to Hugging Face, and verify on the iPhone.
+- **Acceptance:** goldens for the height-map input; the stair claim
+  reproduces exactly in Node and Chromium; the performance numbers from B0
+  still hold; screenshots at 390×844.
+
+## B5 — Private scenario links
+
+- [ ] Encrypted links: the scenario is encrypted in the browser, and the key
+      lives in the part of the link after `#`, which browsers never send to
+      a server. Anyone with the full link can open it; nobody else can,
+      including any host the link passes through. Still no backend.
+- [ ] Capture defaults to private links. Sharing publicly is an explicit
+      choice, with a plain warning that the site's layout becomes readable
+      by anyone with the link.
+- [ ] A weights reference in a private link still uses A6's address and
+      SHA-256. The UI says where the brain will be downloaded from before
+      fetching it (critic #60).
+- **Acceptance:** unit tests for encrypt and decrypt round trips, a wrong
+  key, a tampered ciphertext and an oversized payload; e2e: a private link
+  opens in a fresh page, and no scenario content appears in any network
+  request; axe passes on the new states.
+
+## B6 — The site's edge-case book
+
+- [ ] A book is a named, ordered list of scenario links for one site, kept
+      on the device (IndexedDB, wrapped in try/catch) and shareable as one
+      private link.
+- [ ] "Check this brain against the whole book": runs every scenario's
+      claim on this device, in a cancellable worker, and shows pass, fail or
+      couldn't-check per scenario in plain words.
+- [ ] Adding a scenario that a policy fails marks the book as "has open edge
+      cases" until a policy that passes it is shared back.
+- **Acceptance:** unit tests for book format and hashing; e2e: build a book
+  of three fixture scenarios, check a fixture brain that passes two and
+  fails one, and share the book and reopen it with the same results;
+  performance test on a three-scenario check.
+
+**Not in beta yet:** real-robot data and the sim-to-real gap graph,
+leaderboards, accounts or any server-side storage, outdoor terrain capture,
+manipulation scenarios (beyond carrying a load), and running reconstruction
+(photogrammetry or splats) ourselves.
+
+**Owner decisions before scheduling beta:**
+1. Lanes: B1, B3's generators, B4 and B5 fit the share and policy lane; B2's
+   UI and B6 fit the experience lane.
+2. Hosting: private links still need a host people outside your Wi-Fi can
+   reach (the critic's top recommendation).
+3. B0's go/no-go, and the quadruped and policy picked from its shortlist.
 
 ---
 
