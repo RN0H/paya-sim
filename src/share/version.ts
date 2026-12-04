@@ -2,8 +2,8 @@
  * Engine versions: which physics build and policy runner made a claimed
  * result, and what to say when that isn't the build this site runs.
  *
- * A claim records `{ mujoco, runner }`. Results only reproduce bit-for-bit on
- * the exact same versions, so when they differ the verify step says so in
+ * A claim records `{ mujoco, runner, world }`. Results only reproduce
+ * bit-for-bit on the exact same versions, so when they differ the verify step says so in
  * plain words instead of a generic "couldn't verify", and the recipe still
  * opens and runs. Pure: no DOM, no Three.js, no MuJoCo handle.
  */
@@ -23,14 +23,42 @@ export const MUJOCO_VERSION = "3.17.0";
  */
 export const POLICY_RUNNER = "paya-mlp/1";
 
+/**
+ * The generation of Paya Sim's own physics, as `<name>/<generation>`: the
+ * parts catalogue, the compiler and the built-in worlds (critic #41).
+ * Recipes store robots and worlds as ids, so retuning any of them changes
+ * every old recipe's physics. A unit test pins the world fingerprint
+ * (`src/envs/fingerprint.ts`) to this generation in
+ * `tests/share/world-fingerprints.json`: when it fails, bump the
+ * generation and add the new fingerprint there (never edit an old one).
+ */
+export const WORLD_GENERATION = "paya-world/1";
+
+/**
+ * The generation every claim made before claims recorded one was made on.
+ * A claim with no `world` means this one, so it's left out of links while
+ * it's current (shorter links, and older links stay exactly as they were).
+ */
+export const FIRST_WORLD = "paya-world/1";
+
 export interface EngineVersion {
   mujoco: string;
   runner: string;
+  /** Paya Sim's physics generation; missing means `FIRST_WORLD`. */
+  world?: string;
+}
+
+/** The physics generation a claim was made on (`FIRST_WORLD` when it doesn't say). */
+export function worldOf(engine: EngineVersion): string {
+  return engine.world ?? FIRST_WORLD;
 }
 
 /** What this site runs; record this in every claim it makes. */
 export function currentEngine(): EngineVersion {
-  return { mujoco: MUJOCO_VERSION, runner: POLICY_RUNNER };
+  const engine: EngineVersion = { mujoco: MUJOCO_VERSION, runner: POLICY_RUNNER };
+  // Recorded only once it isn't the first generation (missing means the first).
+  if ((WORLD_GENERATION as string) !== FIRST_WORLD) engine.world = WORLD_GENERATION;
+  return engine;
 }
 
 /**
@@ -60,7 +88,7 @@ function compareDotted(a: string, b: string): number | null {
   return 0;
 }
 
-/** Runners compare by generation only when they're the same runner. */
+/** Runners (and world generations) compare by generation only when they're the same name. */
 function compareRunner(a: string, b: string): number | null {
   const m = /^(.+)\/(\d{1,6})$/.exec(a);
   const n = /^(.+)\/(\d{1,6})$/.exec(b);
@@ -71,14 +99,17 @@ function compareRunner(a: string, b: string): number | null {
 /**
  * Compare the engine a claim was made with (`made`) to this site's (`here`).
  * The runner only matters when a policy drove the robot: a program recipe
- * doesn't go through it, so `usesPolicy: false` ignores it.
+ * doesn't go through it, so `usesPolicy: false` ignores it. The world
+ * generation always matters: it's the physics every recipe runs on.
  */
 export function compareEngine(made: EngineVersion, here: EngineVersion = currentEngine(), usesPolicy = true): EngineMatch {
   const sameRunner = !usesPolicy || made.runner === here.runner;
-  if (made.mujoco === here.mujoco && sameRunner) return "same";
+  const sameWorld = worldOf(made) === worldOf(here);
+  if (made.mujoco === here.mujoco && sameRunner && sameWorld) return "same";
   const parts = [
     made.mujoco === here.mujoco ? 0 : compareDotted(made.mujoco, here.mujoco),
     sameRunner ? 0 : compareRunner(made.runner, here.runner),
+    sameWorld ? 0 : compareRunner(worldOf(made), worldOf(here)),
   ];
   if (parts.some((p) => p === null)) return "different";
   // Spelled differently but equal ("3.17" vs "3.17.0"): not older, not newer.
