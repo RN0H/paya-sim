@@ -4,19 +4,18 @@
  * changed, the brain is marked "made for a different body" rather than run
  * on a body it wasn't trained for. Pure: no DOM, no Three.js.
  */
-import { isHumanoidSpec, type AnyRobotSpec } from "../robot/humanoidSpec";
+import type { AnyRobotSpec } from "../robot/humanoidSpec";
 import { hashBody } from "../share/hash";
 import type { PolicyRef } from "../share/link";
 
 /**
  * True when `policy` was made for exactly this body (`hashBody`, which
- * ignores the name; a humanoid's fingerprint never matches a rover's). `hashRobotSpec` doesn't cover home-made parts, and no
- * brain can be made for a robot with them yet (rollouts and claims refuse
- * it), so a robot with home-made parts is never a brain's own body: adding a
- * 2 kg part must not count as "the same body".
+ * ignores the name; a humanoid's fingerprint never matches a rover's). The
+ * fingerprint covers the robot's own parts (critic #69), so adding a 2 kg
+ * part is a different body, and a brain made with that part on fits only
+ * with it on.
  */
 export function madeForThisBody(policy: PolicyRef, spec: AnyRobotSpec): boolean {
-  if (!isHumanoidSpec(spec) && spec.ingredients?.length) return false;
   return hashBody(spec) === policy.robot;
 }
 

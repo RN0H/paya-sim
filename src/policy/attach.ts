@@ -43,7 +43,6 @@ export const NO_IO_FILE =
 export const IO_TOO_BIG = "This brain's io.json is too big to be one (the most is 64 KB). io.json only says what the brain reads and which motors it drives.";
 export const BAD_IO_FILE = "This brain's io.json isn't one we can read. It must say what the brain reads (observation), which motors it drives (action) and how often (controlHz).";
 export const IO_DOESNT_MATCH = "This brain's io.json doesn't match its file: they disagree on how many numbers go in or come out.";
-export const OWN_PARTS = "Brains can't drive robots with your own parts yet. Take your parts off the robot to give it a brain.";
 export const OTHER_BODY_ATTACH = "This brain was made for a different robot body, so it won't drive this one.";
 export const NEEDS_TWO_FILES = "Pick the brain file (.safetensors or .onnx) and its io.json together.";
 
@@ -203,7 +202,6 @@ export interface AttachInput {
  */
 export function attachBrain(input: AttachInput): Got<AttachedBrain> {
   const { bytes, format, mlp, ioFile, url, spec } = input;
-  if (spec.ingredients?.length) return { ok: false, error: OWN_PARTS };
   const card = readBrainCard(bytes, format);
   const body = hashRobotSpec(spec);
   if (card.robot && card.robot !== body) return { ok: false, error: OTHER_BODY_ATTACH };

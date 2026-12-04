@@ -294,6 +294,12 @@ async function main(): Promise<void> {
     const checkedParts = new Map<string, PreparedIngredient>();
     /** A9: shared ingredients the opened link brought, by id (they travel on when the recipe is re-shared). */
     const linkRefs = new Map<string, IngredientRef>();
+    /** A rover's own parts that passed the gate here, for a check or timing run in the worker (#69). One missing is left out, and the run says so. */
+    const partsFor = (spec: RobotSpec): [string, PreparedIngredient][] =>
+      (spec.ingredients ?? []).flatMap((m): [string, PreparedIngredient][] => {
+        const prep = checkedParts.get(m.id);
+        return prep ? [[m.id, prep]] : [];
+      });
     /** Download, fingerprint-check and gate a link's parts. Resolves to the plain reason the recipe can't open, or null. */
     const loadLinkParts = async (mounts: readonly { id: string }[], refs: readonly IngredientRef[] | undefined): Promise<string | null> => {
       const needed = refsForMounts(mounts, refs);
@@ -1262,7 +1268,6 @@ async function main(): Promise<void> {
       if (!mod.canTimeIn(env)) return brainPanel?.setTiming("idle", mod.TIMING_ONLY_LINE);
       if (!madeForThisBody(ownBrain.brain.policy, builtSpec)) return brainPanel?.setTiming("idle", otherBodyNote("attached"));
       const body = mod.timingBody(builtSpec);
-      if (body === null) return brainPanel?.setTiming("idle", mod.TIMING_NO_PARTS);
       stopTiming();
       const brain = ownBrain;
       const spec = builtSpec;
@@ -1273,7 +1278,7 @@ async function main(): Promise<void> {
       let run: import("./policy/verify").CheckRun | null;
       try {
         run = await mod.checkOnDevice(
-          { spec, env, io: brain.brain.policy.io, mlp: brain.mlp, policyRobot: brain.brain.policy.robot, seeds },
+          { spec, parts: partsFor(spec), env, io: brain.brain.policy.io, mlp: brain.mlp, policyRobot: brain.brain.policy.robot, seeds },
           {
             wasmUrl,
             signal: t.ctl.signal,
@@ -1321,7 +1326,7 @@ async function main(): Promise<void> {
           const total = claim.seeds.length;
           remixBar?.setChecking("running", `Running it here: 0 of ${total} runs done…`);
           run = await mod.checkOnDevice(
-            { spec: (shared.robot ?? shared.humanoid)!, env, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
+            { spec: (shared.robot ?? shared.humanoid)!, parts: shared.robot ? partsFor(shared.robot) : [], env, io: policy.io, mlp: brain.mlp, policyRobot: policy.robot, seeds: claim.seeds },
             {
               wasmUrl,
               signal: ctl.signal,

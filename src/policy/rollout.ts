@@ -20,6 +20,7 @@ import { bodyScene, GoalTracker, simView, type Environment, type TrackedStatus }
 import { Sim, type Mujoco } from "../physics/engine";
 import { ROBOT_BODY, type Pose } from "../robot/compile";
 import type { AnyRobotSpec } from "../robot/humanoidSpec";
+import type { PreparedIngredient } from "../robot/ingredient";
 import type { PolicyIO } from "../share/link";
 import { PolicyDriver, TraceHasher } from "./driver";
 import { bindPolicy, type SteerSource } from "./io";
@@ -62,6 +63,8 @@ export function seedPose(start: Pose, seed: number): Pose {
 export interface RolloutOptions {
   /** A rover, or a humanoid (A7). */
   spec: AnyRobotSpec;
+  /** A rover's own parts (`spec.ingredients`), by id: gated ingredients only (see `bodyScene`). */
+  parts?: (id: string) => PreparedIngredient | undefined;
   env: Environment;
   mlp: Mlp;
   io: PolicyIO;
@@ -103,7 +106,7 @@ export type RolloutOutcome = { ok: true; result: RolloutResult } | { ok: false; 
 export function rollout(mj: Mujoco, opts: RolloutOptions): RolloutOutcome {
   if (!isSeed(opts.seed)) return { ok: false, errors: [`${String(opts.seed).slice(0, 20)} isn't a seed (a whole number from 0 to ${MAX_SEED}).`] };
   const env: Environment = { ...opts.env, start: seedPose(opts.env.start, opts.seed) };
-  const built = bodyScene(env, opts.spec);
+  const built = bodyScene(env, opts.spec, opts.parts);
   if (!built.ok) return { ok: false, errors: built.errors };
   const sim = new Sim(mj, built.xml);
   try {

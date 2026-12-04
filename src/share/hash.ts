@@ -223,8 +223,16 @@ export function hashJson(value: unknown): string {
  * trained for (`policy.robot`). Only what changes the physics counts: the
  * name and colour don't, and sensors are a set (their order doesn't matter),
  * so renaming or recolouring a robot keeps its policy's "made for this body".
+ *
+ * The user's own parts count (critic #69): each one's id (the SHA-256 of its
+ * whole package, so its shape, mass and joint), where it sits and which of
+ * its points touches the chassis, in the robot's order (the order names the
+ * parts in the model). A robot without parts leaves `parts` out, so its
+ * fingerprint is the same as before parts existed and older links keep
+ * fitting their brains.
  */
 export function hashRobotSpec(spec: RobotSpec): string {
+  const mounts = spec.ingredients ?? [];
   const body = {
     version: spec.version,
     chassis: spec.chassis,
@@ -232,6 +240,7 @@ export function hashRobotSpec(spec: RobotSpec): string {
     motor: spec.motor,
     caster: spec.caster,
     sensors: [...new Set(spec.sensors)].sort(),
+    parts: mounts.length ? mounts.map((m) => ({ id: m.id, spot: m.spot, point: m.point })) : undefined,
   };
   return hashJson({ kind: "paya/robot", v: 1, body });
 }
