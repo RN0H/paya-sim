@@ -17,7 +17,8 @@ import { MyIngredients } from "./ui/myIngredients";
 import type { CardEditor } from "./ui/cardEditor";
 import { openIngredientStore } from "./ui/ingredientDb";
 import { looksLikeIngredientFile, privateIngredientsMessage } from "./ui/myIngredientsModel";
-import { fetchIngredient, ingredientRef, linkProblem, notTheSameFile, DOWNLOAD_TIMEOUT_MS, PART_CHANGED, PART_MISSING, partUnusable, receiverMessage, recipeIngredients, refsForMounts } from "./ui/shareIngredientModel";
+import { fetchIngredient, ingredientRef, linkProblem, notTheSameFile, DOWNLOAD_TIMEOUT_MS, PART_CHANGED, PART_MISSING, partUnusable, receiverMessage, recipeIngredients, refsForMounts, storedBytes } from "./ui/shareIngredientModel";
+import { sha256Hex } from "./share/hash";
 import { validateIngredient, type PreparedIngredient } from "./robot/ingredient";
 import { mountParts } from "./robot/mount";
 import { fittedProblems, SETTLE_LIMIT_LINK } from "./robot/mountCheck";
@@ -974,8 +975,11 @@ async function main(): Promise<void> {
       },
       attach: async (item) => {
         if (!checkedParts.has(item.id)) {
-          // Stored parts can be edited by hand: they pass the gate again before going on a robot.
-          const checked = validateIngredient(mj, item.text);
+          // Stored parts can be edited by hand: they pass the gate again before going on a robot,
+          // and must still be the file their id names, since the id is what a brain's body fingerprint covers (#69).
+          const bytes = storedBytes(item);
+          if (sha256Hex(bytes) !== item.id) return `Couldn't use "${item.name}": it changed after it was added. Add it again from its file.`;
+          const checked = validateIngredient(mj, bytes);
           if (!checked.ok) return `Couldn't use "${item.name}": ${checked.reasons[0] ?? "it isn't a valid ingredient any more."}`;
           checkedParts.set(item.id, checked.value.prepared);
         }

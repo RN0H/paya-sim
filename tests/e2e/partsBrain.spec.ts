@@ -14,7 +14,9 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { settled } from "./settle";
 import { findEnv } from "../../src/envs";
 import { loadEngine } from "../../src/physics/engine";
 import { checkClaim } from "../../src/policy/verify";
@@ -29,6 +31,14 @@ import { encodeShare, type ClaimedResult, type PolicyIO, type ShareState } from 
 import { currentEngine } from "../../src/share/version";
 
 const SHOTS = "test-results/screenshots";
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function audit(page: Page, name: string): Promise<void> {
+  await settled(page);
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+  expect(bad, `${name}: serious or critical accessibility violations`).toEqual([]);
+}
 const DIR = new URL("../fixtures/policies/line-follower/", import.meta.url);
 const weights = readFileSync(new URL("model.safetensors", DIR));
 const io = JSON.parse(readFileSync(new URL("io.json", DIR), "utf8")) as PolicyIO;
@@ -138,6 +148,7 @@ test.describe("a robot's own parts are part of its body (#69), on a phone", () =
     await expect(bar(page).getByRole("button", { name: "Check it on this device" })).toHaveCount(0);
     expect(fetched).toEqual([PART_URL]);
     await page.screenshot({ path: `${SHOTS}/parts-brain-phone-other-body.png` });
+    await audit(page, "a brain made for another body, robot with a part");
     expect(errors).toEqual([]);
   });
 
@@ -176,6 +187,7 @@ test.describe("a robot's own parts are part of its body (#69), on a phone", () =
     expect(new Set(fetched)).toEqual(new Set([PART_URL, `${HF}/model.safetensors`]));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: `${SHOTS}/parts-brain-phone-verified.png` });
+    await audit(page, "verified, robot with a part");
     expect(errors).toEqual([]);
   });
 
@@ -216,6 +228,7 @@ test.describe("a robot's own parts are part of its body (#69), on a phone", () =
     expect((await page.evaluate(() => window.__paiSim.ownBrain()))?.claim).toEqual(claim);
     expect(claim.traceHash).not.toBe(a5Claim.traceHash);
     await page.screenshot({ path: `${SHOTS}/parts-brain-phone-timed.png` });
+    await audit(page, "timed, robot with a part");
 
     // Taking the part off is a different body: the brain is marked, and the lap time is dropped.
     await builder.getByRole("region", { name: "On your robot" }).getByRole("button", { name: /Take off/ }).tap();
@@ -224,6 +237,46 @@ test.describe("a robot's own parts are part of its body (#69), on a phone", () =
     await expect(panel).toContainText("This brain was made for the body you gave it to, so it won't drive this one.");
     expect((await page.evaluate(() => window.__paiSim.ownBrain()))?.claim).toBeNull();
     await page.screenshot({ path: `${SHOTS}/parts-brain-phone-part-off.png` });
+    expect(errors).toEqual([]);
+  });
+
+  test("a part in My ingredients edited by hand isn't the part its id names, so it can't go on a robot", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("./?env=line");
+    await page.waitForFunction(() => window.__paiSim?.ready || window.__paiSim?.error, null, { timeout: 30_000 });
+    const builder = page.getByRole("complementary", { name: "Build your robot" });
+    await page.getByRole("button", { name: "Build", exact: true }).tap();
+    const mine = builder.getByRole("region", { name: "My ingredients" });
+    await mine.locator('input[type="file"]').setInputFiles(fileURLToPath(new URL("../fixtures/ingredients/bracket-mjcf.json", import.meta.url)));
+    await expect(mine.getByRole("list")).toContainText("L bracket");
+    // Someone edits the stored file (a heavier material), keeping its id.
+    await page.evaluate(
+      (id) =>
+        new Promise<void>((resolve, reject) => {
+          const r = indexedDB.open("paya", 1);
+          r.onerror = () => reject(r.error);
+          r.onsuccess = () => {
+            const store = r.result.transaction("ingredients", "readwrite").objectStore("ingredients");
+            const get = store.get(id);
+            get.onsuccess = () => {
+              const row = get.result as { text: string };
+              const put = store.put({ ...row, text: row.text.replace('"aluminium"', '"steel"') });
+              put.onsuccess = () => resolve();
+              put.onerror = () => reject(put.error);
+            };
+          };
+        }),
+      partId,
+    );
+    await page.reload();
+    await page.waitForFunction(() => window.__paiSim?.ready || window.__paiSim?.error, null, { timeout: 30_000 });
+    await page.getByRole("button", { name: "Build", exact: true }).tap();
+    const put = mine.getByRole("button", { name: "Put on robot: L bracket" });
+    await put.scrollIntoViewIfNeeded();
+    await put.tap();
+    await expect(page.getByText('Couldn\'t use "L bracket": it changed after it was added. Add it again from its file.')).toBeVisible();
+    expect((await page.evaluate(() => window.__paiSim.builderSpec())).ingredients).toBeUndefined();
+    await page.screenshot({ path: `${SHOTS}/parts-brain-phone-edited-part.png` });
     expect(errors).toEqual([]);
   });
 });
