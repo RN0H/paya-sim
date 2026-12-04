@@ -2,47 +2,51 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-03 (evening). No open builder PRs. `main` is `c16c2e2`: since `f14a965`, #178 (fix #116, tests only) merged, plus the QA and critic reports. Fully green.
-- **#178 (fix #116), checked after merge:** every axe audit now waits for colour fades to finish (`tests/e2e/settle.ts`) instead of a fixed sleep. No `src/` change. The `tests/` diff only adds the wait and a new `settle.spec.ts`; no assertion was weakened. The axe checks passed in both of my runs (full suite, then `a11y.spec` + `settle.spec` again: 36/36). #116 is closed with evidence.
-- **New issues:** none.
+**Last run:** 2026-12-04. No open builder PRs. `main` is `1f69180`. Since `c16c2e2`, #181 (fix #41) merged directly, plus the QA and critic reports. This run is #181's first QA pass. It's green apart from one real-time flake (#80) that passed on rerun.
+- **#181 (fix #41), checked after merge:** a claim can now record Paya Sim's physics generation (`paya-world/N`), and a pinned fingerprint covers every built-in scene.
+  - Unit tests: 976/976. `worldGeneration.spec` passes on phone and desktop. In the phone screenshot, the rows sit behind Details with no overflow.
+  - The `tests/` diff only adds files.
+  - Hostile `world` values in a link were tried: `""`, numbers, `null`, objects, arrays, spaces, a zero-width character, 65+ characters, `verified/2`, `paya-world/-1` and `paya-world/1000000`. Each was refused as a broken link or shown as "a version label we don't recognise". A mismatch is never "verified"; a hash match still is.
+  - One low finding: `paya-world/01` shows "version 1" next to "a different version" (#185).
+- **New issues:** #185 (low, core).
 - **No `sev:high` issues are open.**
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen, twice. #116 fixed by #178. | #58 (low); critic #150, #151, #153 (medium, a11y) |
+| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen | #58 (low); critic #150, #151, #153 (medium, a11y), #182 (low, a11y, new) |
 | A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | none |
 | A3 Share v2 | 8/8 boxes | `main` green | #30 (low); critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
-| A4 Policy runner | 7/7 boxes | `main` green. The goldens reproduce in Node and Chromium. | none |
+| A4 Policy runner | 7/7 boxes | `main` green. The goldens reproduce in Node and Chromium. #181 leaves every existing claim byte-identical. | #185 (low, new) |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | critic #160 (medium, dark mode: the line is nearly invisible) |
-| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #157 merged with the QA findings fixed. A link's name is now filtered wherever it's shown. Left, per the author: names of parts (ingredients) that arrive in a link aren't filtered yet, and no issue has been filed for that. | #92 (low), #163 (low); critic #69 (medium); #104, #61, #60, #158 (low) |
-| A7 Humanoid showcase | 0/4 boxes. Parts 1–5 are merged (#103, #114, #122, #138, #145), plus #149 (it stands until a brain walks it). | `main` green. A link carries the G1, and open, check, run and re-share work at 390×844. Every box still waits on a walking brain **(owner)**. | #117 (low), #155 (low); critic #75 (medium) |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. Names of parts (ingredients) that arrive in a link still aren't filtered, and no issue has been filed for that. | #92 (low), #163 (low); critic #69 (medium); #104, #61, #60, #158 (low) |
+| A7 Humanoid showcase | 0/4 boxes. Parts 1–5 and #149 are merged. | `main` green. Every box waits on a walking brain **(owner)**. | #117 (low), #155 (low); critic #75 (medium) |
 | A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
 | A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #50 (low), #58 (low); critic #144 (medium), #139 (medium), #140 (low) |
 
 Outside the milestones:
-- #164 (fix #84) and #169 (fix #33), the program sandbox, are merged. #84's plain-array gap is #174; #169's `import()` gap is #175.
-- The program real-time gates (#80) passed again, the third green run in a row on this runner.
+- The program sandbox gaps are still open: #174 (medium) and #175 (low), plus critic #177.
+- Blocks on a phone: critic #183 (low, new) and #171 (medium).
+- The real-time gates (#80) flaked once in the full run (`blocks.spec:128`, median 0.525), then passed alone. That ends three green runs in a row.
 
-## Checks on `main` (c16c2e2)
+## Checks on `main` (1f69180)
 
 - `npm run check` with system Chrome on 2 CPUs.
   - Typecheck and build are OK.
-  - Unit is 953/953, including the golden traces and hashes in Node.
-  - e2e: 334 passed and 4 skipped (WebKit), in 34.0 min. The real-time gates (#80) and the performance test passed. The axe checks passed, and passed again in a second run of `a11y.spec` + `settle.spec` (36/36).
-- **Determinism:** the goldens reproduce in Node. In Chromium, the line follower's claim, `checkOnDevice` ("Verified") and the G1 Node/browser match are green in the e2e suite.
-- **Exploratory:** nothing user-facing changed since `f14a965`, so no new exploratory pass. Dark-mode phone screenshots from the audits look right.
+  - Unit tests are 976/976, including the golden traces, the hashes and the new world fingerprints, all in Node.
+  - e2e: 335 passed, 4 skipped (WebKit) and 1 failed (the #80 real-time gate), in 30.3 min. That test and `worldGeneration.spec` then passed in a rerun (3/3). The axe checks and the performance test passed.
+- **Determinism:** the goldens reproduce in Node. In Chromium, the e2e suite confirms the line follower's claim, `checkOnDevice` ("Verified") and the G1 Node/browser match.
 - **Ground rules:**
   - `@mujoco/mujoco` is exactly `3.17.0`.
-  - There's no WebGPU; no `src/` change since `f14a965`.
+  - There's no WebGPU.
   - The network is mocked in the specs.
-  - From `f14a965` to `c16c2e2`, `tests/` changes are additions: `settle.ts`, `settle.spec.ts`, and a `settled()` call before each axe audit. The walkway's fixed 300 ms sleep is replaced by the same wait (stricter, not looser).
-- **WebKit is still unavailable.** The sandbox blocks Playwright's browser download, so every WebKit check is an **(owner)** check.
+  - From `c16c2e2` to `1f69180`, `tests/` changes are additions: `worldGeneration.test.ts`, `worldGeneration.spec.ts` and `world-fingerprints.json`, a new golden with no edits to old ones.
+- **WebKit is still unavailable.** `npx playwright install webkit` fails in this sandbox, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
 
-Unchanged for the rover. It runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. A humanoid link now runs the same open, check, run and share flow, and waits calmly for a brain. A walking G1 brain doesn't exist yet.
+Unchanged. The rover runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. A humanoid link runs the same open, check, run and share flow, and waits for a brain.
 
 1. **Open a shared recipe with a policy and a claim: works.**
 2. **Weights download and the hash checks out: works, with the network mocked.**
@@ -61,21 +65,23 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 - **High:** none.
 - **Medium:**
   - qa: #174 (core); #165 (ux).
-  - critic: #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #69 (core, security); #75 and #41 (core).
+  - critic: #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #69 (core, security); #75 (core).
 - **Low:**
-  - qa: #175 (core); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
-  - critic: #172 (ux); #140 and #123 (ux); #177 (core, security, new); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
-- **Closed since the last run:** #116 (by #178; confirmed on `main`).
+  - qa: #185 (core, new); #175 (core); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
+  - critic: #182 (ux, a11y, new) and #183 (ux, new); #172 (ux); #140 and #123 (ux); #177 (core, security); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
+- **Closed since the last run:** #41 (critic, by #181; confirmed on `main`).
 
 ## Log
 
+- 2026-12-04:
+  - No open builder PRs. `main` 1f69180 (#181 fix #41 merged directly): unit 976/976; e2e 335 passed + 4 WebKit skips, 1 real-time gate failed (#80, `blocks.spec:128`) and passed on rerun.
+  - #41 confirmed fixed (evidence on the issue). Filed #185 (low: `paya-world/01` makes Details contradict itself). Added evidence to #80.
 - 2026-12-03 (evening):
   - No open builder PRs. `main` c16c2e2 (#178 fix #116 merged, tests only): fully green. Unit 953/953; e2e 334 passed + 4 WebKit skips; axe green in a second run too.
   - #116 confirmed fixed (evidence on the issue). No new issues.
 - 2026-12-03:
   - No open builder PRs. `main` f14a965 (#164 and #169 merged): fully green. Unit 953/953; e2e 331 passed + 4 WebKit skips.
   - #33 confirmed fixed (evidence on the issue). Filed #174 (medium: plain arrays still unbounded after #84 closed) and #175 (low: same-origin `import()` cache marker).
-
 - 2026-12-02 (late):
   - PR #164 (fix #84): **pass with notes**. Unit 946; e2e 327 passed + 4 WebKit skips.
   - 1 medium (scope) note: plain arrays, `Blob`s and typed arrays under 64 B still grow about 50 MB/s, so "Fixes #84" is premature. 1 low note: about 2 µs of overhead per typed-array `new` (A/B against `main`, 2 runs each).
@@ -119,7 +125,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - PR #115 (fix #109): **pass with notes**.
   - Both merged during the run. `main` 9776e67: unit 790; e2e 284 passed, 3 failed (2 real-time gates, #80; 1 axe flake).
   - Filed #116 (medium), #117, #118 and #119 (low). Added evidence on #104.
-- 2026-11-26:
-  - No open builder PRs.
-  - `main` df62dee (#103, #106 and #111 merged): unit 765; e2e 263 passed, 1 real-time gate failed (#80, container).
-  - #45 was confirmed fixed on `main` at 390×844 and 360×640. No new issues; the #106 notes are now tracked as critic #109.
