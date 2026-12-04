@@ -2,18 +2,16 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-03. No open builder PRs. `main` is `f14a965` (#164 fix #84 and #169 fix #33 merged, plus the critic report and the beta plan draft). Fully green.
-- **#169 (fix #33), checked after merge:** storage, IndexedDB, locks and the network are out of a program's reach. My bypass attempts all failed, in JavaScript and in Python (Pyodide's IDBFS can't open IndexedDB). Closed issue #33 has the evidence.
-- **New:**
-  - #174 (medium, core): after #164 closed #84, a program can still grow the tab without limit with plain arrays (about 2.2 GB in 30 s, still "running").
-  - #175 (low, core): a program can still `import()` our own files with any query string, a cross-link marker in the HTTP cache. The #169 PR asked for this follow-up.
+**Last run:** 2026-12-03 (evening). No open builder PRs. `main` is `c16c2e2`: since `f14a965`, #178 (fix #116, tests only) merged, plus the QA and critic reports. Fully green.
+- **#178 (fix #116), checked after merge:** every axe audit now waits for colour fades to finish (`tests/e2e/settle.ts`) instead of a fixed sleep. No `src/` change. The `tests/` diff only adds the wait and a new `settle.spec.ts`; no assertion was weakened. The axe checks passed in both of my runs (full suite, then `a11y.spec` + `settle.spec` again: 36/36). #116 is closed with evidence.
+- **New issues:** none.
 - **No `sev:high` issues are open.**
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen. #116 didn't flake this run. | #58 (low), #116 (medium); critic #150, #151, #153 (medium, a11y) |
+| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen, twice. #116 fixed by #178. | #58 (low); critic #150, #151, #153 (medium, a11y) |
 | A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | none |
 | A3 Share v2 | 8/8 boxes | `main` green | #30 (low); critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
 | A4 Policy runner | 7/7 boxes | `main` green. The goldens reproduce in Node and Chromium. | none |
@@ -27,22 +25,19 @@ Outside the milestones:
 - #164 (fix #84) and #169 (fix #33), the program sandbox, are merged. #84's plain-array gap is #174; #169's `import()` gap is #175.
 - The program real-time gates (#80) passed again, the third green run in a row on this runner.
 
-## Checks on `main` (f14a965)
+## Checks on `main` (c16c2e2)
 
 - `npm run check` with system Chrome on 2 CPUs.
   - Typecheck and build are OK.
   - Unit is 953/953, including the golden traces and hashes in Node.
-  - e2e: 331 passed and 4 skipped (WebKit), in 36.7 min. The real-time gates, the axe checks (#116 didn't flake) and the new `workerSafety` and `memoryBudget` specs all passed.
+  - e2e: 334 passed and 4 skipped (WebKit), in 34.0 min. The real-time gates (#80) and the performance test passed. The axe checks passed, and passed again in a second run of `a11y.spec` + `settle.spec` (36/36).
 - **Determinism:** the goldens reproduce in Node. In Chromium, the line follower's claim, `checkOnDevice` ("Verified") and the G1 Node/browser match are green in the e2e suite.
-- **Exploratory (390×844 touch):**
-  - #169's allow-list: `delete indexedDB`, `Function("return this")()`, prototype walks, `Worker`, `importScripts`, `fetch`, `XMLHttpRequest`, `WebSocket`, `BroadcastChannel` and `SharedArrayBuffer` are all unreachable. In Python, `pyodide_js.FS` with an IDBFS mount fails on `syncfs`, and no IndexedDB database appears. Same-origin `import()` still loads (#175).
-  - #164's budget: a program keeping plain arrays isn't stopped (#174).
-  - No console errors.
+- **Exploratory:** nothing user-facing changed since `f14a965`, so no new exploratory pass. Dark-mode phone screenshots from the audits look right.
 - **Ground rules:**
   - `@mujoco/mujoco` is exactly `3.17.0`.
-  - There's no WebGPU (the only new mention removes `navigator.gpu` from programs).
+  - There's no WebGPU; no `src/` change since `f14a965`.
   - The network is mocked in the specs.
-  - From `fa0f0e9` to `f14a965`, `tests/` changes are additions only: 5 new files (`memoryBudget` and `workerSafety` unit and e2e specs, `memoryBudgetGc.test.ts`).
+  - From `f14a965` to `c16c2e2`, `tests/` changes are additions: `settle.ts`, `settle.spec.ts`, and a `settled()` call before each axe audit. The walkway's fixed 300 ms sleep is replaced by the same wait (stricter, not looser).
 - **WebKit is still unavailable.** The sandbox blocks Playwright's browser download, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
@@ -65,15 +60,18 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 
 - **High:** none.
 - **Medium:**
-  - qa: #174 (core, new); #165 (ux); #116 (core).
-  - critic: #170 and #171 (ux, new; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #69 (core, security); #75 and #41 (core).
+  - qa: #174 (core); #165 (ux).
+  - critic: #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #69 (core, security); #75 and #41 (core).
 - **Low:**
-  - qa: #175 (core, new); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
-  - critic: #172 (ux, new); #140 and #123 (ux); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
-- **Closed since the last run:** #84 (by #164; its remaining gap is #174) and #33 (by #169; confirmed on `main`).
+  - qa: #175 (core); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
+  - critic: #172 (ux); #140 and #123 (ux); #177 (core, security, new); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
+- **Closed since the last run:** #116 (by #178; confirmed on `main`).
 
 ## Log
 
+- 2026-12-03 (evening):
+  - No open builder PRs. `main` c16c2e2 (#178 fix #116 merged, tests only): fully green. Unit 953/953; e2e 334 passed + 4 WebKit skips; axe green in a second run too.
+  - #116 confirmed fixed (evidence on the issue). No new issues.
 - 2026-12-03:
   - No open builder PRs. `main` f14a965 (#164 and #169 merged): fully green. Unit 953/953; e2e 331 passed + 4 WebKit skips.
   - #33 confirmed fixed (evidence on the issue). Filed #174 (medium: plain arrays still unbounded after #84 closed) and #175 (low: same-origin `import()` cache marker).
@@ -125,8 +123,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - No open builder PRs.
   - `main` df62dee (#103, #106 and #111 merged): unit 765; e2e 263 passed, 1 real-time gate failed (#80, container).
   - #45 was confirmed fixed on `main` at 390×844 and 360×640. No new issues; the #106 notes are now tracked as critic #109.
-- 2026-11-25 (run 2):
-  - PR #106 (fix #100, Blocks on a phone): **pass with notes**. Unit 735; e2e 252 passed. It meets all of #100 at 390×844. 2 medium notes: on short phones the pad and hint cover the top bar, and at 360 px the zoom control covers "0.5".
-  - PR #103 (A7 part 1, steering and gait-clock inputs): **pass with notes**. Unit 748; e2e 255 passed. The `fsincos2pi` bits match in Node and Chromium. 2 low notes.
-  - `main` f00768f (#101 merged): unit 735; e2e 248 passed. 1 real-time gate failed and 1 passed on retry; both fail on and off on this container (evidence on #80).
-  - No new issues; #79 closed by #101's merge.
