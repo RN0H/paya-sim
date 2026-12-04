@@ -21,7 +21,6 @@ import {
   NOT_A_BRAIN_FILE,
   NOT_AN_ADDRESS,
   OTHER_BODY_ATTACH,
-  OWN_PARTS,
   pickBrainFiles,
   readBrainCard,
   readIoFile,
@@ -194,9 +193,13 @@ describe("attachBrain", () => {
     expect(r.ok && r.value.policy.robot).toBe(hashRobotSpec(templateSpec("hauler")));
   });
 
-  it("refuses robots with home-made parts (the body fingerprint doesn't cover them)", () => {
-    const withPart = { ...sensorBot, ingredients: [{ id: "a".repeat(64), spot: "front" }] } as unknown as typeof sensorBot;
-    expect(attachBrain({ ...base, url, spec: withPart })).toEqual({ ok: false, error: OWN_PARTS });
+  it("goes on robots with home-made parts, bound to the body with those parts (#69: the fingerprint covers them)", () => {
+    const withPart = { ...sensorBot, ingredients: [{ id: "a".repeat(64), spot: "front", point: 0 }] } as typeof sensorBot;
+    // This file names the bare Sensor bot as its body, so it doesn't fit the robot with a part on.
+    expect(attachBrain({ ...base, url, spec: withPart })).toEqual({ ok: false, error: OTHER_BODY_ATTACH });
+    const r = attachBrain({ ...base, format: "onnx", url: null, spec: withPart });
+    expect(r.ok && r.value.policy.robot).toBe(hashRobotSpec(withPart));
+    expect(hashRobotSpec(withPart)).not.toBe(hashRobotSpec(sensorBot));
   });
 
   it("refuses an io.json that disagrees with the file on how many numbers go in or out", () => {
