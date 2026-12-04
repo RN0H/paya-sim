@@ -2061,3 +2061,25 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     owner call: a real limit means running JavaScript programs in a metered
     interpreter (for example QuickJS), a new dependency and a change to how
     every program runs.
+- 2026-12-04 (fix #41, share & policy lane): a claim made on other physics
+  says so instead of blaming the sharer. No milestone box was open in this
+  lane that an agent can finish (A6 box 2 waits on the owner's "on open" vs
+  "on tap" call; A7 waits on a walking brain) and no `sev:high` issue was
+  open, so this fixes the oldest open `sev:medium` lane issue with a clear,
+  local fix (#174, newer, needs an owner call).
+  - Claims can record Paya Sim's physics generation, `engine.world`
+    (`WORLD_GENERATION = "paya-world/1"`, `src/share/version.ts`). A claim
+    without one was made on the first generation, and this site leaves it
+    out while it's the first, so every existing link and golden claim stays
+    byte-identical. `compareEngine` counts it (programs too), so a mismatch
+    on other physics reads "Made with an older/newer version of Paya Sim".
+    Details shows "parts and worlds version N" when a claim records one.
+  - The world fingerprint (`src/envs/fingerprint.ts`, Node only): every
+    numeric field of each compiled built-in scene except visual ones, plus
+    which geoms the sensors' rays can see, plus the scoring rules sampled
+    on a grid. `tests/share/world-fingerprints.json` pins it scene by scene;
+    a changed scene needs a new generation, a new part or world just adds
+    scenes. Not covered (bump by hand): lap-counting code, mounting of
+    home-made parts (claims on those wait on #69).
+  - Tests: `tests/unit/worldGeneration.test.ts`,
+    `tests/e2e/worldGeneration.spec.ts` (phone and desktop).

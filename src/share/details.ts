@@ -44,6 +44,12 @@ export interface DetailRow {
 /** A version label as written, if it looks like one; otherwise a neutral phrase (a label can't say "verified"). */
 const versionLabel = (s: string) => (/^[A-Za-z0-9._-]{1,32}(\/\d{1,6})?$/.test(s) && !/verif|check/i.test(s) ? s : "a version label we don't recognise");
 
+/** Paya Sim's physics generation in words ("parts and worlds version 2"); other labels as `versionLabel` shows them. */
+const worldLabel = (s: string) => {
+  const m = /^paya-world\/(\d{1,6})$/.exec(s);
+  return m ? `parts and worlds version ${Number(m[1])}` : `parts and worlds ${versionLabel(s)}`;
+};
+
 /** A license shown in other words points to where the real one is (the source row just above). */
 const withSource = (shown: string, license: string, what: string) => (shown === license.trim() ? shown : `${shown} (see the ${what}'s source)`);
 
@@ -157,7 +163,8 @@ export function shareDetails(state: ShareState, checked = false): DetailRow[] {
       });
     }
     rows.push({ term: "Run fingerprint (trace hash)", value: r.traceHash, code: true });
-    rows.push({ term: "Engine", value: `MuJoCo ${versionLabel(r.engine.mujoco)}, runner ${versionLabel(r.engine.runner)}` });
+    const world = r.engine.world === undefined ? "" : `, ${worldLabel(r.engine.world)}`;
+    rows.push({ term: "Engine", value: `MuJoCo ${versionLabel(r.engine.mujoco)}, runner ${versionLabel(r.engine.runner)}${world}` });
     const note = engineNote(compareEngine(r.engine, undefined, !!state.policy));
     if (note) rows.push({ term: "Version", value: note });
   }

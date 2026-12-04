@@ -99,8 +99,11 @@ export interface ClaimedResult {
   traceHash: string;
   /** The random seeds the score was measured over. */
   seeds: number[];
-  /** Which physics build and policy runner produced it. */
-  engine: { mujoco: string; runner: string };
+  /**
+   * Which physics build, policy runner and Paya Sim physics generation
+   * produced it (`src/share/version.ts`). No `world` means the first one.
+   */
+  engine: { mujoco: string; runner: string; world?: string };
 }
 
 /** Ingredient package formats (`src/robot/ingredient.ts`). */
@@ -512,7 +515,9 @@ function parseResult(x: unknown): ClaimedResult | null {
   const mujoco = own(engine, "mujoco");
   const runner = own(engine, "runner");
   if (!isLabel(mujoco) || !isLabel(runner)) return null;
-  return { score, traceHash, seeds: seeds as number[], engine: { mujoco, runner } };
+  const world = own(engine, "world");
+  if (world !== undefined && !isLabel(world)) return null;
+  return { score, traceHash, seeds: seeds as number[], engine: world === undefined ? { mujoco, runner } : { mujoco, runner, world } };
 }
 
 /**
