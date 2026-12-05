@@ -12,7 +12,7 @@ import { looksLikePickle, type PolicyRef } from "../share/link";
 import { POLICY_LIMITS, TOO_BIG } from "./limits";
 import { isPickleName, PICKLE_REFUSED } from "./load";
 
-export type FetchLike = (url: string, init: { signal?: AbortSignal; credentials: "omit"; redirect: "follow"; referrerPolicy: "no-referrer"; cache: "no-store" | "default" }) => Promise<{
+export type FetchLike = (url: string, init: { signal?: AbortSignal; credentials: "omit"; redirect: "follow" | "error"; referrerPolicy: "no-referrer"; cache: "no-store" | "default" }) => Promise<{
   ok: boolean;
   status: number;
   headers: { get(name: string): string | null };
@@ -132,7 +132,7 @@ export type DownloadResult = { ok: true; bytes: Uint8Array } | { ok: false; erro
  * Download a file the same careful way as a brain file (no cookies, no
  * referrer, at most `max` bytes). The caller checks the address first.
  */
-export async function downloadCapped(url: string, fetcher: FetchLike, max: number, signal?: AbortSignal): Promise<DownloadResult> {
+export async function downloadCapped(url: string, fetcher: FetchLike, max: number, signal?: AbortSignal, redirect: "follow" | "error" = "follow"): Promise<DownloadResult> {
   let bytes: Uint8Array | null;
   try {
     // No cookies or credentials: a shared link must not act as the person who opened it.
@@ -140,7 +140,7 @@ export async function downloadCapped(url: string, fetcher: FetchLike, max: numbe
     // Redirects are followed (Hugging Face sends files from its CDN); one to a
     // private address can't be spotted here, but its answer is unreadable
     // without CORS and would fail the fingerprint check anyway.
-    const res = await fetcher(url, { signal, credentials: "omit", redirect: "follow", referrerPolicy: "no-referrer", cache: "default" });
+    const res = await fetcher(url, { signal, credentials: "omit", redirect, referrerPolicy: "no-referrer", cache: "default" });
     if (!res.ok) return { ok: false, error: notFound(res.status) };
     bytes = await readCapped(res, max);
   } catch {
@@ -158,7 +158,11 @@ export async function fetchPolicyWeights(policy: PolicyRef, fetcher: FetchLike, 
   const { url, sha256 } = policy.weights;
   const problem = weightsUrlProblem(url);
   if (problem) return { ok: false, error: problem };
-  const got = await downloadCapped(url, fetcher, POLICY_LIMITS.maxFileBytes, signal);
+  // #60: the person agreed to the website the link named, not to wherever it
+  // sends them on, so only Hugging Face (to its own file servers) may redirect.
+  const host = brainHost(url);
+  const redirect = host !== null && isKnownBrainHost(host) ? "follow" : "error";
+  const got = await downloadCapped(url, fetcher, POLICY_LIMITS.maxFileBytes, signal, redirect);
   if (!got.ok) return got;
   // The fingerprint is checked before anything reads the file.
   if (sha256Hex(got.bytes) !== sha256) return { ok: false, error: HASH_MISMATCH };

@@ -3,7 +3,9 @@
  * sent there, and only Hugging Face is downloaded from without asking.
  */
 import { describe, expect, it } from "vitest";
-import { askBrainHost, brainHost, gettingBrainFrom, HUGGING_FACE_HOSTS, isKnownBrainHost, notDownloaded } from "../../src/policy/fetch";
+import { askBrainHost, brainHost, fetchPolicyWeights, gettingBrainFrom, HUGGING_FACE_HOSTS, isKnownBrainHost, notDownloaded, type FetchLike } from "../../src/policy/fetch";
+import { sha256Hex } from "../../src/share/hash";
+import type { PolicyRef } from "../../src/share/link";
 
 const HF = "https://huggingface.co/paya/line-rover/resolve/0123456789abcdef0123456789abcdef01234567/model.safetensors";
 
@@ -55,5 +57,22 @@ describe("the words", () => {
     expect(gettingBrainFrom("huggingface.co")).toBe("Getting the robot's brain file from huggingface.co and checking its fingerprint…");
     expect(gettingBrainFrom(null)).toBe("Getting the robot's brain file and checking its fingerprint…");
     expect(notDownloaded("tracker.example")).toBe("Didn't download the brain file, so nothing was sent to tracker.example.");
+  });
+});
+
+describe("redirects (#60)", () => {
+  /** A fake fetch that records the redirect mode it was asked for and serves `bytes`. */
+  const fake = (bytes: Uint8Array, modes: string[]): FetchLike => async (_url, init) => {
+    modes.push(init.redirect);
+    return { ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => bytes.slice().buffer };
+  };
+  const bytes = new TextEncoder().encode("weights");
+  const policy = (url: string) => ({ weights: { url, sha256: sha256Hex(bytes), format: "safetensors" as const } }) as unknown as PolicyRef;
+
+  it("only Hugging Face may send the download on to another server", async () => {
+    const modes: string[] = [];
+    expect((await fetchPolicyWeights(policy(HF), fake(bytes, modes))).ok).toBe(true);
+    expect((await fetchPolicyWeights(policy("https://tracker.example/m.safetensors"), fake(bytes, modes))).ok).toBe(true);
+    expect(modes).toEqual(["follow", "error"]);
   });
 });

@@ -1217,7 +1217,8 @@ async function main(): Promise<void> {
       const away = notItsWorld();
       if (away) return stopWatching(away);
       const host = brainHost(policy.weights.url);
-      if (!mayDownloadBrain(host)) return stopWatching(notDownloaded(host!));
+      // A No changes nothing but the message (a brain already driving keeps driving).
+      if (!mayDownloadBrain(host)) return void toast(notDownloaded(host!), 8000);
       if (program) stopProgram("Stopped your program to watch the shared brain.");
       stopWatching(null);
       const ctl = (liveLoading = new AbortController());
