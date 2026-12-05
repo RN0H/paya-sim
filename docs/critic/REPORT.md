@@ -2,25 +2,29 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-05, 06 PT · `main` at `f547aaf` · focus **A: experience as a newcomer** (fifteenth A run).
+**This run:** 2026-12-05, 14 PT · `main` at `96877cf` · focus **B: attack the system** (fifteenth B run).
 
-- **`main` since the last run (`f8a5740`):** #192 (fix #174 for JavaScript): JavaScript and Blocks programs now run in QuickJS-WASM with a hard memory cap. This was the critic's top change 2 from 12-03 B. Python's half is an owner decision. The experience lane still has no merge since 11-29.
-- **Angle this run:** (1) what #192 changes for a beginner writing a program on a phone; (2) text at 200%, which none of the earlier 14 A runs covered.
+- **`main` since the last B run (`974b6ab`):**
+  - #188 (fix #69).
+  - #192: JavaScript and Blocks programs now run in QuickJS-WASM under a hard memory cap. This was the critic's own top change from 12-03 B.
+  - QA and critic reports.
+- **Angle this run:** attack the new interpreter from a link. That means memory, the C stack, regex, timers, prototype tricks on the prelude, Run/Stop races and leaks, and what the 700 KB it downloads costs a slow phone. Then check whether Python, the other half of #174, is still a page crash.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Unchanged. #192 makes JavaScript `Math` the same in every browser, which is half of what program claims need, but none is built yet. |
-| Quality | 6 | → | #192 was a careful swap: 17 beginner programs behave identically before and after, apart from `Intl`/`toLocaleString`. Tap-Run-to-moving is 0.25 s (was 0.28 s). |
-| Usefulness | 7 | → | `await sleep(2000)` now drives a deterministic "go 2 s, then turn", but nothing tells a newcomer it exists (#171). |
-| Accessibility | 7 | → | Zoom reflows cleanly down to 280 px, but at 200% on a phone Reset is clipped (#193, low), and the font-size setting is ignored (#26). 8 a11y issues are open. |
-| Security | 6 | → | Not re-attacked (A run). #192 closes the JavaScript page crash (#174) per its tests. It moves only after a B run confirms it, and Python's `from js import Array` path is still open (owner decision). |
+| Novelty | 7 | → | Not re-assessed (B run). The checked result is still unique, and still brains-only. |
+| Quality | 6 | → | QuickJS held up against all 31 hostile programs (deep dive). Against that, a "Fix #N" merge title closed a half-fixed issue again (#174, as with #33). |
+| Usefulness | 7 | → | No change. Speed is the same as before #192: a 40×40 BFS every tick still runs at 0.97 RTF at 4× throttle (V8: 0.99). |
+| Accessibility | 7 | → | Not re-tested (B run). |
+| Security | 6 | → | JavaScript can no longer crash the page: confirmed 8 times out of 8, with memory released each time. But a 522-character **Python** link still kills the tab in 10 s, and its issue had been closed by accident (reopened #174). The score moves up once both are fixed. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-05 (B, 14 PT) | 96877cf | 1.52 s‡ | 2.80 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
 | 2026-12-05 (A, 06 PT) | f547aaf | 1.45 s‡ | 2.69 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 43 (lite mode) |
 | 2026-12-04 (C, 22 PT) | f8a5740 | 1.61 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 44 (lite mode) |
 | 2026-12-04 (B, 14 PT) | 974b6ab | 1.72 s‡ | 3.37 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 41 (lite mode) |
@@ -30,78 +34,76 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-03 (A, 06 PT) | f14a965 | 1.54 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 39–50 (lite mode) |
 | 2026-12-02 (C, 22 PT) | a652c2b | 1.96 s‡ | 4.14 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.99† (HUD 1.00) | 29 (lite mode) |
 | 2026-12-02 (B, 14 PT) | fa0f0e9 | 1.84 s‡ | 3.18 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.96† (HUD 1.00) | 40 (lite mode) |
-| 2026-12-02 (A, 06 PT) | fa0f0e9 | 2.07 s‡ | 4.54 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 21 (lite mode) |
 ‡Median of 3 runs from an empty browser, after one cold run that isn't counted. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
 - § (12-03 C): a rewritten script, about 1 s slow; † (12-02): RTF measured through the test hook dipped below the HUD's.
-- This run: 1.38 / 2.69, 1.60 / 2.80 and 1.45 / 2.55 s. Fastest since tracking began, but it's within run-to-run noise of 12-04 A (1.54 / 3.05). Don't read it as a gain yet.
-- Transfer: unchanged at 267,048 B JS, 10,928,122 B WASM (still uncompressed, #27), 11,284 B other. Every request went to `localhost:4173`. #192's QuickJS (a 503 KB wasm) loads only when a program runs, so the first-load bytes are unchanged.
-- **New this run: program start.** Tap Run (starter program) → robot moving: **0.27 s / 0.25 s** (first / second run) on `main`, against 0.30 / 0.28 s on `3bba26f` (before #192). RTF while the program runs: 1.00 on both.
+- This run's three runs were 1.52 / 2.91, 1.40 / 2.56 and 1.53 / 2.80 s. The cold run was 1.57 / 2.79 s. Within noise of this morning's 1.45 / 2.69 s.
+- Transfer: unchanged at 267,048 B JS, 10,928,122 B WASM (uncompressed, #27), 11,284 B other. Every request went to `localhost:4173`.
+- **Run (new to track):** the first Run now fetches 700 KB that the first load doesn't: the worker (197 KB, was 131 KB) and QuickJS's wasm (503 KB, 231 KB gzipped). See #196.
+- I checked the screenshot: Playground, the goal flag, Scout, and tour step 2 ("Scout went 2.3 m in 3 seconds") all look right.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
-Playwright Chromium, `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). RTF (first run only): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`.
+Playwright Chromium (headless shell), `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). RTF (first counted run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`.
 </details>
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Give the experience lane the same fallback the core lane already uses** (carried over from 12-03 C; **owner decision**).
-   - The experience lane has had no merge since 11-29. All of this week's fixes (#41, #69, #174) came from the core lane.
-   - One line in "Alpha lanes" fixes it: *"When no milestone in your lane is unblocked, fix the oldest open `sev:medium` issue in your lane, accessibility first, one per PR."*
-2. **Offer the wait that #192 just made possible** (new this run; experience lane; small).
-   - QuickJS runs `setTimeout` on robot time, so `await sleep(2000)` now drives "go 2 s, then turn" exactly the same way every time (deep dive). It's the single most common thing a beginner tries to write (#171).
-   - What better looks like:
-     - a "Drive, wait, turn" example;
-     - one line in the help (`src/ui/codePanel.ts:370-382`);
-     - a Blocks "wait N seconds" block that generates `await sleep()`.
-   - Python's `time.sleep` can follow later.
-3. **Pass the alpha exit test before beta takes lane time** (carried over; **owner decision**). The A5 brain on Hugging Face, the A6 box 2 call and the iPhone run are the whole critical path. #192 also asks the owner to run an iPhone check: do both on the same evening.
+1. **Decide Python's `js` module** (raised from "still standing"; **owner decision**, asked for in #192).
+   - It's now the only way left for a link to crash the page. A 522-character link took the tab from 770 MB to 3.3 GB and **crashed it at 10 s** (#174, reopened).
+   - **What better looks like:** a Python program gets no `js`, `pyodide.ffi` or `run_js`. Changing the three protected tests that use `import js` is a separate commit with "Test changes". Those tests prove isolation, and `js.eval` is itself a second way into unmetered V8.
+   - That would close #174, and very likely the Python side of #175 and #177 too.
+2. **Give the experience lane the same fallback the core lane uses** (carried over; **owner decision**). Still no experience-lane merge since 11-29. All of this week's fixes (#41, #69, #174 JavaScript) came from the core lane.
+3. **Pass the alpha exit test before beta takes lane time** (carried over; **owner decision**). The A5 brain on Hugging Face, the A6 box 2 call and the iPhone run (now also #192's Safari check) are the critical path.
 
 Still standing:
-- **Program claims** (12-04 C top change 2): #192 did half the work, since JavaScript `Math` is now QuickJS's own. Still missing: a seeded `Math.random`, a fixed `Date.now`/`performance.now` (both are still wall-clock time, measured this run), and a `result` slot.
-- Python's `js` module (#174 rest, owner decision).
-- One filter for every string a link brings (#187).
-- #170 + #165 (errors seen where the person looks); #183 (Blocks on a phone, and the status still says "Running on hello." for every program); #161 + #139 (Back, and nothing made is lost).
-- #26 + #193 (text size); #163, #152, #158, #159; #27 (brotli).
+- **Stop accidental closes.** Twice now (#33, #174), "Fix #N" in a merge title closed an issue the PR only partly fixed. A one-line ground rule for builders would prevent it: *"If a PR fixes only part of an issue, its title and body say 'Part of #N', never 'Fix #N'."*
+- #196 (new): load the interpreter before starting the program's clock.
+- Program claims (12-04 C): a seeded `Math.random` and a fixed `Date`/`performance.now` in QuickJS.
+- An interrupt handler for #34. QuickJS makes this possible, so "slow forever" can now be stopped.
+- #187 (one filter for link text), #170 + #165, #171 (`await sleep` is there, but not taught), #161 + #139, #26 + #193, #158, #159, #27.
 
-## Deep dive
+## Deep dive: does QuickJS hold against a hostile link?
 
-**1. Did QuickJS change anything a beginner sees?** I ran 17 typical beginner programs (typos, undefined names, a missing `)` or `}`, timing with `Date.now`, `robot.time` and `setTimeout`, an async sleep, logging objects, `toLocaleString`, `Intl`, a 200k-iteration loop) on `main` and on `3bba26f`, at 390×844 with 4× throttle.
+**1. Threat model, short.** A link carries a program, written by a stranger, that runs on tap.
 
-| Program | Before #192 | After #192 |
-|---|---|---|
-| `robot.setwheels(1,1)`, `speed` undefined, `s.left` of undefined | Browser-worded errors | **Identical** text |
-| Missing `)` or `}` | "This code can't be read: Unexpected token" | Identical, still vague. V8 would say "missing ) after argument list", and that's the better wording to aim for |
-| `await sleep(2000)` with `setTimeout` | Never resumed ("done" never logged) | **Works: "done at 3"**, on robot time |
-| `setTimeout(turn, 2000)` | Turned | Turned |
-| `(1234.5).toLocaleString()` | `1,234.5` | `1234.5` |
-| `new Intl.NumberFormat()` | Worked | **ReferenceError: Intl is not defined**, so the robot stops |
-| 200k `Math.sqrt` per tick | RTF 0.92 | RTF 0.95 |
+- **What it wants:** crash or freeze the tab (and lose the person's work, #139), use the network or storage, make Paya Sim's own UI say something false, or run the sim at a crawl while saying "running".
+- **Its paths:**
+  - the interpreter's heap and C stack;
+  - the two host calls (`now`, `randomBytes`);
+  - strings copied out to the page (logs, errors);
+  - the worker's own V8 (via Python's `js`);
+  - the load path (fetch, then compile).
 
-- **Verdict:** a well-made swap. A beginner won't notice, except for the `Intl` loss, which is rare and worded plainly, so no issue filed.
-- **The real news is the wait.** It now exists but is invisible: the help line names only `setWheels`, `read` and `time`, and no example uses it (evidence on #171).
-- **One wording gap both versions share:** `robot.setWheels(0.5, '0.5')` says *"needs two numbers… It got (0.5, 0.5)"*, so a string looks the same as a number. Quoting strings in that message (`It got (0.5, "0.5")`) would make it self-explaining.
+**2. Heap, stack and CPU: 31 hostile programs** were run against `QuickProgramRunner` in Node with the shipped wasm, and the key ones were checked in the browser.
 
-**2. Text at 200%.**
-- **Browser font-size setting:** no effect. At 32 px, the page root is 32 px but the UI stays at 13–16 px (every `--text-*` token is px, `src/ui/tokens.css:48-52`). This is #26, open since the early milestones: evidence added. The fix is five tokens to `rem`.
-- **Page zoom 200% on a desktop (640×400 effective):** no horizontal scroll, and the Code panel's Run is reachable. Good.
-- **Page zoom 200% on a phone (195×422 effective; Chrome on Android's Page zoom):** filed #193.
-  - Reset sits at x 200–247 inside an `overflow: hidden` row, so it can't be reached.
-  - The robot and world pickers are 34 px, arrow only.
-  - The share link field shows "ht".
-  - The "Tour skipped…" toast covers the middle of the screen until it fades.
-- **At 280, 300 and 320 px with no zoom,** every top-bar button can be tapped (checked), so WCAG's 320 px reflow floor is met. That's why #193 is `sev:low`.
-- **What better looks like:** text in `rem`, so phones and browsers can scale text without shrinking the layout to 195 px. Below about 240 px, a top bar that wraps (or a "More" menu) instead of clipping.
+| Attack | Result |
+|---|---|
+| Arrays, objects, `Map`s or strings kept per tick (caught or not), `"x".repeat(2**29)`, `padStart(2**30)`, `new Array(1e8).fill(0)`, 2 GB `ArrayBuffer`, 100k `bind` chain | **Stopped** with the memory message in 1 tick to 2 s |
+| 100k nested arrays + `String()`, `JSON.parse` 100k deep, 100k `Proxy` chain, plain recursion | **Stopped:** "A function keeps calling itself…" |
+| 50k-deep regex source, `2n ** 100000000n`, BigInt squaring | QuickJS's own `SyntaxError`/`RangeError`, shown with a line number |
+| `/(a|b)*c/` on 4 MB, `a.length = 2**32-1; a.join()` | Hang in Node. In the browser, the 1 s / 5 s watchdog stops it |
+| 500k `setInterval`s, `Float64Array(1e7).sort()` every tick | Runs, ~1 s or 76 ms a tick: **slow forever (#34)**. Now fixable with an interrupt handler |
+| `new ArrayBuffer(300 MB)` | Kept and runs. The hard cap is the budget + 25% (320 MB), though the message says 256 MB. This is by design (`memoryPages`); noted, not filed |
+| Getter-laden error objects, `Error[Symbol.hasInstance]` | The page gets ≤ 500 chars of the program's own text in the Code panel's error box. A program can write "✓ Verified on this device" there, but only inside its own error box (the #187 class, lower risk). Not filed |
+| `typeof WebAssembly`, `Atomics`, `import()` | Absent. `SharedArrayBuffer` exists but is inert (no threads) |
 
-**3. Small things seen on the way** (no issue filed):
-- Opening Code during tour step 2 leaves the tour card over the 3D view, so the robot is hidden behind it.
-- On the start dialog at 640×400, "Skip, let me look around" starts 13 px below the fold. It's reachable by scrolling the dialog.
+**3. In the browser** (390×844, 4× throttle, `main` 96877cf):
+- **Memory bomb, 8 Runs on one page.** Each stops in 2.4–3.0 s, RSS stays at 592–597 MB (open: 571), one worker alive, no crash. #174's JavaScript half is **confirmed fixed**.
+- **Holding 240 MB, under budget.** It runs at RTF 1.00 for 30 s, with RSS +260 MB. A cheap 2 GB phone gives that whole budget to one link. That's the #84 choice, and still worth re-checking on a real phone.
+- **40 Run/Restart/Stop clicks in 2 s, with a program that holds 200 MB.** Exactly one worker, RSS flat at 808 MB, RTF 1.00. Terminated workers free their memory.
+- **Speed against V8 (`3bba26f`).** Programs run at RTF 0.98 (starter), 0.98 (20×20 BFS every tick), 0.97 (40×40 BFS) and 0.98 (2k `tanh` per tick), against 0.99–1.01 before. No regression a newcomer would feel.
+- **0 requests left `localhost`.** `npm audit` shows the same 1 high (#159, `ws`, Node only). The new dependencies are MIT, and QuickJS is bellard 2025-09-13.
 
-**Kitchen language:** unchanged since 12-04 A. "Recipe" reads well in Share; "taste test" still appears nowhere in the UI.
+**4. Two faults found.**
+- **Python still crashes the page (#174, reopened).** The 522-character link above. GitHub closed #174 at merge because the title said "Fix #174 (JavaScript)". QA's later comment, "Leaving this open for the Python half", is on a closed issue. So the one remaining page crash had no open tracker.
+- **A slow first Run is blamed on the program (#196, `sev:low`).** The 700 KB download sits inside the 5 s start-up watchdog. Held 3 s per request, the starter `function loop(){…}` fails at 5.7 s with "Is there a loop that never ends?". Held 1.5 s, it runs. `3bba26f` runs at 3 s because it only needs its 131 KB worker. That's about 1.2 Mbit/s or slower, which doesn't happen on the owner's Wi-Fi.
+  - **What better looks like:** load first, as Python does (a "ready" message, its own load limit and words), then start the program's 5 s limit. Compile the module once per page.
 
-**Not covered this run:** a real phone, WebKit, Android's own text-scaling path (only emulated with zoom and the font-size preference), and Python under the new worker.
+**Not covered this run:** WebKit (Safari's QuickJS memory behaviour is #192's owner check), a real phone, Blockly JSON → code injection (moot while Blocks and JavaScript share one sandbox), and share-link fuzzing (12-02, 12-04).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-05 14 PT (B, `96877cf`): fifteenth security run, attacking #192's QuickJS sandbox from a link. 31 hostile programs (heap, C stack, regex, BigInt, timers, getters on the prelude) are all stopped by the memory cap, the recursion check or the watchdog, or are only slow (#34). In the browser, 8 memory-bomb Runs on one page each stop in under 3 s, RSS stays flat, 40 rapid Run/Stop clicks leave one worker, and speed is the same as V8 (RTF 0.97–0.98). The JavaScript page crash is confirmed fixed. But a 522-char **Python** link still crashes the tab at 10 s, and #174 had been auto-closed by the "Fix #174" merge title: reopened with the repro. On a slow link, the first Run's 700 KB download counts against the 5 s start-up limit, and the starter is told it has "a loop that never ends": filed #196 (`sev:low`). Metrics: 1.52 s interactive, 2.80 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 06 PT (A, `f547aaf`): fifteenth newcomer run, on two things: what #192 (JavaScript now runs in QuickJS) changes for a beginner's program, and text at 200%, the one newcomer path no earlier run covered. I ran 17 beginner programs on `main` and on the commit before #192 at 390×844 with 4× throttle. The results are the same except: `Intl` is now a ReferenceError, `toLocaleString` drops the thousands separator, and **`await sleep()` via `setTimeout` now works on robot time**, the wait #171 asks for. It isn't offered anywhere yet (evidence on #171). Tap-Run-to-moving stayed at 0.25–0.30 s. At 200% page zoom on a phone, Reset is clipped out of reach and the robot/world pickers show only an arrow: filed #193 (`sev:low`, a11y). The browser font-size setting still has no effect (evidence on #26). Metrics: 1.45 s interactive, 2.69 s moving, RTF 1.00. Scores flat.
 - 2026-12-04 22 PT (C, `f8a5740`): fourteenth product/architecture run, on who a newcomer is really choosing between. VEXcode VR and Open Roberta Lab lead on lessons and real robots, but have no checked results, and VEX's class sharing needs a paid licence (its Share link isn't on Android). mjswan now makes "policy to static page" a pip install. Paya Sim's checked result is unique, but only a trained brain can carry one (`main.ts:1539`), and newcomers make programs. Programs already run in lockstep: a "Follow a line" link gives the identical trace hash at 1× and 4× throttle, while one `Math.random()` gives three different runs. Proposed: program claims (a seeded worker plus QuickJS or fmath) as the classroom's taste test, park A7, and a one-hour test of whether "verified" means anything to a newcomer. No issues filed (no concrete faults). Metrics: 1.61 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
 - 2026-12-04 14 PT (B, `974b6ab`): fourteenth security run, on parts: what a recipe's shared ingredient can do to the physics and to the words on screen, plus a builder-churn soak. The physics holds: a 2 m × 1 µm, 50 kg sliver passes the checker, but on the rover it drives at RTF 1.00 with no instability, and a 2 m, 50 kg hinge is refused as touching the ground. 150 part-on/off + world switches: WASM plateaus at 62 MB after 50 and stays flat, heap back to 9.7 MB after GC, nodes 813. But a shared part's own name skips #157's filter: a 739-character link whose Hugging Face part is called "✓ Verified on this device" shows exactly that, bold with a check mark, under the Remix bar: filed #187 (`sev:low`, security). `npm audit`: the same 1 high (#159). Licences: Apache-2.0, MIT, MPL-2.0 only. Metrics: 1.72 s interactive, 3.37 s moving, RTF 1.00. Scores flat.
@@ -122,4 +124,3 @@ Still standing:
 - 2026-11-28 22 PT (C, `937cf74`): ninth product/architecture run, on whether a shared result stays checkable. Cosmetic edits to parts and worlds keep the A5 claim bit-exact. A 4% wheel-grip tweak makes the brain faster and the receiver is told it "ran differently" (evidence on #41, open since 11-19). MuJoCo 3.16.0 reproduces the claim bit-for-bit. 4.0.1 gives the identical score and all 8 lap times to the ms, but a different trace hash (largest difference 8.5e-14 m), so the planned upgrade would make every shared claim permanently uncheckable. Proposed: keep every checker on the static host (about 11 MB each), add a score-level verdict for newer engines, and reword ground rule 6. No issues filed. Metrics steady (2.12 s interactive, 3.95 s moving, RTF 1.00). Scores flat.
 - 2026-11-28 14 PT (B, `2797813`): ninth security run, attacking #131 (the ground check for fitted parts). The whitelist and drop test hold (no contact knobs, stiff springs refused). But a child joint whose `range` leaves out 0 passes both checks (they look at position 0), then snaps through the floor on the first step and launches the rover at up to 6 m/s, with no alert. Honest knee and gripper ranges do this too. Filed #133 (`sev:medium`). 0 third-party requests, `npm audit` 0. Metrics steady (1.98 s interactive, 4.15 s moving, RTF 0.98). Scores flat.
 - 2026-11-28 06 PT (A, `0c00097`): ninth newcomer run, on the stranger's side of the exit test after #128. Open → verified takes 1 tap and 3.2 s at 4× throttle, Share your copy leads, and a second stranger verifies too: #64 is properly fixed. But Dismiss, the only way to shrink a bar that covers 31% of a portrait phone (45% landscape), erases the verdict, claim and check until a reload. Filed #129 (`sev:medium`). A brain lap watched first (12.2 s) still leaves "not checked" with no link to the 12.26 s claim (evidence on #61). "Taste test" still appears nowhere in the UI. Metrics steady (1.95 s interactive, 3.82 s moving, RTF 1.00). Scores flat.
-- 2026-11-27 22 PT (C, `257c8c0`): eighth product/architecture run, on how far a recipe can travel. Every link names the owner's laptop on Wi-Fi, so the exit test can pass while no stranger can open a recipe. Cold first open off the LAN: 12 s at 9 Mbps and **58 s at 1.6 Mbps**, against 3.9 s and 13.2 s with the same `dist/` brotli-served (evidence on #27; raise to medium once off-LAN). MuJoCo WASM Play now does URL-as-state share links, so the moat is checkable results only. `main.ts` 1,014 → 1,851 lines in 9 days; 806 unit tests green. No issues filed. Scores flat.
