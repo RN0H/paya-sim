@@ -2146,3 +2146,25 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     through Pyodide's `js` module. Closing that means cutting `js` off from
     Python programs, which three protected tests use to prove isolation:
     an owner decision.
+- 2026-12-05 (fix #60, share & policy lane): a shared brain file is never
+  downloaded from a website the person hasn't seen named. No milestone box
+  was open in this lane that an agent can finish (A6 box 2 waits on the
+  owner's "on open" vs "on tap" call; A7 waits on a walking brain), no
+  `sev:high` issue was open, and the only `sev:medium` one (#75) waits on the
+  same brain, so this fixes the oldest open `lane:core` security issue.
+  - Hugging Face downloads as before; the progress line now says "from
+    huggingface.co". A brain on any other website the link chose: "Watch it
+    drive itself" and "Check it on this device" first ask, in a plain
+    confirm that names the site (in its `xn--` form for non-Latin names) and
+    says what it learns. No sends nothing and changes nothing but the
+    message; Yes is remembered for that site for this visit only.
+  - Such a download may not redirect (`redirect: "error"`), so the Yes
+    covers only the site named; Hugging Face may still send files on to its
+    own servers. Helpers in `src/policy/fetch.ts` (pure): `brainHost`,
+    `isKnownBrainHost`, `HUGGING_FACE_HOSTS` (moved from `attach.ts`).
+  - Tests: `tests/unit/brainHost.test.ts`, `tests/e2e/brainHost.spec.ts`
+    (phone: Hugging Face unasked; Watch No/Yes/not asked again; Check No
+    leaves no verdict), a step in `a11y.spec.ts`.
+  - Left (owner calls): narrowing the page CSP `connect-src` to Hugging Face
+    would stop A6 box 1's "any HTTPS address"; the question is the browser's
+    own OK/Cancel box, not a styled dialog.
