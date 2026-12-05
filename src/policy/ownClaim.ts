@@ -26,7 +26,6 @@ export const TIMING_ONLY_LINE = "Lap times can only be measured on the line trac
 export const NOT_A_CLEAN_LAP = "It didn't finish a clean lap on every run, so links won't claim a lap time.";
 export const TIMING_STOPPED = "Timing stopped. Links won't claim a lap time.";
 export const TIMING_TOO_SLOW = "Timing didn't finish in time on this device, so links won't claim a lap time.";
-export const TIMING_NO_PARTS = "Lap times can't be measured for robots with your own parts yet. Take the parts off to time its laps.";
 export const CLAIM_DROPPED = "The robot, its world or its brain changed after it was timed, so links leave the lap time out. Time it again to share one.";
 
 /** A claim measured here, and what it was measured on. */
@@ -41,13 +40,12 @@ export interface OwnClaim {
 }
 
 /**
- * The body a lap time is measured on, or null when it can't be timed: the
- * claim runner and the body fingerprint don't include mounted parts yet
- * (critic #69), so a claim made with parts on would describe a different
- * robot from the one that drives.
+ * The body a lap time is measured on: its fingerprint, which covers the
+ * robot's own parts (critic #69), so a lap time measured with a part on
+ * belongs to the robot with that part, and taking it off drops the claim.
  */
-export function timingBody(spec: RobotSpec): string | null {
-  return spec.ingredients?.length ? null : hashRobotSpec(spec);
+export function timingBody(spec: RobotSpec): string {
+  return hashRobotSpec(spec);
 }
 
 /**

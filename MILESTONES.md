@@ -338,9 +338,9 @@ Goal: the exit test, end to end, on the rover policy.
       limits, same three outcomes. (Done: "Time its laps" measures a claim
       for an attached brain here, in the check worker; links carry it, and
       the receiver's "Check it on this device" gives the three outcomes.
-      `src/policy/ownClaim.ts`. Limits, as for every claim today: line track
-      only (the only world with a claim score), and not on robots with
-      mounted parts until #69 is fixed.)
+      `src/policy/ownClaim.ts`. Limit, as for every claim today: line track
+      only (the only world with a claim score). Robots with mounted parts
+      work too since #69.)
 - [x] Policy details (hash, I/O contract, license, source link) behind
       "Details"; the license is always one tap away. (Done: Details is
       split into "Checked on this device" and "The sharer says", #53.)
@@ -2083,3 +2083,37 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     home-made parts (claims on those wait on #69).
   - Tests: `tests/unit/worldGeneration.test.ts`,
     `tests/e2e/worldGeneration.spec.ts` (phone and desktop).
+- 2026-12-04 (fix #69, share & policy lane): a robot's own parts are part
+  of the body a brain is made for. No milestone box was open in this lane
+  that an agent can finish (A6 box 2 waits on the owner's "on open" vs "on
+  tap" call; A7 waits on a walking brain) and no `sev:high` issue was open,
+  so this fixes the oldest open `sev:medium` lane issue with a clear, local
+  fix.
+  - The body fingerprint (`hashRobotSpec`) covers mounted parts: each one's
+    id (its file's SHA-256), spot and point, in order. A robot without
+    parts leaves them out, so its fingerprint, every existing link and
+    every golden hash are unchanged.
+  - Runs fit the parts: `bodyScene(env, spec, parts)`, `rollout`,
+    `measureClaim`, and `checkClaim` (the page sends the gated parts to the
+    check worker as `[id, ingredient]` pairs). A part that can't be fitted
+    reads "this robot's own parts couldn't be built for the check", not a
+    broken brain.
+  - The stopgaps are gone: a brain can be given to, watched on, timed on
+    and checked on a robot with parts, bound to that exact body; taking a
+    part off (or adding one) is "made for a different body" and drops the
+    lap time.
+  - A stored part edited by hand (its text no longer matches its id) is
+    refused before it goes on a robot, since the id is what the fingerprint
+    covers. The ground check rounds the part's lowest point to a nanometre,
+    so a part at the limit fits the same in every browser.
+  - Tests: `tests/unit/partsBody.test.ts` (fingerprint, runs, timing and
+    checking with a part, and a golden claim trace for the A5 brain on a
+    Sensor bot with the L bracket, which pins how parts are fitted: a change
+    there needs a new `WORLD_GENERATION`), `tests/e2e/partsBrain.spec.ts`
+    (phone: #69's repro refused, a brain made with the part verified and its
+    live run bit-identical to Node's, timing with a part, an edited part
+    refused; axe on each state). Three unit tests that pinned the old
+    refusal were updated in a separate commit.
+  - Left: the fingerprint doesn't hash the fitted model itself (as the
+    humanoid's does), so only the golden trace catches a change to
+    `mount.ts`.

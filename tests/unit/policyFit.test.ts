@@ -34,9 +34,9 @@ describe("madeForThisBody", () => {
     expect(madeForThisBody(policy, { ...body, sensors: [] })).toBe(false);
   });
 
-  it("a robot with home-made parts is never the brain's own body (the hash doesn't cover them)", () => {
-    const withPart = { ...body, ingredients: [{ id: "a".repeat(64), spot: "front" }] } as unknown as typeof body;
-    expect(hashRobotSpec(withPart)).toBe(hashRobotSpec(body));
+  it("a robot with home-made parts is never the bare body's brain (#69: the hash covers them)", () => {
+    const withPart = { ...body, ingredients: [{ id: "a".repeat(64), spot: "front", point: 0 }] } as typeof body;
+    expect(hashRobotSpec(withPart)).not.toBe(hashRobotSpec(body));
     expect(madeForThisBody(policy, withPart)).toBe(false);
   });
 

@@ -117,10 +117,11 @@ describe("ownClaimForLink", () => {
 });
 
 describe("timingBody", () => {
-  it("is the body's hash, or null for a robot with mounted parts (the claim runner ignores parts, #69)", () => {
+  it("is the body's hash, which covers mounted parts (#69), so a claim on the bare robot isn't carried with a part on", () => {
     expect(timingBody(spec)).toBe(body);
-    const withPart = { ...spec, ingredients: [{ id: "a".repeat(64), mount: "top" }] } as unknown as typeof spec;
-    expect(timingBody(withPart)).toBeNull();
+    const withPart = { ...spec, ingredients: [{ id: "a".repeat(64), spot: "top", point: 0 }] } as typeof spec;
+    expect(timingBody(withPart)).toBe(hashRobotSpec(withPart));
+    expect(timingBody(withPart)).not.toBe(body);
     expect(ownClaimForLink({ claim: a5Claim, sha256, body, env: "line" }, { sha256, body: timingBody(withPart), env: "line" })).toBeNull();
   });
 });

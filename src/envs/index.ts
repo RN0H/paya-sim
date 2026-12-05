@@ -4,6 +4,8 @@
  */
 import { tryCompile, type MountedParts } from "../robot/compile";
 import { humanoidScene, isHumanoidSpec, type AnyRobotSpec } from "../robot/humanoidSpec";
+import type { PreparedIngredient } from "../robot/ingredient";
+import { mountParts } from "../robot/mount";
 import type { RobotSpec } from "../robot/spec";
 import type { Sim } from "../physics/engine";
 import { PLAYGROUND } from "./playground";
@@ -34,13 +36,27 @@ export function envScene(env: Environment, spec: RobotSpec, mounted?: MountedPar
   return tryCompile(spec, { pose: env.start, world: env.world, floor: true, ...(mounted ? { mounted } : {}) });
 }
 
+/** Why a rover's own parts couldn't be put on it for a run (`bodyScene`): fixed words, never the part's own. */
+export const PARTS_NOT_BUILT = "this robot's own parts couldn't be built for the check.";
+
 /**
  * Any robot a recipe carries, in `env`: a rover through `envScene`, a
- * humanoid (A7) through `humanoidScene` (the walkway only, for now). No
- * home-made parts here. Never throws.
+ * humanoid (A7) through `humanoidScene` (the walkway only, for now). A
+ * rover's own parts (`spec.ingredients`) are fitted from `parts(id)`, which
+ * must only give ingredients that passed the gate (`validateIngredient`);
+ * if one is missing or can't be fitted, the reason is `PARTS_NOT_BUILT`.
+ * Never throws.
  */
-export function bodyScene(env: Environment, spec: AnyRobotSpec): { ok: true; xml: string } | { ok: false; errors: string[] } {
-  return isHumanoidSpec(spec) ? humanoidScene(env, spec) : envScene(env, spec);
+export function bodyScene(
+  env: Environment,
+  spec: AnyRobotSpec,
+  parts?: (id: string) => PreparedIngredient | undefined,
+): { ok: true; xml: string } | { ok: false; errors: string[] } {
+  if (isHumanoidSpec(spec)) return humanoidScene(env, spec);
+  if (!spec.ingredients?.length) return envScene(env, spec);
+  const fitted = parts ? mountParts(spec, parts) : null;
+  if (!fitted?.ok) return { ok: false, errors: [PARTS_NOT_BUILT] };
+  return envScene(env, spec, fitted.value);
 }
 
 /** Sensors the environment needs that the robot doesn't have. */

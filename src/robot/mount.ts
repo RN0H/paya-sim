@@ -279,7 +279,9 @@ ${body.replace(`rgba="${PART_RGBA}"`, `rgba="${FITTED_RGBA}"`)}`;
       } else if (prep.fragment) {
         low = fragmentLowestZ(prep.fragment, pose);
       }
-      if (low < -wheel.radius + GROUND_CLEARANCE) {
+      // Rounded to a nanometre first: `low` goes through Math.sin/cos/atan2, which can differ in the last bit between
+      // browsers, and a part right at the limit must fit (or not) the same everywhere, since claims depend on it (#69).
+      if (Number(low.toFixed(9)) < -wheel.radius + GROUND_CLEARANCE) {
         reasons.push(groundWords(card.name, m.spot));
         return;
       }

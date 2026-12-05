@@ -8,9 +8,10 @@
  * is echoed back as a finding. Pure: no DOM, no Three.js. The page runs it
  * in a worker (./verifyWorker.ts) so a long check never freezes the page.
  */
-import { findEnv } from "../envs";
+import { findEnv, PARTS_NOT_BUILT } from "../envs";
 import type { Mujoco } from "../physics/engine";
 import type { AnyRobotSpec } from "../robot/humanoidSpec";
+import type { PreparedIngredient } from "../robot/ingredient";
 import { hashBody } from "../share/hash";
 import type { ClaimedResult, PolicyIO } from "../share/link";
 import { compareEngine, engineNote, verifyOutcome, type VerifyOutcome } from "../share/version";
@@ -25,6 +26,13 @@ import { isStandardClaim, standardSeeds } from "./score";
 export interface CheckRequest {
   /** The recipe's own robot (not whatever is on screen now): a rover or a humanoid. */
   spec: AnyRobotSpec;
+  /**
+   * The rover's own parts (`spec.ingredients`), as [id, ingredient] pairs:
+   * only ingredients that passed the gate on the page (`validateIngredient`,
+   * after their file's fingerprint matched the id). A list rather than a
+   * function so it can be sent to the check worker. Critic #69.
+   */
+  parts?: [string, PreparedIngredient][];
   /** The recipe's environment id. */
   env: string;
   io: PolicyIO;
@@ -47,7 +55,8 @@ export function checkClaim(mj: Mujoco, req: CheckRequest, onSeed?: (run: SeedRun
     const problems = checkMlp(req.mlp);
     if (problems.length) return { ok: false, error: problems.join(" ") };
     if (hashBody(req.spec) !== req.policyRobot) return { ok: false, error: OTHER_BODY };
-    const out = measureClaim(mj, { spec: req.spec, env: findEnv(req.env), mlp: req.mlp, io: req.io, seeds: req.seeds, onSeed });
+    const parts = new Map(req.parts ?? []);
+    const out = measureClaim(mj, { spec: req.spec, parts: (id) => parts.get(id), env: findEnv(req.env), mlp: req.mlp, io: req.io, seeds: req.seeds, onSeed });
     if (!out.ok) return { ok: false, error: out.errors.join(" ") };
     return { ok: true, traceHash: out.result.traceHash, score: out.result.score, runs: out.result.runs.length };
   } catch {
@@ -56,7 +65,7 @@ export function checkClaim(mj: Mujoco, req: CheckRequest, onSeed?: (run: SeedRun
 }
 
 /** Reasons we wrote ourselves, safe to show as this device's finding. */
-const OWN_REASONS = new Set([OTHER_BODY, HASH_MISMATCH, DOWNLOAD_FAILED, DOWNLOAD_CANCELLED, NOT_HTTPS, PRIVATE_ADDRESS, TOO_BIG, PICKLE_REFUSED]);
+const OWN_REASONS = new Set([OTHER_BODY, PARTS_NOT_BUILT, HASH_MISMATCH, DOWNLOAD_FAILED, DOWNLOAD_CANCELLED, NOT_HTTPS, PRIVATE_ADDRESS, TOO_BIG, PICKLE_REFUSED]);
 const OWN_PATTERNS = [/^We couldn't download this robot's brain file \(the server answered \d{3}\)\.$/];
 
 /** Shown instead of any reason that could quote text from the link or the brain file. */

@@ -25,6 +25,7 @@ import { simView, type Environment } from "../envs";
 import type { Mujoco } from "../physics/engine";
 import { ROBOT_BODY } from "../robot/compile";
 import type { AnyRobotSpec } from "../robot/humanoidSpec";
+import type { PreparedIngredient } from "../robot/ingredient";
 import { sha256Hex } from "../share/hash";
 import type { ClaimedResult, PolicyIO } from "../share/link";
 import { currentEngine } from "../share/version";
@@ -60,6 +61,8 @@ export type ClaimOutcome = { ok: true; result: ClaimRun } | { ok: false; errors:
 
 export interface ClaimOptions {
   spec: AnyRobotSpec;
+  /** A rover's own parts, by id (see `RolloutOptions.parts`). */
+  parts?: (id: string) => PreparedIngredient | undefined;
   env: Environment;
   mlp: Mlp;
   io: PolicyIO;
@@ -86,6 +89,7 @@ export function measureClaim(mj: Mujoco, opts: ClaimOptions): ClaimOutcome {
     let body: ReturnType<typeof simView> | null = null;
     const r = rollout(mj, {
       spec: opts.spec,
+      parts: opts.parts,
       env: opts.env,
       mlp: opts.mlp,
       io: opts.io,
