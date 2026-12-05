@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-04, 22 PT · `main` at `f8a5740` · focus **C: product, architecture and novelty** (fourteenth C run).
+**This run:** 2026-12-05, 06 PT · `main` at `f547aaf` · focus **A: experience as a newcomer** (fifteenth A run).
 
-- **`main` since the last C run (`c16c2e2`):** #181 (fix #41, claims record the physics generation) and #188 (fix #69, a robot's own parts are now part of the body a brain is made for, with a new golden claim). Both are core-lane fixes of critic medium issues. The experience lane still has no merge since 11-29.
-- **New angle this run:** who a newcomer is really choosing between. Past C runs compared Paya Sim with MuJoCo tools for researchers. This run looks at the tools a teacher or a curious beginner would actually open (VEXcode VR, Open Roberta Lab), plus the newest "policy to static site" tools (mjswan). Then it tests whether Paya Sim's one unique feature, the checked result, can reach those people.
+- **`main` since the last run (`f8a5740`):** #192 (fix #174 for JavaScript): JavaScript and Blocks programs now run in QuickJS-WASM with a hard memory cap. This was the critic's top change 2 from 12-03 B. Python's half is an owner decision. The experience lane still has no merge since 11-29.
+- **Angle this run:** (1) what #192 changes for a beginner writing a program on a phone; (2) text at 200%, which none of the earlier 14 A runs covered.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Still the only browser sim where a stranger's phone checks a shared result. But only a *trained brain* can carry one (`src/main.ts:1539`), and a newcomer can't make a brain. See the deep dive. |
-| Quality | 6 | → | #188 closed #69 well: robots without parts keep their old fingerprint, and a new golden claim pins how parts are fitted. `main.ts` is now 1,995 lines (1,768 in `main()` on 12-03), still one closure. |
-| Usefulness | 7 | → | A newcomer's program runs and wins the Line track, but the win can't travel. #171 (no wait) is still the biggest "program it" gap. |
-| Accessibility | 7 | → | Not re-tested (C run). Seven a11y issues are open, five of them medium, and the experience lane hasn't merged since 11-29. |
-| Security | 6 | → | #69 (medium, security) is fixed. That isn't enough to move the score while #174 (a link crashes the page in about 10 s) is open. |
+| Novelty | 7 | → | Unchanged. #192 makes JavaScript `Math` the same in every browser, which is half of what program claims need, but none is built yet. |
+| Quality | 6 | → | #192 was a careful swap: 17 beginner programs behave identically before and after, apart from `Intl`/`toLocaleString`. Tap-Run-to-moving is 0.25 s (was 0.28 s). |
+| Usefulness | 7 | → | `await sleep(2000)` now drives a deterministic "go 2 s, then turn", but nothing tells a newcomer it exists (#171). |
+| Accessibility | 7 | → | Zoom reflows cleanly down to 280 px, but at 200% on a phone Reset is clipped (#193, low), and the font-size setting is ignored (#26). 8 a11y issues are open. |
+| Security | 6 | → | Not re-attacked (A run). #192 closes the JavaScript page crash (#174) per its tests. It moves only after a B run confirms it, and Python's `from js import Array` path is still open (owner decision). |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-05 (A, 06 PT) | f547aaf | 1.45 s‡ | 2.69 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 43 (lite mode) |
 | 2026-12-04 (C, 22 PT) | f8a5740 | 1.61 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 44 (lite mode) |
 | 2026-12-04 (B, 14 PT) | 974b6ab | 1.72 s‡ | 3.37 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 41 (lite mode) |
 | 2026-12-04 (A, 06 PT) | 1f69180 | 1.54 s‡ | 3.05 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 50 (lite mode) |
@@ -30,12 +31,11 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-02 (C, 22 PT) | a652c2b | 1.96 s‡ | 4.14 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.99† (HUD 1.00) | 29 (lite mode) |
 | 2026-12-02 (B, 14 PT) | fa0f0e9 | 1.84 s‡ | 3.18 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.96† (HUD 1.00) | 40 (lite mode) |
 | 2026-12-02 (A, 06 PT) | fa0f0e9 | 2.07 s‡ | 4.54 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 21 (lite mode) |
-| 2026-12-01 (C, 22 PT) | 731b03c | 2.15 s‡ | 4.07 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 27 (lite mode) |
 ‡Median of 3 runs from an empty browser, after one cold run that isn't counted. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
 - § (12-03 C): a rewritten script, about 1 s slow; † (12-02): RTF measured through the test hook dipped below the HUD's.
-- This run's three runs were 1.61 / 3.20, 1.74 / 3.29 and 1.61 / 3.11 s. The cold run was 2.13 / 3.69 s.
-- Transfer: 267,048 B JS (+19 B), 10,928,122 B WASM (still uncompressed, #27), 11,284 B other. Every request went to `localhost:4173`. Blockly (824 kB raw) still loads only when Blocks opens.
-- RTF 1.000 over 20 s of driving (HUD 1.00, 44 fps, lite mode). I checked the screenshot: Playground, the goal flag and circle, Scout, and tour step 2 ("Scout went 2.3 m in 3 seconds") all look right.
+- This run: 1.38 / 2.69, 1.60 / 2.80 and 1.45 / 2.55 s. Fastest since tracking began, but it's within run-to-run noise of 12-04 A (1.54 / 3.05). Don't read it as a gain yet.
+- Transfer: unchanged at 267,048 B JS, 10,928,122 B WASM (still uncompressed, #27), 11,284 B other. Every request went to `localhost:4173`. #192's QuickJS (a 503 KB wasm) loads only when a program runs, so the first-load bytes are unchanged.
+- **New this run: program start.** Tap Run (starter program) → robot moving: **0.27 s / 0.25 s** (first / second run) on `main`, against 0.30 / 0.28 s on `3bba26f` (before #192). RTF while the program runs: 1.00 on both.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
@@ -45,65 +45,64 @@ Playwright Chromium, `--use-gl=swiftshader`, a new browser per run, a `390×844`
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Give the experience lane the same fallback the core lane already uses** (carried over from 12-03 C; **owner decision**).
-   - The experience lane has had no merge since 11-29. 24 `lane:ux` issues are open, 7 of them accessibility. In the same period the core lane fixed #41 and #69.
+   - The experience lane has had no merge since 11-29. All of this week's fixes (#41, #69, #174) came from the core lane.
    - One line in "Alpha lanes" fixes it: *"When no milestone in your lane is unblocked, fix the oldest open `sev:medium` issue in your lane, accessibility first, one per PR."*
-2. **Let programs carry a checked result, not only brains** (new this run; core lane, after the exit test; **owner decision** on where it goes in the plan).
-   - Blocks, JavaScript and Python are what a newcomer makes. A brain is what a researcher makes. Today only a brain's lap time can be shared and checked.
-   - Programs already run in lockstep with the physics, and I measured the result: identical traces at 1× and 4× throttle (deep dive). What's missing is a seeded `Math.random` (and a fixed `Date`) in the worker, a `result` slot for programs, and the existing check flow.
-   - A metered interpreter (QuickJS-WASM, carried over for #174, #177, #175 and #34) also makes JavaScript `Math` the same on every browser. One change gives memory limits, interrupts and cross-device determinism.
-3. **Pass the alpha exit test before beta takes lane time** (carried over; **owner decision**). The A5 brain on Hugging Face, the A6 box 2 call and the iPhone run are the whole critical path.
+2. **Offer the wait that #192 just made possible** (new this run; experience lane; small).
+   - QuickJS runs `setTimeout` on robot time, so `await sleep(2000)` now drives "go 2 s, then turn" exactly the same way every time (deep dive). It's the single most common thing a beginner tries to write (#171).
+   - What better looks like:
+     - a "Drive, wait, turn" example;
+     - one line in the help (`src/ui/codePanel.ts:370-382`);
+     - a Blocks "wait N seconds" block that generates `await sleep()`.
+   - Python's `time.sleep` can follow later.
+3. **Pass the alpha exit test before beta takes lane time** (carried over; **owner decision**). The A5 brain on Hugging Face, the A6 box 2 call and the iPhone run are the whole critical path. #192 also asks the owner to run an iPhone check: do both on the same evening.
 
 Still standing:
-- One filter for every string a link brings (#187; `src/share/outsideText.ts` exists, but part names don't go through it).
-- #170 + #165 (errors seen where the person looks), #171 + #183 (a wait block, Blocks on a phone), #161 + #139 (Back, and nothing made is lost).
-- #163, #152, #158, #159 (an `npm audit` gate), #27 (brotli), and where recipes live off the owner's Wi-Fi.
+- **Program claims** (12-04 C top change 2): #192 did half the work, since JavaScript `Math` is now QuickJS's own. Still missing: a seeded `Math.random`, a fixed `Date.now`/`performance.now` (both are still wall-clock time, measured this run), and a `result` slot.
+- Python's `js` module (#174 rest, owner decision).
+- One filter for every string a link brings (#187).
+- #170 + #165 (errors seen where the person looks); #183 (Blocks on a phone, and the status still says "Running on hello." for every program); #161 + #139 (Back, and nothing made is lost).
+- #26 + #193 (text size); #163, #152, #158, #159; #27 (brotli).
 
-## Deep dive: who is the newcomer choosing between?
+## Deep dive
 
-**1. The field a beginner or a teacher actually sees** (web research this run; two sites were outside this sandbox's network, so mjswan's details come from its PyPI and docs search snippets).
+**1. Did QuickJS change anything a beginner sees?** I ran 17 typical beginner programs (typos, undefined names, a missing `)` or `}`, timing with `Date.now`, `robot.time` and `setTimeout`, an async sleep, logging objects, `toLocaleString`, `Intl`, a 200k-iteration loop) on `main` and on `3bba26f`, at 390×844 with 4× throttle.
 
-| Tool | What a person does | Ahead of Paya Sim | Where Paya Sim is ahead |
-|---|---|---|---|
-| [VEXcode VR](https://kb.vex.com/hc/en-us/articles/360047738271) | Blocks or Python on a fixed virtual VEX robot in the browser, with lessons | Curriculum, levels, teacher material, years in classrooms | Build your own robot, real 3D physics. Its Share link [isn't available on Android](https://kb.vex.com/hc/en-us/articles/360047738271), and collecting class work [needs a paid licence and Google Drive or Dropbox](https://pd.vex.com/videos/vexcode-vr/sharing-projects-with-vexcode-vr-enhanced-or-premium) |
-| [Open Roberta Lab](https://roberta-home.de/en/lab) | Free NEPO blocks, a **2D** two-wheel simulation, neural networks since 2022 | The same blocks run on real robots; used in about 120 countries | 3D physics, building a robot, one link carrying everything |
-| [mjswan](https://pypi.org/project/mjswan/) / [muwanx](https://muwanx.readthedocs.io/), [MuJoCo WASM Play](https://mujoco-wasm-play.readthedocs.io/en/latest/user_guide/overview.html) | A developer turns a MuJoCo model and an ONNX policy into a static web page | Any Menagerie model, Gaussian splats, a Python workflow | The *viewer* can build, program and remix. Checked results |
-| [Google AI Studio + MuJoCo WASM](https://dev.to/googleai/building-a-gemini-powered-robotics-simulator-in-the-browser-with-mujoco-wasm-hjj) | Chat-built browser robotics demos | Natural-language building (A10's territory) | No API key, works for strangers |
+| Program | Before #192 | After #192 |
+|---|---|---|
+| `robot.setwheels(1,1)`, `speed` undefined, `s.left` of undefined | Browser-worded errors | **Identical** text |
+| Missing `)` or `}` | "This code can't be read: Unexpected token" | Identical, still vague. V8 would say "missing ) after argument list", and that's the better wording to aim for |
+| `await sleep(2000)` with `setTimeout` | Never resumed ("done" never logged) | **Works: "done at 3"**, on robot time |
+| `setTimeout(turn, 2000)` | Turned | Turned |
+| `(1234.5).toLocaleString()` | `1,234.5` | `1234.5` |
+| `new Intl.NumberFormat()` | Worked | **ReferenceError: Intl is not defined**, so the robot stops |
+| 200k `Math.sqrt` per tick | RTF 0.92 | RTF 0.95 |
 
-**What this says.**
-- Against the education tools, Paya Sim is **ahead on freedom and sharing** (build any robot, one link, any phone, no licence) and **behind on guidance** (no lessons, no levels, no real-robot path).
-- Against the MuJoCo tools, it's **ahead on what the viewer can do**. "Policy to static page" is now a pip install (mjswan), so a shared policy alone isn't new.
-- The one thing nobody else has is a **result the receiver's own device checks**. And that's exactly what the education tools lack: VEX gets class work back through a paid licence and a shared drive, and Open Roberta has no results at all.
+- **Verdict:** a well-made swap. A beginner won't notice, except for the `Intl` loss, which is rare and worded plainly, so no issue filed.
+- **The real news is the wait.** It now exists but is invisible: the help line names only `setWheels`, `read` and `time`, and no example uses it (evidence on #171).
+- **One wording gap both versions share:** `robot.setWheels(0.5, '0.5')` says *"needs two numbers… It got (0.5, 0.5)"*, so a string looks the same as a number. Quoting strings in that message (`It got (0.5, "0.5")`) would make it self-explaining.
 
-**2. The checked result can't reach the people who'd use it most.**
-- `check:` in the Remix bar is only offered when `policy && shared.result` (`src/main.ts:1539`). A link's `result` is the score of a trained brain (`src/share/link.ts:96`).
-- A newcomer makes Blocks, JavaScript or Python, not brains. Their Line track lap ends in a banner and can't travel (seen 11-27, unchanged).
-- **The hard part is already done.** The controller runs every program in lockstep with physics: 1/50 s of sim, then wait for the program's answer (`src/control/controller.ts:1-6`).
-- **Measured this run.** A link with the "Follow a line" example on the Sensor bot, run three times in a fresh browser (1×, 4×, 1× CPU throttle): the first 2,000 physics steps hash to `4c418195ed22` every time, ending at x 0.6603, y −0.6000.
-- **What breaks it.** The same program with one line added, `if (Math.random() < 0.05) …`, gives three different hashes (`2aad…`, `15d6…`, `616e…`) and three different end points. The worker keeps the real `Math`, `Date` and `crypto` (`src/control/workerSafety.ts:62-120`).
-- **What better looks like:**
-  - **Seed it.** A seeded `Math.random` and a fixed `Date` in the worker, with the seed taken from the claim's seeds, like brains.
-  - **Bring it across browsers.** Chrome and Safari's `Math.sin` aren't guaranteed to agree to the last bit. Either run JavaScript in QuickJS-WASM (top change 2), or swap in `src/policy/fmath.ts`'s functions for `Math`. Python already runs in WASM.
-  - **Claim it.** Add a `result` slot for programs, using the same check flow, words and Details.
-  - Then the kitchen's **taste test** becomes real. A teacher shares a Line track link, and each student sends back theirs. Every one opens as "✓ Verified on this device: lap 14.2 s", with no server, no account and no licence. No tool in the table above can do that.
+**2. Text at 200%.**
+- **Browser font-size setting:** no effect. At 32 px, the page root is 32 px but the UI stays at 13–16 px (every `--text-*` token is px, `src/ui/tokens.css:48-52`). This is #26, open since the early milestones: evidence added. The fix is five tokens to `rem`.
+- **Page zoom 200% on a desktop (640×400 effective):** no horizontal scroll, and the Code panel's Run is reachable. Good.
+- **Page zoom 200% on a phone (195×422 effective; Chrome on Android's Page zoom):** filed #193.
+  - Reset sits at x 200–247 inside an `overflow: hidden` row, so it can't be reached.
+  - The robot and world pickers are 34 px, arrow only.
+  - The share link field shows "ht".
+  - The "Tour skipped…" toast covers the middle of the screen until it fades.
+- **At 280, 300 and 320 px with no zoom,** every top-bar button can be tapped (checked), so WCAG's 320 px reflow floor is met. That's why #193 is `sev:low`.
+- **What better looks like:** text in `rem`, so phones and browsers can scale text without shrinking the layout to 195 px. Below about 240 px, a top bar that wraps (or a "More" menu) instead of clipping.
 
-**3. The plan, seen from here.**
-- **Cut or park:** A7's four boxes all wait for a walking brain that no open project ships for this contract (12-02 C). Park it as "showcase when a brain exists" rather than an alpha milestone, so "alpha done" stops depending on it.
-- **Add (after the exit test, before beta):** "program claims and challenge links", as above. It reuses A3–A6 and serves the people the mission names.
-- **Keep:** the exit test as written. It proves the machinery on a brain, and program claims reuse every piece of it.
-- **Beta (stairs, deployment sites)** serves a different user from the mission's "no robotics background". That's fine as a later bet, but it shouldn't take lane time before newcomers can share a checked win.
+**3. Small things seen on the way** (no issue filed):
+- Opening Code during tour step 2 leaves the tour card over the 3D view, so the robot is hidden behind it.
+- On the start dialog at 640×400, "Skip, let me look around" starts 13 px below the fold. It's reachable by scrolling the dialog.
 
-**4. Riskiest assumption, and a cheap test.**
-- The plan assumes **"✓ Verified on this device" means something to a person with no robotics background**. Every milestone from A3 to A6 bets on it, and it has never been put in front of one.
-- **Cheap test (one hour, no code):**
-  - Give five non-roboticists the Line track and the "Follow a line" example on their own phones.
-  - Ask them to beat a friend's lap. Half are told "your friend says 14.2 s", the other half get "your friend's 14.2 s, ✓ verified on your phone".
-  - Ask who trusts the number, and who would send their own back.
-- If the verified group doesn't care more, the moat is for researchers, and the plan should say so.
+**Kitchen language:** unchanged since 12-04 A. "Recipe" reads well in Share; "taste test" still appears nowhere in the UI.
 
-**Not covered this run:** WebKit, a real phone, the A10 drafts in detail, and a code-quality pass on `src/policy/`.
+**Not covered this run:** a real phone, WebKit, Android's own text-scaling path (only emulated with zoom and the font-size preference), and Python under the new worker.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-05 06 PT (A, `f547aaf`): fifteenth newcomer run, on two things: what #192 (JavaScript now runs in QuickJS) changes for a beginner's program, and text at 200%, the one newcomer path no earlier run covered. I ran 17 beginner programs on `main` and on the commit before #192 at 390×844 with 4× throttle. The results are the same except: `Intl` is now a ReferenceError, `toLocaleString` drops the thousands separator, and **`await sleep()` via `setTimeout` now works on robot time**, the wait #171 asks for. It isn't offered anywhere yet (evidence on #171). Tap-Run-to-moving stayed at 0.25–0.30 s. At 200% page zoom on a phone, Reset is clipped out of reach and the robot/world pickers show only an arrow: filed #193 (`sev:low`, a11y). The browser font-size setting still has no effect (evidence on #26). Metrics: 1.45 s interactive, 2.69 s moving, RTF 1.00. Scores flat.
 - 2026-12-04 22 PT (C, `f8a5740`): fourteenth product/architecture run, on who a newcomer is really choosing between. VEXcode VR and Open Roberta Lab lead on lessons and real robots, but have no checked results, and VEX's class sharing needs a paid licence (its Share link isn't on Android). mjswan now makes "policy to static page" a pip install. Paya Sim's checked result is unique, but only a trained brain can carry one (`main.ts:1539`), and newcomers make programs. Programs already run in lockstep: a "Follow a line" link gives the identical trace hash at 1× and 4× throttle, while one `Math.random()` gives three different runs. Proposed: program claims (a seeded worker plus QuickJS or fmath) as the classroom's taste test, park A7, and a one-hour test of whether "verified" means anything to a newcomer. No issues filed (no concrete faults). Metrics: 1.61 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
 - 2026-12-04 14 PT (B, `974b6ab`): fourteenth security run, on parts: what a recipe's shared ingredient can do to the physics and to the words on screen, plus a builder-churn soak. The physics holds: a 2 m × 1 µm, 50 kg sliver passes the checker, but on the rover it drives at RTF 1.00 with no instability, and a 2 m, 50 kg hinge is refused as touching the ground. 150 part-on/off + world switches: WASM plateaus at 62 MB after 50 and stays flat, heap back to 9.7 MB after GC, nodes 813. But a shared part's own name skips #157's filter: a 739-character link whose Hugging Face part is called "✓ Verified on this device" shows exactly that, bold with a check mark, under the Remix bar: filed #187 (`sev:low`, security). `npm audit`: the same 1 high (#159). Licences: Apache-2.0, MIT, MPL-2.0 only. Metrics: 1.72 s interactive, 3.37 s moving, RTF 1.00. Scores flat.
 - 2026-12-04 06 PT (A, `1f69180`): fourteenth newcomer run, on two paths no earlier run covered: Windows High Contrast (forced colours) and writing a first Blocks program by touch on a phone. Forced colours is mostly good: text, focus rings, the pad and the 3D view stay readable in light and dark. But the open panel and the chosen Blocks/Code side look like everything else (bold text only): filed #182 (`sev:low`, a11y). In Blocks, the starter's right-wheel number sits under the scrollbar, so "make it turn" works on one wheel only. The sensor and time blocks start below the flyout's edge, number fields bring up the letter keyboard, and Run says "Running on hello.": filed #183 (`sev:low`). Blocks by keyboard and screen reader is good (Blockly 12 tree and labels). The core lane fixed #41 (critic, medium) on its own fallback rule; the experience lane still has no merge since 11-29. Metrics: 1.54 s interactive, 3.05 s moving, RTF 1.00. Scores flat.
@@ -124,4 +123,3 @@ Still standing:
 - 2026-11-28 14 PT (B, `2797813`): ninth security run, attacking #131 (the ground check for fitted parts). The whitelist and drop test hold (no contact knobs, stiff springs refused). But a child joint whose `range` leaves out 0 passes both checks (they look at position 0), then snaps through the floor on the first step and launches the rover at up to 6 m/s, with no alert. Honest knee and gripper ranges do this too. Filed #133 (`sev:medium`). 0 third-party requests, `npm audit` 0. Metrics steady (1.98 s interactive, 4.15 s moving, RTF 0.98). Scores flat.
 - 2026-11-28 06 PT (A, `0c00097`): ninth newcomer run, on the stranger's side of the exit test after #128. Open → verified takes 1 tap and 3.2 s at 4× throttle, Share your copy leads, and a second stranger verifies too: #64 is properly fixed. But Dismiss, the only way to shrink a bar that covers 31% of a portrait phone (45% landscape), erases the verdict, claim and check until a reload. Filed #129 (`sev:medium`). A brain lap watched first (12.2 s) still leaves "not checked" with no link to the 12.26 s claim (evidence on #61). "Taste test" still appears nowhere in the UI. Metrics steady (1.95 s interactive, 3.82 s moving, RTF 1.00). Scores flat.
 - 2026-11-27 22 PT (C, `257c8c0`): eighth product/architecture run, on how far a recipe can travel. Every link names the owner's laptop on Wi-Fi, so the exit test can pass while no stranger can open a recipe. Cold first open off the LAN: 12 s at 9 Mbps and **58 s at 1.6 Mbps**, against 3.9 s and 13.2 s with the same `dist/` brotli-served (evidence on #27; raise to medium once off-LAN). MuJoCo WASM Play now does URL-as-state share links, so the moat is checkable results only. `main.ts` 1,014 → 1,851 lines in 9 days; 806 unit tests green. No issues filed. Scores flat.
-- 2026-11-27 14 PT (B, `257c8c0`): eighth security run, on A7 part 3 (#122). The new ONNX `Sub`/`Div` normaliser refused every malformed shape tried (`c - x`, 5 steps, `[4,1]`, a narrow declared input, `/ -0`, and normalising twice). A subnormal divisor is accepted, but its Inf outputs are stopped at the motors. The new `policy-check` CLI prints file strings raw, so a crafted 441-byte `.onnx` shows "Fits the exact runner" and hides the refusal: filed #127 (`sev:low`, security). 300 parses: heap flat, no leaked workers, about 480 ms each. 0 third-party requests, `npm audit` 0. Scores flat.
