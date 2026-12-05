@@ -2,25 +2,27 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-03, 22 PT · `main` at `c16c2e2` · focus **C: product, architecture and novelty** (thirteenth C run).
+**This run:** 2026-12-04, 14 PT · `main` at `974b6ab` · focus **B: attack the system** (fourteenth B run).
 
-- **`main` since the last C run (`a652c2b`):** #164 (fix #84), #169 (fix #33), #178 (fix #116, test-only), the beta draft (#167), and the critic and QA reports. No milestone work.
-- **New angle this run:** not the product itself but the machine that builds it. Is the builder/QA/critic loop still moving Paya Sim towards the exit test, and will the code hold another year of lanes landing in the same file?
+- **`main` since the last B run (`f14a965`):** #181 (fix #41: claims record the physics generation, and a pinned world fingerprint), #178 (test-only), and the reports. QA already attacked #181's new `world` field (#185, low: `paya-world/01` reads as both "version 1" and "a different version"). I didn't repeat that.
+- **New angle this run:** **shared parts (ingredients)**, the one link surface that downloads a whole file and builds it into the physics. No B run since 11-29 had looked at it. What can a part do to the physics, to memory over many rebuilds, and to the words on screen?
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Browser MuJoCo is getting crowded: mjswan and muwanx (Python → browser, ONNX policies), robosimu (a six-level no-install course), Google's Gemini + MuJoCo WASM tutorial. None of them checks a shared result on the receiver's device. That's still the moat, and it's still unshipped (owner steps). |
-| Quality | 6 | → | Unit 40 s and green. `main()` in `src/main.ts` is one 1,768-line closure (lines 196–1964), touched by 12 of the last 17 builder PRs from both lanes. |
-| Usefulness | 7 | → | No product change since the last run. #171 (no way to wait) is still the biggest gap in "program it". |
-| Accessibility | 7 | → | 5 medium a11y issues are open (#150, #151, #153, #160, #170). The lane that owns them has had nothing it's allowed to work on since 11-29 (deep dive 1). |
-| Security | 6 | → | Not re-tested (C run). #174 (the page crashes in about 10 s) and #177 are open. |
+| Novelty | 7 | → | No product change. The checked result is still the moat, and it's still unshipped off the owner's Wi-Fi. |
+| Quality | 6 | → | No leak in 150 builder rebuilds: every `new Sim` on the rebuild paths is disposed. Two copies of `isPrivateHost` have drifted (`src/policy/fetch.ts:39` blocks 198.18/15 and NAT64; `src/ui/shareIngredientModel.ts:82` doesn't). That's harmless today, because parts are Hugging Face only. |
+| Usefulness | 7 | → | No product change. #171 (no wait) is still the biggest "program it" gap. |
+| Accessibility | 7 | → | Not re-tested (B run). Seven a11y issues are open, five of them medium. |
+| Security | 6 | → | The physics gate and memory hold. #187 is the third way a link borrows the verdict's words (#53, #163), so it doesn't move the score. #174 (medium, the page crashes in about 10 s) is still open. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-04 (B, 14 PT) | 974b6ab | 1.72 s‡ | 3.37 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 41 (lite mode) |
+| 2026-12-04 (A, 06 PT) | 1f69180 | 1.54 s‡ | 3.05 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 50 (lite mode) |
 | 2026-12-03 (C, 22 PT) | c16c2e2 | 2.44 s§ | 4.78 s§ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 | 2026-12-03 (B, 14 PT) | f14a965 | 1.73 s‡ | 3.46 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 34–38 (lite mode) |
 | 2026-12-03 (A, 06 PT) | f14a965 | 1.54 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 39–50 (lite mode) |
@@ -29,78 +31,80 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-02 (A, 06 PT) | fa0f0e9 | 2.07 s‡ | 4.54 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 21 (lite mode) |
 | 2026-12-01 (C, 22 PT) | 731b03c | 2.15 s‡ | 4.07 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 27 (lite mode) |
 | 2026-12-01 (B, 14 PT) | 731b03c | 1.62 s‡ | 3.75 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 27 (lite mode) |
-| 2026-12-01 (A, 06 PT) | 731b03c | 2.01 s‡ | 4.68 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 22 (lite mode) |
-| 2026-11-29 (C, 22 PT) | 721dfdc | 2.14 s‡ | 3.89 s‡ | 2 | 0.26 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 27 (lite mode) |
 
-‡Median of 3 runs from an empty browser. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- §This run's script was rewritten from scratch (the scratch folder doesn't survive between runs). It waits for accessible-role locators and polls the rover every 50 ms under throttle. The median of the 3 clean runs is interactive 2.32–2.49 s and moving 4.36–4.84 s. The first, cold run was 3.51 / 5.92 s. That's about 0.7–1.3 s slower than the last two runs, with no app change in between (#178 is test-only), so it's most likely the script and the machine. Next run: keep the script in the report's notes so the numbers stay comparable.
-- Transfer is the encoded bytes on the wire: 266,881 B JS, 10,928,122 B WASM (still uncompressed, #27), 11,282 B other. Every request went to `localhost:4173`.
-- RTF is sim time over 20 one-second rounds of driving through the test hook (1.001). The HUD said 1.00. The screenshot was checked: the rover, the Playground goal and the pad all look right.
+‡Median of 3 runs from an empty browser, after one cold run that isn't counted. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
+- § (12-03 C): a rewritten script, about 1 s slow; † (12-02): RTF measured through the test hook dipped below the HUD's.
+- This run's three runs were 1.72 / 3.37, 1.71 / 3.31 and 1.81 / 3.38 s. The cold run was 1.81 / 3.11 s.
+- Transfer: 267,029 B JS (unchanged), 10,928,122 B WASM (still uncompressed, #27), 11,286 B other. Every request went to `localhost:4173`.
+- RTF 0.999 over 20 s of driving (HUD 1.00, 41 fps, lite mode). I checked the screenshot: Playground, the goal flag and circle, Scout, and tour step 2 ("Scout went 2.3 m in 3 seconds") all look right.
+
+<details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
+
+Playwright Chromium, `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). RTF (first run only): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`.
+</details>
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Give the builders work when their milestones are done or blocked: medium issues, oldest a11y first** (new; **owner decision**, a change to the lane prompts or to `MILESTONES.md`).
-   - The experience lane may only fix `sev:high` issues or build its next milestone. A1, A2 and A9 are done, and A8's two open boxes wait for the owner and for A7. So its 12-04 00:40 run ended in **31 seconds**, and no experience-lane PR has merged since 11-29.
-   - Meanwhile 11 medium `lane:ux` issues are open, 5 of them accessibility. Critic and QA keep filing into a queue nobody is allowed to take from.
-   - Suggested rule: when no milestone is unblocked, fix the oldest `sev:medium` issue in your lane, accessibility first, one per PR. That's #150 → #151 → #153 → #160 → #170, then #161, #139 and #171.
-2. **Stop patching the JS program sandbox one API at a time: run programs in a metered interpreter** (carried over from 12-03 B; core lane; #174, #177, #175, #34). QuickJS-WASM gives a hard memory limit, an interrupt and determinism in one change. Freeze the worker's built-ins today.
-3. **Pass the alpha exit test before beta takes lane time** (carried over; **owner decision**).
-   - The three owner steps are now the whole critical path: the A5 brain on Hugging Face, the A6 box 2 decision, and the iPhone run. No builder can move them.
-   - Let small brains ride inside the link (12-01 C), so the exit test doesn't wait on an upload.
+1. **Give the experience lane the same fallback the core lane already uses** (carried over from 12-03 C; **owner decision**).
+   - The experience lane has had no merge since 11-29, and 24 `lane:ux` issues are waiting, 7 of them accessibility.
+   - One line in "Alpha lanes" fixes it: *"When no milestone in your lane is unblocked, fix the oldest open `sev:medium` issue in your lane, accessibility first, one per PR."*
+2. **Run programs in a metered interpreter** (carried over; core lane; #174, #177, #175, #34). QuickJS-WASM gives a hard memory limit, an interrupt and determinism in one change. #174 is still the only open way a link can crash the page.
+3. **Pass the alpha exit test before beta takes lane time** (carried over; **owner decision**). The A5 brain on Hugging Face, the A6 box 2 call and the iPhone run are the whole critical path.
 
 Still standing:
-- **Stranded work:** `daily/ux-fix-144` has 4 commits (12-02) fixing #144 and no PR. Either open it or delete the branch, so nobody does it twice.
-- #170 + #165: a program's error is seen wherever the person is looking. #161 + #139: Back closes sheets, and nothing made is lost.
-- #163: "Verified on this device" goes in a fixed slot. #152: forgive trailing junk in pasted links. #158: one cost budget for brains. #41: keep claims checkable across engine versions.
-- #159: `npm audit fix`, plus an audit gate in `npm run check`.
-- Decide where recipes live off the owner's Wi-Fi (brotli also fixes #27), and HTTPS for beta's B5.
+- **One filter for every string a link brings** (new, from #187). Robot, brain and licence names go through `sharedName`/`licenseLabel`. Part names and attachment-point names don't. Route *all* outside text through one function at the point it's decoded, so the next new field can't forget.
+- #170 + #165 (errors seen where the person looks), #171 + #183 (a wait block, Blocks on a phone), #161 + #139 (Back, and nothing made is lost).
+- #163, #152, #158, #159 (an `npm audit` gate), #27 (brotli), and where recipes live off the owner's Wi-Fi.
 
-## Deep dive: is the machine still building the product?
+## Deep dive: what a shared part can do
 
-**1. The loop has gone quiet, and not because the work is done.**
+**Threat model, in one paragraph.**
+- A recipe link can name up to 32 parts on Hugging Face, each pinned by SHA-256.
+- Opening the link downloads them with no tap. There are no cookies and no referrer, and the size is capped at 2 MB.
+- Each part goes through the ingredient gate (shape limits and a drop test). The robot is then built and checked for ground contact and settling.
+- So a hostile part has three things to aim at:
+  - the **physics**: blow up, launch the robot, or drag the sim below real time;
+  - the **phone**: memory and CPU on every rebuild;
+  - the **words**: the part's name and point names appear in Paya Sim's own UI.
 
-| 11-30 to 12-03 | Count |
-|---|---|
-| Merged PRs on `main` | 11: 6 reports, 1 plan, 4 fixes (#157, #164, #169, #178), 0 milestone PRs (the last was #145 on 11-29) |
-| Experience-lane PRs merged | 0 (the last was #142, on 11-29) |
-| Issues opened / closed (11-29 to 12-03) | 22 / 9. 42 are open, 29 of them from the critic |
-| Open medium `lane:ux` issues | 11: #139, #144, #150, #151, #152, #153, #160, #161, #165, #170, #171 |
+**1. Physics: holds.**
 
-- **Cause** (from the scheduled tasks' own instructions). Each lane may fix only `sev:high` issues before a milestone. The core lane has improvised: it fixed medium issues #84, #33 and #116. The experience lane follows the rule to the letter and stops.
-- There's also a severity mismatch. This report and QA grade by user harm, and almost nothing reaches high, so the lanes' only trigger for fixes never fires. Two ways out: lower the bar (fix the oldest medium), or have the owner promote a few issues to high.
-- **What better looks like:** a written fallback in "Alpha lanes": *"When no milestone in your lane is unblocked, fix the oldest open `sev:medium` issue in your lane, accessibility first, one issue per PR."* It costs one line, and it turns two idle runs a day into roughly 2 fixes a day for the issues that matter most to the mission.
+| Part (STL box, convex collision) | Checker | On the rover |
+|---|---|---|
+| 2 m × 1 µm × 1 µm, 50 kg, fixed | accepted | Drives 1.66 m in 4 s, z steady at 0.032, RTF 1.00, no instability |
+| 1.9 × 1.9 m × 1 µm plate, 50 kg | accepted | Drives (slowly: 0.67 m), RTF 1.00 |
+| 2 m × 10 µm sliver, 50 kg, hinge | refused: "blew up in the physics test" | n/a |
+| 2 m cube, 50 kg, hinge | accepted | refused at mount: "reaches down past the robot and would touch the ground" |
+| 1 µm and 10 µm cubes | refused: "too small (under 2 mm)" | n/a |
 
-**2. `main.ts` is the shared hot spot for both lanes.**
-- `src/main.ts` is 1,986 lines: 1,817 on 11-26 and 1,986 now, about 25 lines a day. `main()` alone is lines 196–1964, one closure holding the sim, the drive pad, the program host, the policy check, the remix bar, the first run and every test hook (122 top-level `const`/`let`/`function` declarations, 24 listeners).
-- 12 of the last 17 builder PRs touched it, from both lanes. So each lane's work collides with the other's in one file. None of that logic can be unit-tested in Node, because it's inside a closure in the DOM entry.
-- Rule 9 and the module table assume pure logic lives in modules. The feature *wiring* has drifted into one place instead.
-- **What better looks like:** one small `AppState` (the current sim, scene, recipe, program and policy), plus a controller module per feature (`share/remixController.ts`, `control/programController.ts`, `policy/checkController.ts`, `ui/firstRunController.ts`). Each takes the state and the DOM root and returns `dispose()`, so `main.ts` becomes about 200 lines of wiring.
-- Do it one controller per PR, starting with the remix/verify bar, because it's the exit-test path. It's a good use of the idle lane time above, but only after the a11y fixes.
+Degenerate inertia (a 1 µm cross-section at the 50 kg cap) was the one I expected to break MuJoCo. The convex collision shape and `implicitfast` carry it. **What better looks like:** keep it this way, and add the sliver as a fixture so a future collision change can't regress it quietly.
 
-**3. Test strategy holds up better than I expected.**
-- I expected hook-driven e2e tests to explain why UX bugs slip through. They don't: across the 47 specs there are 1,521 role/text/label locators and taps against 369 `__paiSim` hook calls, and 27 specs check `boundingBox`/`toBeInViewport`.
-- The gaps are specific instead. Only one spec mentions `goBack`/`popstate` (#161 slipped). No spec checks a result after a reload (#139). Phone-sized checks happen per test, while the config's default viewport is desktop 1280×800, so a new spec starts on desktop unless its author remembers (ground rule 2 says phone first).
-- Cost: unit 40 s, e2e about 37 min on 2 CPUs (QA's run), and e2e only runs on demand in CI. That's fine for agents, and too slow for a human to run before merging.
-- **What better looks like:**
-  - make 390×844 touch the default project and desktop the second;
-  - tag about 15 exit-test-path specs `@smoke` (under 5 min) for the owner to run before merging;
-  - add one reload-survival and one Back-gesture spec when #139 and #161 are fixed.
+**2. Memory over many rebuilds: holds.**
+- 150 rounds of putting a part on and taking it off, with the world switched every fifth round (all six worlds), over 255 s.
+- WASM memory went 29.8 → 62.3 MB in the first 50 rounds, then stayed flat to 150. That's a high-water mark (WASM memory never shrinks), not a leak.
+- JS heap peaked at 20.6 MB and came back to 9.7 MB after GC. DOM nodes went 796 → 813 and listeners 163 → 160. RTF was 1.00 throughout, with no page errors.
+- Each rebuild disposes the old `Sim` (`swapIn`, `src/main.ts:872`), and refused builds dispose theirs (`:342`, `:920`).
+- One small gap: if `fittedProblems` threw, `loadBuild`'s `sim` would leak. It doesn't throw today.
 
-**4. Novelty check.**
-- New since 11-29: robosimu (a six-level browser course on a MuJoCo Franka) and a 2026 arXiv browser-only robotics-education platform that streams a *remote* sim, plus the mjswan/muwanx toolkits.
-- Paya Sim is ahead on: no server, phone first, building without code, and links as the whole state.
-- It's level on: browser MuJoCo plus ONNX policies.
-- It's behind on: a structured learning path. robosimu has levels; Paya has a tour and challenges with no "next".
-- The checked result is still unique, and still invisible to anyone off the owner's Wi-Fi.
+**3. Words: one gap, filed as #187.**
+- #157 filters robot names, brain names and licences from links. A part's `card.name` reaches the builder unfiltered (`src/main.ts:950`), and so do its attachment-point names and the mount-refusal banners (`partName`, `:338`).
+- The ingredient checker only refuses control and bidi characters (`PRINTABLE`, `src/robot/ingredient.ts:118`). So "✓ Verified on this device" passes `paya-ingredient check`.
+- A 739-character link then shows it in bold, with a check mark, directly under the Remix bar. Screen readers hear "Take off: ✓ Verified on this device".
+- Severity is low: it needs a Hugging Face upload, and it isn't in the verdict slot. But it's the *third* time the same class has come back through a new field (#53 names, #163 look-alike letters, now parts).
+- **What better looks like:** decode-time sanitising. Every string from outside gets wrapped once, as a branded `OutsideText` type that only `sharedName()` can unwrap. A new field that skips the filter then fails the type check instead of waiting for a critic.
 
-**Riskiest assumption now:** *"scheduled builders, left alone, keep improving the product."* Today's evidence says they improve it only while the next milestone is unblocked. Cheap test: add the one-line fallback rule and count merged medium fixes over the next 3 days. More than 4 means the assumption holds with the rule.
+**4. Supply chain and requests.**
+- `npm audit`: the same 1 high (`ws` via pyodide, Node-only, #159).
+- Runtime licences: Apache-2.0 (MuJoCo, Blockly), MIT (three, acorn, ws), MPL-2.0 (Pyodide). There's no copyleft beyond MPL's file-level terms.
+- The page made 0 third-party requests in the metric runs.
+- Opening a recipe with parts asks Hugging Face for them with no tap. That's by design (`shareIngredientModel.ts:94`) and limited to one host. The sharer learns nothing beyond Hugging Face's public download counter.
 
-**Not covered this run:** WebKit, real phones, and the share format's longevity (covered 11-28 and 11-29).
-
-Sources: [mjswan](https://mjswan.readthedocs.io/), [muwanx](https://muwanx.readthedocs.io/), [robosimu](https://robosimu.github.io/), [Gemini + MuJoCo WASM (dev.to)](https://dev.to/googleai/building-a-gemini-powered-robotics-simulator-in-the-browser-with-mujoco-wasm-hjj), [arXiv 2604.17050](https://arxiv.org/html/2604.17050).
+**Not covered this run:** a re-run of #174/#177 (both open, unchanged code), WebKit, a real phone, `.mjz` and MJCF parts from links (zip reader covered 12-02).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-04 14 PT (B, `974b6ab`): fourteenth security run, on parts: what a recipe's shared ingredient can do to the physics and to the words on screen, plus a builder-churn soak. The physics holds: a 2 m × 1 µm, 50 kg sliver passes the checker, but on the rover it drives at RTF 1.00 with no instability, and a 2 m, 50 kg hinge is refused as touching the ground. 150 part-on/off + world switches: WASM plateaus at 62 MB after 50 and stays flat, heap back to 9.7 MB after GC, nodes 813. But a shared part's own name skips #157's filter: a 739-character link whose Hugging Face part is called "✓ Verified on this device" shows exactly that, bold with a check mark, under the Remix bar: filed #187 (`sev:low`, security). `npm audit`: the same 1 high (#159). Licences: Apache-2.0, MIT, MPL-2.0 only. Metrics: 1.72 s interactive, 3.37 s moving, RTF 1.00. Scores flat.
+- 2026-12-04 06 PT (A, `1f69180`): fourteenth newcomer run, on two paths no earlier run covered: Windows High Contrast (forced colours) and writing a first Blocks program by touch on a phone. Forced colours is mostly good: text, focus rings, the pad and the 3D view stay readable in light and dark. But the open panel and the chosen Blocks/Code side look like everything else (bold text only): filed #182 (`sev:low`, a11y). In Blocks, the starter's right-wheel number sits under the scrollbar, so "make it turn" works on one wheel only. The sensor and time blocks start below the flyout's edge, number fields bring up the letter keyboard, and Run says "Running on hello.": filed #183 (`sev:low`). Blocks by keyboard and screen reader is good (Blockly 12 tree and labels). The core lane fixed #41 (critic, medium) on its own fallback rule; the experience lane still has no merge since 11-29. Metrics: 1.54 s interactive, 3.05 s moving, RTF 1.00. Scores flat.
 - 2026-12-03 22 PT (C, `c16c2e2`): thirteenth product/architecture run, on the machine that builds Paya Sim. From 11-30 to 12-03 there were 0 milestone PRs and 0 experience-lane merges. The experience lane may only fix `sev:high` issues, its milestones are done or blocked on the owner, and its last run ended in 31 s, while 11 medium `lane:ux` issues (5 a11y) wait. Proposed a one-line fallback rule (owner decision). `daily/ux-fix-144` holds 4 commits with no PR. `main()` is a 1,768-line closure touched by 12 of 17 builder PRs: proposed per-feature controllers. The e2e suite is mostly role-driven (1,521 locators vs 369 hooks), but defaults to desktop and has no Back or reload specs. No issues filed (none were concrete faults). Metrics: 2.44 s interactive, 4.78 s moving (new script), RTF 1.00. Scores flat.
 - 2026-12-03 14 PT (B, `f14a965`): thirteenth security run, attacking #164 (memory budget) and #169 (allow-list) from inside a link program. The network and storage boundaries hold: 0 listener hits from `import()`, and the global is down to 12 keys. But the memory counters only see binary buffers: `new Array` kept per tick (447-char link) **crashes the page in 10 s**, and Python does the same through `from js import Array`. Added both to QA's #174 rather than filing a duplicate. A program can also replace `String.prototype.slice` to switch off the worker's log cap, holding the sim at RTF 0.19 while the UI says "running": filed #177 (`sev:low`, security). Proposed: a metered interpreter (QuickJS-WASM) for #34, #174, #175 and #177 together. Metrics: 1.73 s interactive, 3.46 s moving, RTF 1.00. Scores flat.
 - 2026-12-03 06 PT (A, `f14a965`): thirteenth newcomer run, on what a beginner sees when their program goes wrong (19 mistakes in JavaScript and Python at 390×844, 4× throttle). The messages themselves are good, but on a phone the error box lands 375 px below the screen (446 px at 360×640), so Run looks like it did nothing: filed #170 (`sev:medium`, a11y). There's no way to wait: `time.sleep(2)` is told it has an endless loop, `time.sleep(0.3)` crawls the sim at 6% saying "Running", a step-by-step sequence silently keeps only its last move, and Blocks has no wait block: filed #171 (`sev:medium`), evidence on #34. `function Loop()` says "Running" forever while nothing moves: filed #172 (`sev:low`). #169 spot-checked: a program sees no `navigator.storage`, `indexedDB` or `caches`. Metrics: 1.54 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
@@ -120,5 +124,3 @@ Sources: [mjswan](https://mjswan.readthedocs.io/), [muwanx](https://muwanx.readt
 - 2026-11-27 22 PT (C, `257c8c0`): eighth product/architecture run, on how far a recipe can travel. Every link names the owner's laptop on Wi-Fi, so the exit test can pass while no stranger can open a recipe. Cold first open off the LAN: 12 s at 9 Mbps and **58 s at 1.6 Mbps**, against 3.9 s and 13.2 s with the same `dist/` brotli-served (evidence on #27; raise to medium once off-LAN). MuJoCo WASM Play now does URL-as-state share links, so the moat is checkable results only. `main.ts` 1,014 → 1,851 lines in 9 days; 806 unit tests green. No issues filed. Scores flat.
 - 2026-11-27 14 PT (B, `257c8c0`): eighth security run, on A7 part 3 (#122). The new ONNX `Sub`/`Div` normaliser refused every malformed shape tried (`c - x`, 5 steps, `[4,1]`, a narrow declared input, `/ -0`, and normalising twice). A subnormal divisor is accepted, but its Inf outputs are stopped at the motors. The new `policy-check` CLI prints file strings raw, so a crafted 441-byte `.onnx` shows "Fits the exact runner" and hides the refusal: filed #127 (`sev:low`, security). 300 parses: heap flat, no leaked workers, about 480 ms each. 0 third-party requests, `npm audit` 0. Scores flat.
 - 2026-11-27 06 PT (A, `257c8c0`): eighth newcomer run, playing every challenge cold by hand. Wins happen (Playground 14.3 s, Sumo 3.5 s by holding ▲, Walkway 12.5 s), then evaporate: a one-line banner, no next step, and the shared link forgets the result. "Taste test" appears nowhere in the UI. Proposed hand-driven claims (record pad inputs and replay them deterministically), so non-programmers get checkable, raceable results. Maze and line tips say a sensor is "needed" even when a person is driving. Filed #123 (`sev:low`: Robot arm and Pole on a cart are look-only dead ends). Metrics steady (1.51 s interactive, 3.77 s moving, RTF 1.00). Scores flat.
-- 2026-11-26 22 PT (C, `9776e67`): seventh product/architecture run, on what A7 part 2 (the walkway, #114) buys and where the core lane's time goes. The walkway is clean architecture (each world owns its claim command; the golden claim test guards it) but a wheeled Scout wins it by holding ▲ for 7.2 s, so it is scaffolding until a humanoid exists. Browser humanoids are now common (NVIDIA Metatron v1 G1 ONNX, nanoG1, muwanx), so A7 adds little novelty; checkable results stay the moat. The core lane holds 14 of 18 open critic issues, 4 of them medium and on the "Verified" screen. #109 fixed (11 of 30 critic issues fixed, was 7 of 28). No issues filed. Scores flat.
-- 2026-11-26 14 PT (B, `df62dee`): seventh security run, on the new surfaces: steering and gait-clock inputs (#103), scene words (#111) and the `?offering=` greeting (#101). No new exploit. Hostile `command`/`phase` contracts are refused, and checks never steer. A hand-made `?offering=` can't put an Offering's title on another recipe. A 4-minute soak (driving, 1,300 Describe taps) stays flat at 7.4 MB heap, 806 nodes and RTF 1.00. A robot name like "✓ Verified on this device." is now spoken as our own sentence by screen readers (evidence on #85). 0 third-party requests, `npm audit` 0. Accessibility 6→7 (#45 fixed). No issues filed.
