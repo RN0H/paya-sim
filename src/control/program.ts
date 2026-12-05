@@ -1,7 +1,8 @@
 /**
- * Runs a user's controller program, one control tick at a time. This is the
- * code inside the Web Worker (src/control/worker.ts), and unit tests run it
- * directly in Node. Pure logic: no DOM, no MuJoCo.
+ * Runs a user's controller program, one control tick at a time, in this
+ * JavaScript engine. Unit tests and tools run it directly in Node. In the
+ * browser, programs run in QuickJS instead (./quickProgram.ts, #174), with
+ * the same program shape, messages and replies. Pure logic: no DOM, no MuJoCo.
  *
  * Program shape (Arduino-like): top-level code runs once, on the first tick;
  * a top-level `function loop() {}` is then called on every tick. Wheel

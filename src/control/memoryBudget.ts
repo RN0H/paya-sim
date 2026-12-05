@@ -1,5 +1,7 @@
 /**
- * A memory budget for controller programs (#84). Programs can come from
+ * A memory budget for Python controller programs (#84). JavaScript
+ * programs no longer need it: they run inside QuickJS in a memory with a
+ * hard cap (./quickProgram.ts, #174). Programs can come from
  * anyone's share link, and one that keeps everything it makes grows the tab
  * until a phone's OS kills it, with nothing on screen to say why. Browsers
  * give a worker no way to read its own heap (`performance.memory` and
@@ -29,8 +31,8 @@
  * `crypto.subtle`, `performance.mark`) are out of reach in both workers
  * (./workerSafety.ts).
  *
- * Not counted (a known gap; the lasting fix is an interpreter with a hard
- * limit, such as QuickJS): plain arrays (`concat`, `fill` on a long array,
+ * Not counted (a known gap, closed for JavaScript by QuickJS, #174; Python
+ * can still make JavaScript objects through its `js` module): plain arrays (`concat`, `fill` on a long array,
  * `Array(n)`), strings, objects and `Blob`s. Some of these can still grow
  * fast, so this stops the common case (a program that keeps what it makes)
  * and bulk binary memory, not every hostile program.
