@@ -17,7 +17,7 @@
 import quickjsWasmUrl from "@jitl/quickjs-wasmfile-release-sync/wasm?url";
 import { type Reply, type TickMessage } from "./api";
 import { QuickProgramRunner, startQuickEngine, type QuickHost } from "./quickProgram";
-import { checkProgramBody } from "./syntax";
+import { calleeAt, checkProgramBody } from "./syntax";
 import { blockWorkerApis, UNCOUNTED_MEMORY_APIS } from "./workerSafety";
 
 interface WorkerScope {
@@ -70,7 +70,7 @@ async function start(): Promise<void> {
   const wasm = await WebAssembly.compile(await res.arrayBuffer());
   const host = deviceHost();
   const engine = await startQuickEngine(wasm);
-  const ready = new QuickProgramRunner(engine, host, checkProgramBody);
+  const ready = new QuickProgramRunner(engine, host, { checkSyntax: checkProgramBody, calleeAt });
   // No user code has run yet. Lock the worker down anyway (a second layer).
   blockWorkerApis(scope, UNCOUNTED_MEMORY_APIS);
   runner = ready;
