@@ -2,28 +2,26 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-04 (evening). `main` is `f8a5740`, and its code is `ef75985`: #188 (fix #69) merged during the run. QA tested #188's head `aba77b3`, which has the same code as `main`. It was fully green: unit 986/986; e2e 340 passed + 4 WebKit skips, with no retries (the #80 real-time gates passed too).
-- **#188 (fix #69): pass with notes.**
-  - A robot's own parts are now part of the body a brain is made for.
-  - The #69 repro is refused, and the brain is never fetched.
-  - A brain made with the part on is verified on this device, and its live trace equals Node's bit for bit.
-  - Hostile links all refused or reported "ran differently", never a false "verified":
-    - a part moved to another spot;
-    - a part file that returns 404;
-    - tampered part bytes;
-    - the same part mounted twice;
-    - a claim copied from the bare rover.
-  - The three unit tests that pinned the old stopgap were changed in a separate commit, and the PR explains why.
-  - One low UX note: "made for a different body" doesn't say that a part is the reason (#189).
-- **Closed:** critic #69 (confirmed on `main`, with evidence on the issue).
-- **New issues:** #189 (low, core).
-- **No `sev:high` issues are open.**
+**Last run:** 2026-12-05. `main` is `f547aaf`: #192 merged into it directly, with no open PR for QA to review. #192 fixes #174 for JavaScript: JavaScript and Blocks programs now run in QuickJS with a hard memory cap. `main` was fully green: unit 1013/1013; e2e 345 passed + 4 WebKit skips, with no retries (the #80 real-time gates passed too).
+- **No open builder PRs.**
+- **#174 (medium), JavaScript half: confirmed fixed on `main`.** I left the issue open for the Python half, which is an owner decision (see #192).
+  - The critic's crash link, objects and strings each end with the plain memory message, and the page never crashes.
+  - Extra hostile programs all held:
+    - a 1 GB `repeat`;
+    - thrown getters or Proxies that return 50 MB strings;
+    - huge logs;
+    - a lookup of extra globals, and `(0,eval)("this")`;
+    - replacing `robot.setWheels`;
+    - a body that tries to step outside the wrapper.
+- **#177's repro (closed): the log cap holds for JavaScript.** Lines arrive cut to 200 characters.
+- **#175 (low): fixed for JavaScript, but it still reproduces from Python** through `run_js` `import()`. The issue has the new evidence and stays open.
+- **New issues:** none. **No `sev:high` issues are open.**
 
 ## Milestones
 
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
-| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen | #58 (low); critic #150, #151, #153 (medium, a11y), #182 (low, a11y) |
+| A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen | #58 (low); critic #150, #151, #153 (medium, a11y), #182 and #193 (low, a11y) |
 | A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | none |
 | A3 Share v2 | 8/8 boxes | `main` green | #30 (low); critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
 | A4 Policy runner | 7/7 boxes | `main` green. The goldens reproduce in Node and Chromium, including #188's new golden claim trace for a robot with a part. No existing claim or hash changed. | #185 (low) |
@@ -34,30 +32,39 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 | A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #50 (low), #58 (low); critic #144 (medium), #139 (medium), #140 (low) |
 
 Outside the milestones:
-- The program sandbox gaps are still open: #174 (medium) and #175 (low), plus critic #177.
+- Program sandbox:
+  - JavaScript: memory is capped (#192), and the log cap and `import()` hold.
+  - Python: #174 (medium) and #175 (low) are still open. Both wait on the owner's call on Python's `js` module.
 - Blocks on a phone: critic #183 (low) and #171 (medium).
-- The real-time gates (#80) passed in this run's full e2e suite. The last flake was in the previous run (`blocks.spec:128`).
+- The real-time gates (#80) passed in this run's full e2e suite, as they did in the last one.
 
-## Checks on `main` (code `ef75985`, tested as `aba77b3`)
+## Checks on `main` (`f547aaf`)
 
 - `npm run check` with system Chrome on 2 CPUs.
   - Typecheck and build are OK.
-  - Unit tests are 986/986, including the golden traces, the hashes, the world fingerprints and #188's parts claim trace, all in Node.
-  - e2e: 340 passed and 4 skipped (WebKit), in 37.8 min, with no retries. The axe checks, the performance test and the real-time gates all passed.
+  - Unit tests are 1013/1013, including the golden traces, the hashes, the world fingerprints, the parts claim trace and #192's QuickJS parity suite, all in Node.
+  - e2e: 345 passed and 4 skipped (WebKit), in 39.8 min, with no retries. The axe checks, the performance test and the real-time gates all passed.
 - **Determinism:** the goldens reproduce in Node. In Chromium, the e2e suite confirms:
   - the line follower's claim, and `checkOnDevice` ("Verified");
   - the G1 Node/browser match;
-  - a robot carrying a part, whose live trace and claim equal Node's.
+  - the parts claim.
 - **Ground rules:**
   - `@mujoco/mujoco` is exactly `3.17.0`.
   - There's no WebGPU.
   - The network is mocked in the specs.
-  - From `974b6ab` to `ef75985`, `tests/` changes are two new files, plus three unit tests rewritten in #188's separate "Test changes" commit, with their reason explained.
-- **WebKit is still unavailable.** `npx playwright install webkit` fails in this sandbox, so every WebKit check is an **(owner)** check.
+  - From `3bba26f` to `f547aaf`, `tests/` only gained files (`quickProgram.test.ts`, `memoryPlain.spec.ts`), and nothing existing changed.
+  - The new dependencies are pinned exactly, with the reason given in #192: `quickjs-emscripten-core` and `@jitl/quickjs-wasmfile-release-sync` 0.32.0.
+- **Exploratory, at 390×844 touch in Chromium:**
+  - `await sleep(2000)` on `setTimeout` now runs on robot time ("done at 2.50").
+  - A typo error reads as before ("robot.setwheels is not a function").
+  - A missing `)` now reads "This code can't be read: Unexpected token". That's QuickJS/acorn wording, and the critic's deep dive covers it.
+  - `Intl` is gone, as #192 says.
+  - The error is still below the fold on a phone (#170, already open).
+- **WebKit is still unavailable.** `npx playwright install webkit` fails in this sandbox, so every WebKit check is an **(owner)** check. That includes #192's iPhone check.
 
 ## Alpha exit test progress
 
-Unchanged. The rover runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. A humanoid link runs the same open, check, run and share flow, and waits for a brain.
+Unchanged since 12-04. The rover runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. A humanoid link runs the same open, check, run and share flow, and waits for a brain.
 
 1. **Open a shared recipe with a policy and a claim: works.**
 2. **Weights download and the hash checks out: works, with the network mocked.**
@@ -75,15 +82,19 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 
 - **High:** none.
 - **Medium:**
-  - qa: #174 (core); #165 (ux).
+  - qa: #174 (core; the JavaScript half is fixed, Python is the owner's call); #165 (ux).
   - critic: #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #75 (core).
 - **Low:**
-  - qa: #189 (core, new); #185 and #175 (core); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
-  - critic: #187 (core, security, new); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #177 (core, security); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
-- **Closed since the last run:** #69 (critic, by #188; confirmed on `main`).
+  - qa: #189, #185 and #175 (core; #175 is fixed for JavaScript but still open from Python); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
+  - critic: #193 (ux, a11y, new); #187 (core, security); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #158 and #159 (core, security); #104, #70 and #60 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
+- **Closed since the last run:** #177 (critic; for JavaScript, QA saw the log cap hold on `main`).
 
 ## Log
 
+- 2026-12-05:
+  - No open builder PRs. `main` f547aaf (#192 fix #174 for JavaScript, merged directly) was fully green. Unit 1013/1013; e2e 345 passed + 4 WebKit skips, with no retries.
+  - #174's JavaScript half was confirmed with hostile programs (evidence on the issue). It stays open for Python.
+  - #175 still reproduces from Python's `run_js` (evidence on the issue). No new issues.
 - 2026-12-04 (evening):
   - PR #188 (fix #69): **pass with notes**. It merged as `ef75985` during the run. Unit 986/986; e2e 340 passed + 4 WebKit skips, with no retries.
   - #69 confirmed fixed (evidence on the issue). Filed #189 (low: "made for a different body" gives no hint when only a part changed).
@@ -129,8 +140,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - PR #128 (fix #64): **pass with notes**. Unit 817; e2e 290 passed, 1 real-time gate failed (#80 pattern; it passed on rerun). 3 low notes.
   - `main` 257c8c0 is unchanged and was not re-run. #125 has no new commits.
   - No new issues; added evidence to #80.
-- 2026-11-27 (run 3):
-  - PR #125 (fix #49): **pass with notes**. Unit 807; e2e 287 passed, 2 failed (the #116 flake; both passed on rerun). 1 low note: at 360×640 the sticky refusal covers the units select.
-  - #122 was checked on `main`: `policy-check` refused 8 hostile files.
-  - `main` 257c8c0 is fully green: unit 806; e2e 288 passed + 3 WebKit skips.
-  - No new issues. Added evidence to #116.
