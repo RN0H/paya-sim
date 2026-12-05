@@ -11,8 +11,8 @@
  * removed as well (src/control/workerSafety.ts).
  *
  * What it allows, and why:
- * - `'unsafe-eval'`: programs run through `new Function` (src/control/program.ts),
- *   and older Safari needs it for WebAssembly too (MuJoCo, Pyodide).
+ * - `'unsafe-eval'`: older Safari needs it for WebAssembly (MuJoCo, Pyodide,
+ *   and QuickJS, where JavaScript programs run: src/control/quickProgram.ts).
  * - `connect-src https:`: the page itself downloads robot models from https
  *   links the user opens and brain files from the https address a recipe names
  *   (e.g. Hugging Face). Programs don't get it: their workers run under

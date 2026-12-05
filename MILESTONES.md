@@ -2117,3 +2117,32 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - Left: the fingerprint doesn't hash the fitted model itself (as the
     humanoid's does), so only the golden trace catches a change to
     `mount.ts`.
+- 2026-12-04 (fix #174, JavaScript part, share & policy lane): a program
+  from a link can no longer crash the page with plain arrays, objects or
+  strings. No milestone box was open in this lane that an agent can finish
+  (A6 box 2 waits on the owner's "on open" vs "on tap" call; A7 waits on a
+  walking brain) and no `sev:high` issue was open, so this fixes the open
+  `sev:medium` lane issue that does the most harm (the critic showed the
+  page crashing in ~10 s).
+  - JavaScript programs (and Blocks) run inside QuickJS
+    (`quickjs-emscripten` 0.32.0, MIT, 503 KB wasm, 236 KB gzipped, loaded
+    only when a program runs) in a WebAssembly memory capped at the 256 MB
+    budget + 25% (`src/control/quickProgram.ts`). A failed growth stops the
+    program with the existing memory message, even if it caught the error.
+  - Same robot API, replies and allow-listed globals (timers now run on
+    `robot.time`, so they are deterministic). Not there: `Intl`,
+    `location`, `isSecureContext`. Beginner error wording is kept ("x is
+    not a function" names x via acorn).
+  - Nothing big crosses to the page: logs and error text are built and cut
+    inside the interpreter with saved built-ins in prototype-free objects
+    (also closes the log-cap bypass in #177 for JavaScript).
+  - `src/control/program.ts` (the browser-engine runner) stays for Node
+    tests and tools; a parity test drives the examples and Blocks examples
+    through both over their full test durations.
+  - Tests: `tests/unit/quickProgram.test.ts`,
+    `tests/e2e/memoryPlain.spec.ts` (the critic's crash repro, the issue's
+    repro, objects, strings; `page.on("crash")` never fires).
+  - Left (#174 stays open): Python can still make JavaScript objects
+    through Pyodide's `js` module. Closing that means cutting `js` off from
+    Python programs, which three protected tests use to prove isolation:
+    an owner decision.
