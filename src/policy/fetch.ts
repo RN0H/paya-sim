@@ -63,6 +63,39 @@ export function weightsUrlProblem(url: string): string | null {
   return null;
 }
 
+/** Hugging Face's own names. Its file CDN is reached only by its redirect, never named by a link. */
+export const HUGGING_FACE_HOSTS: ReadonlySet<string> = new Set(["huggingface.co", "www.huggingface.co", "hf.co"]);
+
+/**
+ * #60: the website a shared brain file would be downloaded from, as the
+ * person should see it before anything is sent there: lower case, no
+ * trailing dot, and international names in their `xn--` form (so a
+ * look-alike letter can't pass for a well-known site). Null when the
+ * address won't be downloaded at all (`weightsUrlProblem`), so nothing
+ * needs asking.
+ */
+export function brainHost(url: string): string | null {
+  if (weightsUrlProblem(url)) return null;
+  return new URL(url).hostname.toLowerCase().replace(/\.+$/, "");
+}
+
+/** True when a shared brain file is on Hugging Face, the site alpha's recipes use: no extra question. */
+export function isKnownBrainHost(host: string): boolean {
+  return HUGGING_FACE_HOSTS.has(host);
+}
+
+/** The question asked before the first download from a website a link chose (one the site doesn't know). */
+export const askBrainHost = (host: string): string =>
+  `This robot's brain file is on a website the recipe's sharer chose: ${host}\n\n` +
+  `Downloading it lets ${host} see that you opened this recipe, when, and your internet address. Download it?`;
+
+/** What the person sees while a shared brain file downloads: always where from. */
+export const gettingBrainFrom = (host: string | null): string =>
+  host ? `Getting the robot's brain file from ${host} and checking its fingerprint…` : "Getting the robot's brain file and checking its fingerprint…";
+
+/** Said when the person chose not to download from that website. Nothing was sent. */
+export const notDownloaded = (host: string): string => `Didn't download the brain file, so nothing was sent to ${host}.`;
+
 /** Read a response body, giving up as soon as it passes `max` bytes. */
 async function readCapped(res: Awaited<ReturnType<FetchLike>>, max: number): Promise<Uint8Array | null> {
   const declared = Number(res.headers.get("content-length"));

@@ -47,6 +47,7 @@ import type { LivePolicy } from "./policy/live";
 import { madeForThisBody, otherBodyNote } from "./policy/fit";
 import type { OwnClaim } from "./policy/ownClaim";
 import { brainForLink, type AttachedBrain } from "./policy/attach";
+import { askBrainHost, brainHost, gettingBrainFrom, isKnownBrainHost, notDownloaded } from "./policy/fetch";
 import { BrainPanel } from "./ui/brainPanel";
 import type { Mlp } from "./policy/mlp";
 import { RemixBar, ShareDialog, type LinkResult } from "./ui/share";
@@ -1195,15 +1196,33 @@ async function main(): Promise<void> {
       syncUi();
     };
 
+    /** #60: websites the person agreed, this visit, to download a shared brain file from. */
+    const agreedBrainHosts = new Set<string>();
+    /**
+     * #60: may a shared brain file be downloaded from `host`? Yes for Hugging
+     * Face, and for a website already agreed to this visit. Any other website
+     * the link chose is named first and the person decides, since the download
+     * tells that website they opened the recipe. Null: nothing will be sent.
+     */
+    const mayDownloadBrain = (host: string | null): boolean => {
+      if (host === null || isKnownBrainHost(host) || agreedBrainHosts.has(host)) return true;
+      // Plain confirm(): accessible everywhere, and it names the site before anything is sent.
+      if (!window.confirm(askBrainHost(host))) return false;
+      agreedBrainHosts.add(host);
+      return true;
+    };
+
     /** "Watch it drive itself": download and check the recipe's brain, then let it drive. */
     const startWatching = async (policy: PolicyRef) => {
-      if (program) stopProgram("Stopped your program to watch the shared brain.");
-      stopWatching(null);
       const away = notItsWorld();
       if (away) return stopWatching(away);
+      const host = brainHost(policy.weights.url);
+      if (!mayDownloadBrain(host)) return stopWatching(notDownloaded(host!));
+      if (program) stopProgram("Stopped your program to watch the shared brain.");
+      stopWatching(null);
       const ctl = (liveLoading = new AbortController());
       remixBar?.setWatching("loading");
-      toast("Getting the robot's brain file and checking its fingerprint…");
+      toast(gettingBrainFrom(host));
       let got: Awaited<ReturnType<typeof import("./policy/watch").loadSharedBrain>>;
       try {
         watchMod ??= await import("./policy/watch");
@@ -1307,11 +1326,19 @@ async function main(): Promise<void> {
      * it's tapped; the brain file's fingerprint is checked before it's read.
      */
     const startChecking = async (shared: ShareState, policy: PolicyRef, claim: ClaimedResult) => {
+      const env = shared.env ?? DEFAULT_ENV_ID;
+      // #60: ask before a download from a website the link chose (none happens for a
+      // claim from other starts, which is never run, or while its brain already plays here).
+      const host = brainHost(policy.weights.url);
+      const downloads = !(standardSeeds(env) !== null && !isStandardClaim(env, claim.seeds)) && !(live && liveMlp && !liveOwn);
+      if (downloads && !mayDownloadBrain(host)) {
+        remixBar?.setChecking("idle", notDownloaded(host!));
+        return;
+      }
       checking?.abort();
       const ctl = (checking = new AbortController());
-      const env = shared.env ?? DEFAULT_ENV_ID;
       checkVerdict = null;
-      remixBar?.setChecking("running", "Getting the robot's brain file and checking its fingerprint…");
+      remixBar?.setChecking("running", downloads ? gettingBrainFrom(host) : "Getting ready to run it here…");
       remixBar?.setDeviceDetails([], shareDetails(shared));
       syncUi();
       let mod: typeof import("./policy/watch") | null = null;

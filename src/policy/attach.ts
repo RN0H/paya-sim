@@ -18,7 +18,7 @@
 import type { RobotSpec } from "../robot/spec";
 import { hashRobotSpec, sha256Hex } from "../share/hash";
 import { MAX_LICENSE_CHARS, MAX_URL_CHARS, parsePolicyIO, type PolicyIO, type PolicyRef, type WeightFormat } from "../share/link";
-import { weightsUrlProblem } from "./fetch";
+import { HUGGING_FACE_HOSTS, weightsUrlProblem } from "./fetch";
 import { POLICY_LIMITS, TOO_BIG } from "./limits";
 import { isPickleName, PICKLE_REFUSED } from "./load";
 import { inputSize, outputSize, type Mlp } from "./mlp";
@@ -26,7 +26,6 @@ import { inputSize, outputSize, type Mlp } from "./mlp";
 /** Largest `io.json` we read. */
 export const MAX_IO_BYTES = 64 * 1024;
 
-const HF_HOSTS = new Set(["huggingface.co", "www.huggingface.co", "hf.co"]);
 const COMMIT = /^[0-9a-f]{40}$/i;
 
 export const NOT_AN_ADDRESS = "That isn't a web address. Paste the address of the brain file, starting with https://.";
@@ -89,7 +88,7 @@ export function brainAddress(input: string): Got<BrainAddress> {
   u.hash = "";
   let huggingFace = false;
   // "huggingface.co." (trailing dot) is the same host: it must not skip the fixed-version rule.
-  if (HF_HOSTS.has(u.hostname.toLowerCase().replace(/\.+$/, ""))) {
+  if (HUGGING_FACE_HOSTS.has(u.hostname.toLowerCase().replace(/\.+$/, ""))) {
     const parts = u.pathname.split("/").filter(Boolean);
     // /<owner>/<repo>/(blob|resolve)/<revision>/<file path…>
     if (parts.length < 5 || (parts[2] !== "blob" && parts[2] !== "resolve")) return { ok: false, error: HF_NOT_A_FILE };
