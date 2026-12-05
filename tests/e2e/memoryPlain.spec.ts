@@ -78,3 +78,25 @@ test.describe("phone", () => {
     });
   }
 });
+
+test("desktop: deep recursion works in the interpreter, runaway recursion is stopped plainly, and timers run", async ({ page }) => {
+  const { errors, crashed } = await open(
+    page,
+    link(
+      [
+        "function depth(n) { return n === 0 ? 0 : 1 + depth(n - 1); }",
+        'setTimeout(() => console.log("timer " + depth(1000)), 100);',
+        "function loop() { robot.setWheels(0.3, 0.3); if (robot.time > 1) { function f() { return f() + 1; } f(); } }",
+      ].join("\n"),
+    ),
+  );
+  await runIt(page).click();
+  await expect.poll(() => program(page).then((p) => p.state), { timeout: 30_000 }).toBe("failed");
+  const p = await program(page);
+  expect(p.error).toContain("keeps calling itself");
+  if (!(await panel(page).isVisible())) await page.getByRole("button", { name: "Code", exact: true }).click();
+  await expect(panel(page).getByLabel("Program output")).toContainText("timer 1000");
+  await page.screenshot({ path: `${SHOTS}/memory-plain-recursion-desktop.png` });
+  expect(crashed()).toBe(false);
+  expect(errors).toEqual([]);
+});
