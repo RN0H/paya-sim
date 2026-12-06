@@ -2200,3 +2200,25 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     fitted part's joint name (an id of letters, digits, `-`, `_`) is still
     named in the settle refusal; #30 (MuJoCo's own words when a link's robot
     can't be built).
+- 2026-12-06 (fix #203, share & policy lane): "Watch it drive itself" never
+  puts a link's words in Paya Sim's toast. No milestone box was open in this
+  lane that an agent can finish (A6 box 2 waits on the owner's "on open" vs
+  "on tap" call; A7 waits on a walking brain) and no `sev:high` issue was
+  open, so this fixes the newest `lane:core` link-words issue, the one #70
+  left.
+  - A link's brain that can't start (its I/O labels name a source, sensor or
+    motor we don't have) or whose file can't be read (its metadata can quote
+    its maker) now shows one fixed sentence, "This robot's brain couldn't run
+    here.", through `watchReason()` (`src/policy/verify.ts`), the same filter
+    as the check path's `ownReason()`. Our own fixed reasons pass as before,
+    plus the ones only Watch meets (`BAD_OUTPUT`, reading too slow, over a
+    phone's limits, not a brain file we read). The filter fails closed if the
+    brain module isn't loaded.
+  - Your own attached brain still shows its full reasons (you made it, and
+    the details help you fix it).
+  - Tests: `tests/unit/watchReason.test.ts` (the runner's real refusals and
+    the safetensors reader's real refusal quote the spoof; what Watch shows
+    doesn't), `tests/e2e/watchWords.spec.ts` (phone: the issue's three
+    repros, a brain file quoting its maker; axe).
+  - Left: the link's website name is still shown on purpose (#60:
+    "Getting the brain from …"); #187, #30 as before.

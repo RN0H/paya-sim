@@ -19,10 +19,10 @@ import { checkMlp, MAX_INPUT_STEPS, type Activation, type DenseLayer, type Input
 import { fields, packedVarints, ProtoError, ProtoWriter, text, WIRE_I32, WIRE_I64, WIRE_LEN, WIRE_VARINT, type Field } from "./protobuf";
 import type { LoadResult } from "./safetensors";
 
-const NOT_ONNX = "This file isn't a readable ONNX brain file.";
+export const NOT_ONNX = "This file isn't a readable ONNX brain file.";
 /** The ONNX operations the exact runner reads. */
 export const ONNX_MLP_OPS: readonly string[] = ["Gemm", "MatMul", "Add", "Relu", "Tanh", "Elu", "Sigmoid", "Identity", "Sub", "Div"];
-const NOT_AN_MLP = `This ONNX brain isn't a simple layered network (an MLP), so we can't run it exactly. We run: ${ONNX_MLP_OPS.join(", ")} (Sub and Div only to scale the input, before the first layer).`;
+export const NOT_AN_MLP = `This ONNX brain isn't a simple layered network (an MLP), so we can't run it exactly. We run: ${ONNX_MLP_OPS.join(", ")} (Sub and Div only to scale the input, before the first layer).`;
 const BAD_INPUT_SCALING = `This ONNX brain scales its input in a way we can't run exactly. Before its first layer we can subtract or divide by fixed numbers (Sub, Div): one number, or one per input, at most ${MAX_INPUT_STEPS} times.`;
 
 class Refuse extends Error {}

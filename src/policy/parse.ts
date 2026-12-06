@@ -11,10 +11,8 @@ import { checkMlp } from "./mlp";
 // Bundled as a classic worker in the build, like the program worker (src/control/host.ts).
 import PolicyWorker from "./parseWorker?worker";
 
-/** How long parsing may take before we give up (a phone reading an 8 MB file takes well under a second). */
-export const PARSE_TIMEOUT_MS = 20_000;
-export const PARSE_TIMEOUT = `Reading this brain file took longer than ${PARSE_TIMEOUT_MS / 1000} seconds, so we stopped.`;
-const WORKER_FAILED = "We couldn't read this brain file (the reader stopped unexpectedly).";
+import { PARSE_TIMEOUT, PARSE_TIMEOUT_MS, WORKER_FAILED } from "./limits";
+export { PARSE_TIMEOUT, PARSE_TIMEOUT_MS };
 
 let nextId = 1;
 

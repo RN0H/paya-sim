@@ -16,9 +16,12 @@ import { hashBody } from "../share/hash";
 import type { ClaimedResult, PolicyIO } from "../share/link";
 import { compareEngine, engineNote, verifyOutcome, type VerifyOutcome } from "../share/version";
 import { measureClaim, type SeedRun } from "./claim";
+import { BAD_OUTPUT } from "./driver";
 import { DOWNLOAD_CANCELLED, DOWNLOAD_FAILED, HASH_MISMATCH, NOT_HTTPS, PRIVATE_ADDRESS } from "./fetch";
-import { TOO_BIG } from "./limits";
-import { PICKLE_REFUSED } from "./load";
+import { PARSE_TIMEOUT, TOO_BIG, TOO_MANY_ENTRIES, TOO_MANY_LAYERS, TOO_MANY_PARAMETERS, TOO_WIDE, WORKER_FAILED } from "./limits";
+import { NOT_A_POLICY, PICKLE_REFUSED } from "./load";
+import { NOT_AN_MLP, NOT_ONNX } from "./onnx";
+import { NO_LAYOUT, NOT_SAFETENSORS } from "./safetensors";
 import { OTHER_BODY } from "./live";
 import { checkMlp, type Mlp } from "./mlp";
 import { isStandardClaim, standardSeeds } from "./score";
@@ -68,6 +71,12 @@ export function checkClaim(mj: Mujoco, req: CheckRequest, onSeed?: (run: SeedRun
 const OWN_REASONS = new Set([OTHER_BODY, PARTS_NOT_BUILT, HASH_MISMATCH, DOWNLOAD_FAILED, DOWNLOAD_CANCELLED, NOT_HTTPS, PRIVATE_ADDRESS, TOO_BIG, PICKLE_REFUSED]);
 const OWN_PATTERNS = [/^We couldn't download this robot's brain file \(the server answered \d{3}\)\.$/];
 
+/** Fixed reasons only Watch shows (see `watchReason`): none quote the link or the file. */
+const WATCH_OWN = new Set([
+  BAD_OUTPUT, PARSE_TIMEOUT, WORKER_FAILED, TOO_MANY_PARAMETERS, TOO_MANY_LAYERS, TOO_WIDE, TOO_MANY_ENTRIES,
+  NOT_A_POLICY, NOT_SAFETENSORS, NO_LAYOUT, NOT_ONNX, NOT_AN_MLP,
+]);
+
 /** Shown instead of any reason that could quote text from the link or the brain file. */
 export const CANT_RUN = "this robot's brain couldn't run here.";
 
@@ -80,6 +89,22 @@ export const CANT_RUN = "this robot's brain couldn't run here.";
 export function ownReason(error: string): string {
   if (OWN_REASONS.has(error) || OWN_PATTERNS.some((p) => p.test(error))) return error;
   return CANT_RUN;
+}
+
+/**
+ * #203: what "Watch it drive itself" says when a link's brain can't start or
+ * stops. Same filter as the check (`ownReason`): binding refusals quote the
+ * link's I/O labels (sensor, source and motor names) and parse refusals can
+ * quote the brain file, so those become one fixed sentence. Our own fixed
+ * messages pass, plus the fixed reasons only Watch meets: the driver's
+ * `BAD_OUTPUT` (a live run's, so the check path's `ownReason` leaves it out
+ * on purpose) and reading the file (`WATCH_OWN`: too slow, over a phone's
+ * limits, not a brain file we read), which say something useful about this
+ * file or device. Always a sentence that starts with a capital.
+ */
+export function watchReason(error: string): string {
+  const reason = WATCH_OWN.has(error) ? error : ownReason(error);
+  return reason.charAt(0).toUpperCase() + reason.slice(1);
 }
 
 /** Why a claim over anything but the world's standard starts isn't checked (critic #95). */

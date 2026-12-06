@@ -13,7 +13,7 @@ import { parsePolicyInWorker } from "./parse";
 
 export { startLivePolicy, type LivePolicy } from "./live";
 export { checkOnDevice } from "./check";
-export { checkOutcome, unstandardClaim } from "./verify";
+export { checkOutcome, unstandardClaim, watchReason } from "./verify";
 
 export type BrainResult = { ok: true; mlp: Mlp } | { ok: false; error: string };
 

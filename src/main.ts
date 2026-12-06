@@ -709,11 +709,14 @@ async function main(): Promise<void> {
           if (live.driver.state === "failed") {
             // Stop once, after this step (not from inside it), and only if it's still this run.
             const failed = live;
+            const failedOwn = liveOwn;
             live = null;
             setTimeout(() => {
               if (!live && !liveLoading) {
                 if (failed.target === cur.sim) standBackUp();
-                stopWatching(failed.driver.error);
+                const error = failed.driver.error;
+                // #203: a link's brain never puts its words in our toast; your own brain's reasons stay.
+                stopWatching(error && !failedOwn ? sharedBrainError(error) : error);
               }
             }, 0);
           }
@@ -1184,6 +1187,13 @@ async function main(): Promise<void> {
     /** The brain runner, loaded on first "Watch it drive itself" (the page doesn't carry it until then). */
     let watchMod: typeof import("./policy/watch") | null = null;
 
+    /**
+     * #203: why a link's brain can't start or stopped, without the link's or
+     * the brain file's own words (the check path filters the same way).
+     */
+    // The filter lives in the on-demand module: without it nothing brain-made is shown (fails closed).
+    const sharedBrainError = (error: string): string => (error === WATCH_FAILED ? error : watchMod ? watchMod.watchReason(error) : WATCH_FAILED);
+
     /** Start (or start over) the shared brain on the robot showing. Needs `watchMod`. */
     const restartWatching = (policy: PolicyRef, mlp: Mlp, announce = true) => {
       if (!watchMod) return stopWatching(WATCH_FAILED);
@@ -1191,7 +1201,7 @@ async function main(): Promise<void> {
       if (away) return stopWatching(away);
       const body = cur.sceneId === HUMANOID_SCENE && shownHumanoid ? shownHumanoid : builtSpec;
       const started = watchMod.startLivePolicy(cur.sim, body, policy, mlp, undefined, steerFromPad);
-      if (!started.ok) return stopWatching(started.errors.join(" "));
+      if (!started.ok) return stopWatching(sharedBrainError(started.errors.join(" ")));
       live = started.run;
       liveOwn = false;
       liveMlp = mlp;
@@ -1245,7 +1255,7 @@ async function main(): Promise<void> {
       }
       if (liveLoading !== ctl) return; // stopped or replaced meanwhile
       liveLoading = null;
-      if (!got.ok) return stopWatching(got.error);
+      if (!got.ok) return stopWatching(sharedBrainError(got.error));
       restartWatching(policy, got.mlp);
     };
 
