@@ -91,6 +91,18 @@ export class SpecError extends Error {
 const choices = (parts: readonly { id: string; name: string }[]) =>
   parts.map((p) => `"${p.id}" (${p.name.toLowerCase()})`).join(", ");
 
+/**
+ * How a value from outside (a link, a file) is named back in a message: in
+ * quotes only when it looks like one of our ids (at most 20 letters, digits,
+ * `-` and `_`), and otherwise not at all. A link's own words never fill our
+ * sentences, whatever their length (critic #70).
+ */
+export function quotedId(value: unknown): string | null {
+  // An id that borrows the verdict's words ("verified", "checked", "this device") isn't repeated either.
+  if (typeof value !== "string" || !/^[a-z0-9_-]{1,20}$/i.test(value) || /verif|check|device|paya/i.test(value)) return null;
+  return `"${value}"`;
+}
+
 function checkPart(
   errors: string[],
   value: unknown,
@@ -101,7 +113,8 @@ function checkPart(
   if (typeof value !== "string" || value === "") {
     errors.push(`Pick a ${label}. Choices: ${choices(all)}.`);
   } else if (!findPart(kind, value)) {
-    errors.push(`There's no ${label} called "${value}". Choices: ${choices(all)}.`);
+    const said = quotedId(value);
+    errors.push(`There's no ${label} ${said ? `called ${said}` : "like that"}. Choices: ${choices(all)}.`);
   }
 }
 
@@ -130,7 +143,9 @@ function check(input: unknown): ValidationResult {
   const errors: string[] = [];
 
   if (s.version !== SPEC_VERSION) {
-    errors.push(`This robot was saved in format version ${JSON.stringify(s.version)}, but only version ${SPEC_VERSION} is supported.`);
+    // Only a short whole number from the link is repeated back (critic #70).
+    const said = typeof s.version === "number" && Number.isInteger(s.version) && Math.abs(s.version) < 1e6 ? `format version ${s.version}` : "another format";
+    errors.push(`This robot was saved in ${said}, but only version ${SPEC_VERSION} is supported.`);
   }
   const badName = nameProblem(s.name);
   if (badName) errors.push(badName);
@@ -145,10 +160,14 @@ function check(input: unknown): ValidationResult {
     errors.push(`The sensors list has ${s.sensors.length} entries; a robot can have at most one of each sensor.`);
   } else {
     const seen = new Set<string>();
+    const unknown = (s.sensors as unknown[]).filter((id) => typeof id !== "string" || !findPart("sensor", id));
+    if (unknown.length) {
+      // One sentence however many there are, naming at most the first (critic #70: a list of ids is still the sharer's words).
+      const said = unknown.length === 1 ? quotedId(unknown[0]) : null;
+      errors.push(unknown.length === 1 ? `There's no sensor ${said ? `called ${said}` : "like that"}. Choices: ${choices(SENSORS)}.` : `The robot lists ${unknown.length} sensors that don't exist. Choices: ${choices(SENSORS)}.`);
+    }
     for (const id of s.sensors as unknown[]) {
-      if (typeof id !== "string" || !findPart("sensor", id)) {
-        errors.push(`There's no sensor called ${JSON.stringify(id)}. Choices: ${choices(SENSORS)}.`);
-      } else if (seen.has(id)) {
+      if (typeof id === "string" && findPart("sensor", id) && seen.has(id)) {
         errors.push(`The ${findPart("sensor", id)!.name.toLowerCase()} is listed twice; a robot can have one of each sensor.`);
       }
       if (typeof id === "string") seen.add(id);
@@ -156,7 +175,8 @@ function check(input: unknown): ValidationResult {
   }
 
   if (s.color !== undefined && (typeof s.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(s.color))) {
-    errors.push(`The colour ${JSON.stringify(s.color)} isn't valid; use a hex colour like "#3366cc".`);
+    const said = typeof s.color === "string" && /^#?[0-9a-f]{1,8}$/i.test(s.color) ? ` "${s.color}"` : "";
+    errors.push(`The colour${said} isn't valid; use a hex colour like "#3366cc".`);
   }
 
   const mounts = checkMounts(s.ingredients, errors);
@@ -171,7 +191,8 @@ function check(input: unknown): ValidationResult {
     }
   }
 
-  if (errors.length) return { ok: false, errors };
+  // The same sentence once (sixteen unknown sensors read as one problem).
+  if (errors.length) return { ok: false, errors: [...new Set(errors)] };
   const spec: RobotSpec = {
     version: SPEC_VERSION,
     name: s.name as string,

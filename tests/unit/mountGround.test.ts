@@ -169,6 +169,17 @@ describe("a part that would reach into the ground is refused", () => {
     expect(on(prep, "top", 1).ok).toBe(true);
   });
 
+  it("#70: the page decides how a part's name is said (a link's part is filtered), by the part's id", () => {
+    const prep = gate(ruler());
+    const asked: string[] = [];
+    const r = mountParts({ ...base(), ingredients: [{ id: "e".repeat(64), spot: "front", point: 1 }] }, () => prep, (name, id) => {
+      asked.push(`${name} ${id}`);
+      return "Untitled part";
+    });
+    expect(r.ok ? "" : r.reasons.join(" ")).toBe(`"Untitled part" would touch the ground at the front. Try it on top, or pick another attachment point.`);
+    expect(asked).toEqual([`Ruler ${"e".repeat(64)}`]);
+  });
+
   it("the issue's heavy 1.9 m bar is refused at the front and back by its base", () => {
     const prep = gate(ruler(`<geom name="bar" type="box" size="0.95 0.02 0.02" mass="50"/>`));
     expect(on(prep, "front", 1).ok).toBe(false);
