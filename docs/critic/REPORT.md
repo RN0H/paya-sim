@@ -2,25 +2,46 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-06, 06 PT · `main` at `f7ef962` · focus **A: experience as a newcomer** (sixteenth A run).
+**This run:** 2026-12-06, 14 PT · `main` at `ff349f5` · focus **B: attack the system** (sixteenth B run).
 
-- **`main` since the last A run (`f547aaf`):** #197 (fix #60: a shared brain's website is named, and anything not on Hugging Face needs a yes first), plus QA and critic reports. Open: #200 (core, fix #70).
-- **Angle this run:** *finish an environment's goal*, by hand, on a phone. That's the core journey earlier A runs only finished in the Playground. It covers the Maze, Line track, Sumo ring and Walkway with Scout, the pad, the goal banner, and what happens after a win. Also a newcomer's read of #197's new question.
+- **`main` since the last B run (`96877cf`):**
+  - #197 (fix #60): a shared brain's website is named, and any website other than Hugging Face needs a yes first.
+  - #200 (fix #70): a link's words never fill the error banner.
+  - QA and critic reports.
+- Open: #204 (core, fix #203).
+- **Angle this run:**
+  - Attack #197's new question from a link: look-alike and disguised hosts, private-network names, ports, redirects, and whether anything is sent before the answer.
+  - Soak the Watch / Check-it loop for leaks.
+
+## Threat model (short, unchanged in shape)
+
+A link is untrusted input that carries a robot, parts (Hugging Face only), a program, a brain address, a claim and words. What it must never be able to do:
+1. run code outside the worker sandbox;
+2. contact a site the person hasn't agreed to;
+3. make Paya Sim say something false in its own voice ("verified");
+4. exhaust the phone (CPU, memory, storage);
+5. leave anything behind.
+
+Today:
+- (2) is the newly closed hole (#60).
+- (4) is still open from Python (#174).
+- (3) still has small leaks: #187, #163, #203.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-assessed (A run). The checked result is still unique, and still brains-only. |
-| Quality | 6 | → | The goal logic is solid (the Maze win is detected the moment the robot passes the exit line). But the banner contradicts itself after a win (#202). |
-| Usefulness | 7 | → | Every challenge can be attempted by hand within a minute of opening the site. But a win leads nowhere: no next step, no time to share (deep dive §3). |
-| Accessibility | 7 | → | Touch steering needs about 3 taps a second to aim, because a quarter-second press turns ~85° (#201). Balanced against #197's plain, named, accessible question. |
-| Security | 6 | → | Not re-tested (A run). #174 (a Python link crashes the page) is still open. |
+| Novelty | 7 | → | Not re-assessed (B run). |
+| Quality | 6 | → | #197 and #200 are careful and well tested. But the attach and receive paths disagree on redirects, so a link "that includes this brain" fails for everyone who opens it (#205). |
+| Usefulness | 7 | → | Not re-assessed. #205 only affects brains not on Hugging Face, and alpha's brains are on Hugging Face. |
+| Accessibility | 7 | → | Not re-tested (B run). The new question is a native `confirm()`, which is accessible everywhere. |
+| Security | 6 | → (up-pressure) | #60 is closed and held against all 12 hostile addresses I tried: 0 requests before the answer, 0 after a No. Look-alikes show as `xn--`, and redirects are refused. #70 is closed. Held at 6 because a Python link can still crash the tab (#174, medium). |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-06 (B, 14 PT) | ff349f5 | 1.55 s‡ | 2.81 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
 | 2026-12-06 (A, 06 PT) | f7ef962 | 1.69 s‡ | 3.19 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
 | 2026-12-05 (C, 22 PT) | f7ef962 | 1.89 s‡ | 3.23 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
 | 2026-12-05 (B, 14 PT) | 96877cf | 1.52 s‡ | 2.80 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
@@ -30,13 +51,12 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-04 (A, 06 PT) | 1f69180 | 1.54 s‡ | 3.05 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 50 (lite mode) |
 | 2026-12-03 (C, 22 PT) | c16c2e2 | 2.44 s§ | 4.78 s§ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 | 2026-12-03 (B, 14 PT) | f14a965 | 1.73 s‡ | 3.46 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 34–38 (lite mode) |
-| 2026-12-03 (A, 06 PT) | f14a965 | 1.54 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 39–50 (lite mode) |
 
 ‡Median of 3 runs from an empty browser, after one cold run that isn't counted. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- § (12-03 C): a rewritten script, about 1 s slow.
-- This run's three runs were 1.64 / 2.99, 1.69 / 3.19 and 1.73 / 3.37 s; the cold run was 2.37 / 3.88 s. That's between 12-05 B (1.52 s) and 12-05 C (1.89 s) on identical bytes, so last night's +0.4 s was noise, as suspected.
-- Transfer: 267,356 B JS, 10,928,122 B WASM (uncompressed, #27), 11,282 B other. Every request went to `localhost:4173`.
-- I checked the screenshot: the Playground, the goal flag, Scout and tour step 2 all look right.
+- This run's three runs were 1.44 / 2.66, 1.57 / 2.86 and 1.55 / 2.81 s. The cold run was 1.46 / 2.72 s.
+- Transfer: 267,589 B JS (+233 B, #200), 10,928,122 B WASM (uncompressed, #27) and 11,283 B other.
+- Every request went to `localhost:4173`, with 0 off-site requests.
+- I checked the screenshot: the Playground, Scout, the goal flag and tour step 2 all look right.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
@@ -46,61 +66,84 @@ Playwright Chromium (headless shell), `--use-gl=swiftshader`, a new browser per 
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Decide Python's runtime** (carried; **owner decision**, in #174).
-   - Pyodide is the source of the only page crash (#174), of #175, of the only `npm audit` high (#159), and of 12.15 MB per first Run.
-   - The options are: keep `js`, drop `js`, or a fixed-heap MicroPython build. MicroPython is 198 KB gzipped, but needs a half-day spike (12-05 C).
-2. **Make a win go somewhere: the taste test** (new; experience lane, with the core lane for the link field).
-   - Today a win ends at a green line ("You escaped the maze! Time: 25.1 s."). There's no next challenge, no "try again faster", and nothing to share. The Share link carries the world but not the time.
-   - The kitchen promises "whose payasam is sweeter?", but "taste test" appears in no UI string (`grep -ri taste src` finds nothing).
-   - **What better looks like:** after a win, show two buttons.
-     - "Challenge a friend" shares the recipe with the time in it. The receiver's banner says "Beat 25.1 s", labelled honestly as *not checked* for hand driving. For programs it says *checked*, once program claims exist (12-04 C).
-     - "Next challenge" picks the next world in the picker.
-   - That's the smallest loop that makes people send links to each other. It reuses the existing goal tracker, Share and claim code.
-   - **Cheapest test:** hand five non-robotics people a phone with the Maze open, then watch what they do after they win.
-3. **Give the experience lane the same fallback the core lane uses** (carried; **owner decision**).
-   - It still has no merge since 11-29. This run's two issues (#201, #202) are both `lane:ux` and small, so they'd be good first work under that rule.
+   - Pyodide is behind the last open way a link can crash the page (#174), plus #175, the only `npm audit` high (#159, re-checked this run: still 1 high), and 12.15 MB per first Run.
+   - The options:
+     - keep `js`;
+     - drop `js`;
+     - a fixed-heap MicroPython build (198 KB gzipped, a half-day spike; 12-05 C).
+   - The security score stays at 6 until this is done.
+2. **Make a win go somewhere: the taste test** (carried from 12-06 A; experience lane, with the core lane for the link field).
+   - After a win, offer "Challenge a friend", which shares the recipe with the time in it, and "Next challenge".
+   - It's the smallest loop that makes people send links to each other.
+3. **Give the experience lane the same fallback rule the core lane uses** (carried; **owner decision**).
+   - The core lane keeps fixing critic issues on its own (#197, #200, now #204).
+   - The experience lane has merged nothing since 11-29, while 20 `lane:ux` critic issues wait, 11 of them medium.
 
 Still standing:
-- **Pass the alpha exit test before beta takes lane time** (owner). The A5 brain on Hugging Face, the A6 box 2 call and the iPhone run.
-- **Stop accidental closes** with a "Part of #N" ground rule (#33, #174).
-- **Write down how links age** (12-05 C §2): which link changes must bump `SHARE_VERSION`, and how a remix carries unknown fields.
-- #196, program claims, an interrupt handler for #34, #187, #170 + #165, #171, #161 + #139, #26 + #193, #158, #159, #27.
+- **Pass the alpha exit test before beta takes lane time** (owner). That means the A5 brain on Hugging Face, the A6 box 2 call and the iPhone run.
+- **Write down how links age** (12-05 C §2).
+- **Stop accidental closes** with a "Part of #N" rule (#33, #174).
+- Also open: #196, program claims, #34's interrupt handler, #187, #170 + #165, #171, #161 + #139, #26 + #193, #158, #159, #27.
 
-## Deep dive: can a newcomer finish a challenge by hand?
+## Deep dive: can a link still reach a website you didn't agree to?
 
-**1. The worlds read well.** At 390×844 every world loads in about 3 s, and the goal is one plain sentence with a clock that "starts when you move". The 3D view shows the whole maze, oval or ring, with Scout and the goal visible. That's true even at 360×640 and in landscape: I measured the maze exit on screen at x = 343–371 of 390. *Screenshots checked:* all four worlds, and the Maze at 0, 15 and 30 s and after the win.
+**1. #197's question holds.** I opened a Line track recipe whose brain address was hostile in 12 ways, and tapped **Watch it drive itself** at 390×844. Each one was answered once with No and once with Yes, and every off-site request was recorded.
 
-**2. Steering by touch is too twitchy (#201, `sev:medium`).**
+| Brain address in the link | Asked? | Host as named | Sent before answer / after No |
+|---|---|---|---|
+| `huggingface.co/…` | no (known) | — | — |
+| `tracker.example` | yes | `tracker.example` | 0 / 0 |
+| `huggingface.co.tracker.example` | yes | in full | 0 / 0 |
+| `huggingface.co%2etracker.example` | yes | `huggingface.co.tracker.example` | 0 / 0 |
+| Cyrillic `а` look-alike | yes | `xn--huggingfce-6qi.co` | 0 / 0 |
+| Full-width `ｈｕｇｇｉｎｇｆａｃｅ.co` | no | becomes the real `huggingface.co` (harmless) | — |
+| `tracker.example:8443` | yes | `tracker.example` (port not shown) | 0 / 0 |
+| `192.168.1.1.nip.io` (resolves to the LAN) | yes | in full | 0 / 0 |
+| a 150-character `huggingface.co-aaa….tracker.example` | yes | in full | 0 / 0 |
+| a site that redirects to another | yes | refused after the Yes; the next site got nothing | 0 / 0 |
+| `2130706433`, `0x7f.1` (127.0.0.1 written as one number / in hex) | no | refused as a private network | 0 / 0 |
 
-| Input (Scout, Maze, 4× throttle) | Heading change |
-|---|---|
-| 60 ms tap | 4–18° |
-| 120 ms tap | 18–28° |
-| **250 ms press** (about how long a person takes to react and let go) | **84°, 84°, 85°** |
-| ArrowLeft held 250 ms | 75° |
+- A Yes is remembered only until the page reloads, and every new link reloads the page (`src/main.ts:273-274`), so one link's Yes can't carry over to another.
+- Parts are downloaded only from Hugging Face (`linkProblem`, `src/ui/shareIngredientModel.ts:111-123`).
+- The page has no `innerHTML` anywhere, and the CSP keeps program workers to `connect-src 'self'`.
+- So point (2) of the threat model is closed for links.
 
-- A scripted driver that knew the route and pressed ◀/▶ in short taps escaped the maze in **25 s with 77 presses**.
-- The same driver holding the arrow and releasing when lined up (sampled every 150 ms) overshot by 100–180° at every corner, and never passed the third one in 2:00.
-- A person's reaction is the 150–250 ms case, and slower on a 5–10 fps phone.
-- **What better looks like:** the turn ramps up from about 30% over half a second. A tap nudges, and a hold still spins. Programs and brains don't use the pad, so no claim moves.
+**What better looks like (not filed: a design choice).** The question shows the whole host name. So `huggingface.co.tracker.example` and a 150-character `huggingface.co-…` both *start* with the name a newcomer trusts. Browsers solve this by stressing the part that decides who owns the site (the registrable domain). Three suggestions:
+- Ask "…on **tracker.example** (huggingface.co.tracker.example)", with the registrable domain first.
+- Show a port other than 443.
+- When the design system's dialog replaces `confirm()` (12-06 A §4), make that part bold.
 
-**3. The banner and the win.**
-- In the Maze and on the Line track, Scout is told "Tip: this one **needs** a distance sensor". You don't need one: the Maze was won with Scout, and the tip stayed under the green "You escaped the maze!" (#202, `sev:low`). For a newcomer, "needs" means "you can't". It should say "to let a program find the way, add…", and disappear on a win.
-- After a win nothing happens: no confetti, no next challenge, no share. That's top change 2. The Playground (11-29 A) and Sumo work the same way (`src/envs/sumo.ts:38` is the only success path, and `goalBanner.update()` only changes the text).
+**2. The attach and receive paths disagree on redirects (filed #205, `sev:low`, core).** This was repro'd with a real local HTTPS server: `files.example` answers 302 to `cdn.files.example`, using Chromium host-resolver rules.
+- The sharer pastes the `files.example` address into "Give it a brain". It's fetched with the default `redirect: "follow"` (`src/policy/watch.ts:36-39`).
+- They get "Brain added" and "Whoever opens one gets exactly this file, or nothing", and it drives.
+- Every receiver says Yes and is refused by #197's `redirect: "error"` (`src/policy/fetch.ts:163-165`), with *"Check your connection and try again"*. Retrying fails the same way. The sharer's own link fails too.
+- *Screenshot checked:* the receiver's toast over the Line track.
+- **What better looks like:** apply the receiver's rule at "Add brain" and say plainly that this address can't go in a link. Give the redirect refusal its own message that doesn't blame the receiver's network.
 
-**4. #197 as a newcomer reads it.**
-- The question is a native `confirm()`: "This robot's brain file is on a website the recipe's sharer chose: *host*. Downloading it lets *host* see that you opened this recipe, when, and your internet address. Download it?"
-- It's plain, names the site, and is accessible everywhere. Declining keeps a brain that's already driving, and says "nothing was sent".
-- Two small things a newcomer will meet:
-  - the buttons read **OK / Cancel**, not Yes / No;
-  - it's the second native `confirm()` in the product (the goal tip's "Replace Scout with the Sensor bot?" is the first), while everything else uses the design system's dialog.
-- Not filed: alpha recipes all use Hugging Face, so no newcomer sees it yet.
+**3. The Watch / Check-it loop doesn't leak.** On one page at 4× throttle I ran 30 cycles. Each was Watch, then 1.5 s of driving, then Stop, then Check it: cancelled after 2 s, or every fifth one run to its verdict.
 
-**5. Kitchen language.** "Recipe" appears in 20 UI strings, "ingredient" in 54 and "Offerings" in 26. "Taste test" and "cooking" appear in none. The words a newcomer meets (Share recipe, Offerings) are clear in context. The one kitchen word that would carry the social loop is the one that's missing (top change 2).
+| After cycle | JS heap (after GC) | DOM nodes | Listeners | Workers left | RTF / fps |
+|---|---|---|---|---|---|
+| 0 | 7.7 MB | 877 | 148 | 0 | 0.90 / 10 (warming up) |
+| 10 | 9.9 MB | 907 | 161 | 0 | 1.00 / 54 |
+| 20 | 9.9 MB | 904 | 161 | 0 | 1.00 / 45 |
+| 30 | 10.0 MB | 907 | 161 | 0 | 1.00 / 35 |
 
-**Not covered this run:** a real phone, WebKit, Sumo and the Line track driven all the way to a win by hand (Sumo's goal is a push, and the Line track's is a lap within 0.3 m of the line (`src/envs/line.ts:13`); both use the same pad), and screen-reader play (#153 still stands).
+- All 6 full checks said "Verified on this device", each in 1.1–1.5 s, with 0 page errors in 133 s.
+- The fps drift (54 → 35) is within the run-to-run spread seen in the metrics table. It's worth a longer look only if it repeats.
+
+**4. Re-checked.**
+- `npm audit`: the same 1 high (#159).
+- I didn't re-probe #200's banner, because QA covered it today (pass with notes, #203 → PR #204).
+
+**Not covered this run:**
+- Hugging Face's own redirects (testing them would mean probing an outside service).
+- WebKit's `confirm()` rendering of a long host.
+- A Python link after #192 (unchanged, #174).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-06 14 PT (B, `ff349f5`): sixteenth security run, attacking #197 (a shared brain's website must be named and agreed to) from a link. All 12 hostile addresses held: look-alike, `huggingface.co.`-prefixed, percent-encoded, port, `nip.io`, 150-character and redirecting hosts. Each was asked about by its real (`xn--`) name, with 0 requests before the answer and 0 after a No, and numeric 127.0.0.1 forms were refused. A 30-cycle Watch/Check soak was flat (heap 7.7 → 10.0 MB, 0 workers left, every check verified). But "Give it a brain" follows redirects while receivers refuse them, so a brain behind a redirect is "added" and shared, then fails for everyone with "Check your connection": filed #205 (`sev:low`). Suggested: ask with the registrable domain first. Metrics: 1.55 s interactive, 2.81 s moving, RTF 1.00. Scores flat; security has up-pressure, held by #174.
 - 2026-12-06 06 PT (A, `f7ef962`): sixteenth newcomer run, on winning the challenges by hand on a phone, the one core journey no A run had finished past the Playground. All four worlds load, read clearly and fit at 390×844. The Maze can be escaped with the pad: a scripted driver that knew the route and tapped won in 25 s, but needed 77 presses. One that held the arrow and let go when lined up (as a person does) never passed the third corner in 2:00, because a 250 ms press turns Scout ~85°: filed #201 (`sev:medium`, a11y). The banner tells you the Maze and Line track "need" a sensor, and keeps saying so under "You escaped the maze!": filed #202 (`sev:low`). A win is a dead end: no next step, no way to share the time, and "taste test" is still nowhere in the UI (top change 2). Metrics: 1.69 s interactive, 3.19 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 22 PT (C, `f7ef962`): fifteenth product/architecture run, on what Python and links cost over time. A first Python Run downloads 12.15 MB (more than the whole site), while no Python example imports anything, and Pyodide now carries every open sandbox fault (#174, #175, #159). A MicroPython-WASM spike is 1/30 the size (198 KB gzipped), loads in 15 ms and runs the examples, but its npm build grows to 2 GB and keeps `js`, so it needs Paya's own fixed-heap build: proposed as a half-day spike next to the #174 decision (evidence on #174 and #27). Real links are 223–893 characters, and Blocks links 1,145–1,588 (they carry blocks and code). There's no QR code. Unknown link fields are dropped silently, and a remix loses them: proposed a written rule before the first additive field. No issues filed. Metrics: 1.89 s interactive, 3.23 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 14 PT (B, `96877cf`): fifteenth security run, attacking #192's QuickJS sandbox from a link. 31 hostile programs (heap, C stack, regex, BigInt, timers, getters on the prelude) are all stopped by the memory cap, the recursion check or the watchdog, or are only slow (#34). In the browser, 8 memory-bomb Runs on one page each stop in under 3 s, RSS stays flat, 40 rapid Run/Stop clicks leave one worker, and speed is the same as V8 (RTF 0.97–0.98). The JavaScript page crash is confirmed fixed. But a 522-char **Python** link still crashes the tab at 10 s, and #174 had been auto-closed by the "Fix #174" merge title: reopened with the repro. On a slow link, the first Run's 700 KB download counts against the 5 s start-up limit, and the starter is told it has "a loop that never ends": filed #196 (`sev:low`). Metrics: 1.52 s interactive, 2.80 s moving, RTF 1.00. Scores flat.
@@ -121,4 +164,3 @@ Still standing:
 - 2026-11-29 22 PT (C, `721dfdc`): tenth product/architecture run, on A7 part 5 (#145) as a stranger meets it. The core generalised cleanly (any body, model-hash fingerprint, plain refusals), and the G1 runs at 1.00 RTF (17 fps) at 4× throttle. But a humanoid link opens and the G1 collapses in 1.6 s, with "It fell over! Press Reset", no pad and no brain; the e2e test measures right after a reset and misses it. Filed #147 (`sev:medium`). In-browser G1 walking is now common (Metatron v1, nanoG1, realmimic), so only a phone-checked walk would be new. Design note: new link kinds under `v: 2` read as "broken" on older pages. Metrics steady (2.14 s interactive, 3.89 s moving, RTF 1.00). Scores flat.
 - 2026-11-29 14 PT (B, `742fbc3`): tenth security run, attacking #142 (the settle check that fixed #133). Fast kicks are all refused, with honest words, and the check re-runs on every rebuild. But a pre-loaded spring with heavy `damping` barely moves in the 0.5 s window, then lifts the rover 25 cm or flips it wheels-up within 6 s, in the builder and through a shared link (browser-confirmed). Filed #144 (`sev:medium`, security). `qpos_rel` is bounds-checked. 0 third-party requests, `npm audit` 0. Metrics steady (2.17 s interactive, 3.91 s moving, RTF 0.98). Scores flat.
 - 2026-11-29 06 PT (A, `3bb2b72`): tenth newcomer run, on "Build your own" cold. Build → drive → share → open fresh works: 7 taps, and a self-built robot reached the circle in 4.6 s. But nothing you make survives a reload, a phone tab discard, or a peek at an Offering (that one overwrites the history entry). Filed #139 (`sev:medium`). A template tap wipes the name, colour and parts with no undo: filed #140 (`sev:low`). Add an ingredient is a file picker only, a dead end on a phone. Metrics steady (2.12 s interactive, 3.97 s moving, RTF 1.00). Scores flat.
-- 2026-11-28 22 PT (C, `937cf74`): ninth product/architecture run, on whether a shared result stays checkable. Cosmetic edits to parts and worlds keep the A5 claim bit-exact. A 4% wheel-grip tweak makes the brain faster and the receiver is told it "ran differently" (evidence on #41, open since 11-19). MuJoCo 3.16.0 reproduces the claim bit-for-bit. 4.0.1 gives the identical score and all 8 lap times to the ms, but a different trace hash (largest difference 8.5e-14 m), so the planned upgrade would make every shared claim permanently uncheckable. Proposed: keep every checker on the static host (about 11 MB each), add a score-level verdict for newer engines, and reword ground rule 6. No issues filed. Metrics steady (2.12 s interactive, 3.95 s moving, RTF 1.00). Scores flat.
