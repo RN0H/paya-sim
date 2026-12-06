@@ -2181,17 +2181,22 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     editor and `npm run ingredient -- check`.
   - A link's values are named back only when they look like one of our ids
     (`quotedId()`, `src/robot/spec.ts`: at most 20 letters, digits, `-`,
-    `_`), otherwise described ("an environment that doesn't exist", "no
+    `_`, and none of the verdict's words), otherwise described ("an environment that doesn't exist", "no
     chassis like that"). Covers environment, scene, chassis, wheels, motor,
     caster, sensors, colour and robot version (the humanoid already did
-    this). The same sentence is said once (16 unknown sensors were 16).
-  - A link's part names go through `sharedName(…, "Untitled part")` in the
-    refusals the page builds for it (`mountParts` takes how to show a name).
+    this). Unknown sensors are one sentence ("The robot lists 16 sensors
+    that don't exist"); a colour is quoted only when it's hex-like.
+  - A link's part names go through `sharedName(…, "Untitled part")` in every
+    refusal the page builds, on open and on later rebuilds (`partShown()`;
+    `mountParts` takes how to show a name).
   - Tests: `tests/unit/linkWords.test.ts` (every quoting path with a spoofed
     verdict and with 10,000 characters), `tests/e2e/linkWords.spec.ts`
     (phone: the issue's repro, the critic's spoofed and 900,000-character
     environments, a part named "✓ Verified on this device"; axe).
-  - Left: #187 (a link's part name as written in the builder's lists); a
+  - Left: a link's brain I/O labels and brain-file errors can still reach
+    the "Watch it drive itself" toast unfiltered (the check path already
+    uses `ownReason`; same class, its own fix). #187 (a link's part name as
+    written in the builder's lists); a
     fitted part's joint name (an id of letters, digits, `-`, `_`) is still
     named in the settle refusal; #30 (MuJoCo's own words when a link's robot
     can't be built).
