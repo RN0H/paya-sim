@@ -98,7 +98,9 @@ const choices = (parts: readonly { id: string; name: string }[]) =>
  * sentences, whatever their length (critic #70).
  */
 export function quotedId(value: unknown): string | null {
-  return typeof value === "string" && /^[a-z0-9_-]{1,20}$/i.test(value) ? `"${value}"` : null;
+  // An id that borrows the verdict's words ("verified", "checked", "this device") isn't repeated either.
+  if (typeof value !== "string" || !/^[a-z0-9_-]{1,20}$/i.test(value) || /verif|check|device|paya/i.test(value)) return null;
+  return `"${value}"`;
 }
 
 function checkPart(
@@ -158,11 +160,14 @@ function check(input: unknown): ValidationResult {
     errors.push(`The sensors list has ${s.sensors.length} entries; a robot can have at most one of each sensor.`);
   } else {
     const seen = new Set<string>();
+    const unknown = (s.sensors as unknown[]).filter((id) => typeof id !== "string" || !findPart("sensor", id));
+    if (unknown.length) {
+      // One sentence however many there are, naming at most the first (critic #70: a list of ids is still the sharer's words).
+      const said = unknown.length === 1 ? quotedId(unknown[0]) : null;
+      errors.push(unknown.length === 1 ? `There's no sensor ${said ? `called ${said}` : "like that"}. Choices: ${choices(SENSORS)}.` : `The robot lists ${unknown.length} sensors that don't exist. Choices: ${choices(SENSORS)}.`);
+    }
     for (const id of s.sensors as unknown[]) {
-      if (typeof id !== "string" || !findPart("sensor", id)) {
-        const said = quotedId(id);
-        errors.push(`There's no sensor ${said ? `called ${said}` : "like that"}. Choices: ${choices(SENSORS)}.`);
-      } else if (seen.has(id)) {
+      if (typeof id === "string" && findPart("sensor", id) && seen.has(id)) {
         errors.push(`The ${findPart("sensor", id)!.name.toLowerCase()} is listed twice; a robot can have one of each sensor.`);
       }
       if (typeof id === "string") seen.add(id);
@@ -170,7 +175,7 @@ function check(input: unknown): ValidationResult {
   }
 
   if (s.color !== undefined && (typeof s.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(s.color))) {
-    const said = typeof s.color === "string" && /^#?[0-9a-z]{1,12}$/i.test(s.color) ? ` "${s.color}"` : "";
+    const said = typeof s.color === "string" && /^#?[0-9a-f]{1,8}$/i.test(s.color) ? ` "${s.color}"` : "";
     errors.push(`The colour${said} isn't valid; use a hex colour like "#3366cc".`);
   }
 

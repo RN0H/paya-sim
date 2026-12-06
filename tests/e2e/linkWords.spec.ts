@@ -76,7 +76,7 @@ const banner = (page: Page) => page.getByRole("alert").filter({ hasText: "Couldn
 test("a shared part's unknown field can't speak in our banner (#70's repro)", async ({ browser }) => {
   const { context, page, errors } = await openOnPhone(browser, await shareUrl(BASE, withPart(NOTE_PART)), NOTE_PART);
   await expect(banner(page)).toBeVisible();
-  await expect(banner(page)).toContainText("This recipe uses a part its sharer made, and its file isn't a valid ingredient, so the recipe wasn't opened. Ask whoever shared it for a new link.");
+  await expect(banner(page)).toContainText("This recipe uses a part its sharer made, and the part's file can't be used. Ask whoever shared it for a new link.");
   expect(await banner(page).innerText()).not.toContain("paya-fix");
   expect(await page.evaluate(() => window.__paiSim.loadError())).not.toContain("paya-fix");
   await page.screenshot({ path: `${SHOTS}/fix70-part-field-phone.png` });

@@ -79,7 +79,7 @@ export function receiverMessage(failed: { error: string; problem: FetchProblem }
  * never put its maker's words into our message (critic #70). The detailed
  * reasons are for the maker, in the card editor and `npm run ingredient -- check`.
  */
-export const PART_UNUSABLE = "This recipe uses a part its sharer made, and its file isn't a valid ingredient, so the recipe wasn't opened. Ask whoever shared it for a new link.";
+export const PART_UNUSABLE = "This recipe uses a part its sharer made, and the part's file can't be used. Ask whoever shared it for a new link.";
 
 /**
  * True for addresses that name this device or a private network. A shared

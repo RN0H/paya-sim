@@ -296,6 +296,8 @@ async function main(): Promise<void> {
     const checkedParts = new Map<string, PreparedIngredient>();
     /** A9: shared ingredients the opened link brought, by id (they travel on when the recipe is re-shared). */
     const linkRefs = new Map<string, IngredientRef>();
+    /** A part's name as we say it: one a link brought is filtered like a link's robot name (#70, #53). */
+    const partShown = (name: string, id: string): string => (linkRefs.has(id) ? sharedName(name, "Untitled part") : name);
     /** A rover's own parts that passed the gate here, for a check or timing run in the worker (#69). One missing is left out, and the run says so. */
     const partsFor = (spec: RobotSpec): [string, PreparedIngredient][] =>
       (spec.ingredients ?? []).flatMap((m): [string, PreparedIngredient][] => {
@@ -335,7 +337,7 @@ async function main(): Promise<void> {
       let fitProblem: string | null = null;
       if (opened.robot.ingredients?.length) {
         // A link's part names go through the same filter as its robot's name in what we say (#70, #53).
-        const fitted = mountParts(opened.robot, (id) => checkedParts.get(id), (name) => sharedName(name, "Untitled part"));
+        const fitted = mountParts(opened.robot, (id) => checkedParts.get(id), partShown);
         if (fitted.ok) mounted = fitted.value;
         else fitProblem = fitted.reasons.join(" ");
       }
@@ -346,8 +348,9 @@ async function main(): Promise<void> {
         const sim = new Sim(mj, built.xml);
         const robot = opened.robot;
         const partName = (i: number) => {
-          const name = checkedParts.get(robot.ingredients![i]!.id)?.pkg.card.name;
-          return name === undefined ? "This part" : sharedName(name, "Untitled part");
+          const id = robot.ingredients![i]!.id;
+          const name = checkedParts.get(id)?.pkg.card.name;
+          return name === undefined ? "This part" : partShown(name, id);
         };
         // Refused before it's shown: a part in the ground, or one that kicks the robot when left alone (#54, #133).
         const grounded = fittedProblems(sim, robot, partName, SETTLE_LIMIT_LINK);
@@ -913,7 +916,7 @@ async function main(): Promise<void> {
     const loadBuild = (spec: RobotSpec, env: string = envId, reframe = false): string | null => {
       let mounted;
       if (spec.ingredients?.length) {
-        const fitted = mountParts(spec, (id) => checkedParts.get(id));
+        const fitted = mountParts(spec, (id) => checkedParts.get(id), partShown);
         if (!fitted.ok) return fitted.reasons.join(" ");
         mounted = fitted.value;
       }
@@ -926,7 +929,11 @@ async function main(): Promise<void> {
         return friendlyLoadError(err);
       }
       // A mesh part collides as the shape fitted around it, which can reach lower than the mesh (#54).
-      const partName = (i: number) => checkedParts.get(spec.ingredients![i]!.id)?.pkg.card.name ?? "This part";
+      const partName = (i: number) => {
+        const id = spec.ingredients![i]!.id;
+        const name = checkedParts.get(id)?.pkg.card.name;
+        return name === undefined ? "This part" : partShown(name, id);
+      };
       // A part whose joint snaps into the floor, or anything else that moves the robot left alone (#133).
       const grounded = fittedProblems(sim, spec, partName);
       if (grounded.length) {

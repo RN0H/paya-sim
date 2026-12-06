@@ -246,8 +246,8 @@ export function mountPose(spec: RobotSpec, mount: IngredientMount, prep: Prepare
 export function mountParts(
   spec: RobotSpec,
   lookup: (id: string) => PreparedIngredient | undefined,
-  /** How a part's name is shown in a reason (a link's parts pass through `sharedName`). */
-  shown: (name: string) => string = (name) => name,
+  /** How a part's name is shown in a reason, given its id (a link's parts pass through `sharedName`, #70). */
+  shown: (name: string, id: string) => string = (name) => name,
 ): Checked<MountedParts> {
   const mounts = spec.ingredients ?? [];
   const wheel = findPart("wheel", spec.wheels);
@@ -264,7 +264,7 @@ export function mountParts(
     const { card } = prep.pkg;
     const pose = mountPose(spec, m, prep);
     if (!pose) {
-      reasons.push(`"${shown(card.name)}" doesn't have that attachment point any more. Pick another one.`);
+      reasons.push(`"${shown(card.name, m.id)}" doesn't have that attachment point any more. Pick another one.`);
       return;
     }
     const prefix = `ing${i}_`;
@@ -287,7 +287,7 @@ ${body.replace(`rgba="${PART_RGBA}"`, `rgba="${FITTED_RGBA}"`)}`;
       // Rounded to a nanometre first: `low` goes through Math.sin/cos/atan2, which can differ in the last bit between
       // browsers, and a part right at the limit must fit (or not) the same everywhere, since claims depend on it (#69).
       if (Number(low.toFixed(9)) < -wheel.radius + GROUND_CLEARANCE) {
-        reasons.push(groundWords(shown(card.name), m.spot));
+        reasons.push(groundWords(shown(card.name, m.id), m.spot));
         return;
       }
     }

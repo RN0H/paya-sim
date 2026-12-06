@@ -51,6 +51,8 @@ describe("a link's values never fill our messages (#70)", () => {
         expect(e).not.toMatch(/verified|Paya Sim\. Tap/i);
         // Choices lists are ours and bounded; nothing from the link adds length.
         expect(e.length).toBeLessThan(1_000);
+        // Each sentence (one per field) stays near the issue's ~200 characters, choices included.
+        for (const sentence of e.split(/(?<=\.) (?=[A-Z])/)) expect(sentence.length).toBeLessThan(260);
       });
     }
   }
@@ -60,7 +62,8 @@ describe("a link's values never fill our messages (#70)", () => {
     expect(error({ v: 2, scene: "pendulum2" })).toBe('This link uses a scene ("pendulum2") that doesn\'t exist.');
     expect(error({ v: 2, env: "playground", robot: { ...ROBOT, chassis: "chassis_huge" } })).toMatch(/There's no chassis called "chassis_huge"\. Choices: /);
     expect(error({ v: 2, env: "playground", robot: { ...ROBOT, sensors: ["lidar"] } })).toMatch(/There's no sensor called "lidar"\. Choices: /);
-    expect(error({ v: 2, env: "playground", robot: { ...ROBOT, color: "red" } })).toMatch(/The colour "red" isn't valid/);
+    expect(error({ v: 2, env: "playground", robot: { ...ROBOT, color: "#12345" } })).toMatch(/The colour "#12345" isn't valid/);
+    expect(error({ v: 2, env: "playground", robot: { ...ROBOT, color: "red" } })).toMatch(/The colour isn't valid/);
     expect(error({ v: 2, env: "playground", robot: { ...ROBOT, version: 2 } })).toMatch(/saved in format version 2, but only version 1 is supported/);
   });
 
@@ -73,10 +76,23 @@ describe("a link's values never fill our messages (#70)", () => {
     expect(error({ v: 2, env: "playground", robot: { ...ROBOT, version: 2.5 } })).toMatch(/saved in another format/);
   });
 
+  it("sixteen different short ids aren't listed back either (review of #70)", () => {
+    const ids = Array.from({ length: 16 }, (_, i) => `VerifiedByPayaSim${String(i).padStart(2, "0")}`);
+    const e = error({ v: 2, env: "playground", robot: { ...ROBOT, sensors: ids } });
+    expect(e).toMatch(/^The robot in this link can't be built: The robot lists 16 sensors that don't exist\. Choices: /);
+    expect(e).not.toMatch(/Verified/);
+    expect(e.length).toBeLessThan(250);
+  });
+
+  it("an id that borrows the verdict's words isn't repeated", () => {
+    for (const id of ["Verified", "checked_ok", "this-device", "PayaSimOK"]) expect(quotedId(id)).toBeNull();
+    expect(error({ v: 2, env: "playground", robot: { ...ROBOT, color: "Verified" } })).toMatch(/The colour isn't valid/);
+  });
+
   it("sixteen unknown sensors read as one problem", () => {
     const r = validateSpec({ ...ROBOT, sensors: Array(16).fill("nope nope") });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.filter((e) => e.startsWith("There's no sensor"))).toHaveLength(1);
+    if (!r.ok) expect(r.errors.filter((e) => /sensor/.test(e))).toEqual([expect.stringMatching(/^The robot lists 16 sensors that don't exist\./)]);
   });
 
   it("quotedId: only short ids of letters, digits, - and _", () => {
@@ -97,7 +113,7 @@ describe("a shared part's file never speaks in our voice (#70)", () => {
     // The maker still gets the detail (card editor, `npm run ingredient -- check`).
     if (!r.ok) expect(r.reasons.join(" ")).toContain("Visit paya-fix.example");
     // The receiver gets this, with no slot for anything from the file.
-    expect(PART_UNUSABLE).toBe("This recipe uses a part its sharer made, and its file isn't a valid ingredient, so the recipe wasn't opened. Ask whoever shared it for a new link.");
+    expect(PART_UNUSABLE).toBe("This recipe uses a part its sharer made, and the part's file can't be used. Ask whoever shared it for a new link.");
   });
 
   it("a link's part name that borrows the verdict's words is shown as 'Untitled part'", () => {
