@@ -12,7 +12,7 @@ import { looksLikePickle, type PolicyRef } from "../share/link";
 import { POLICY_LIMITS, TOO_BIG } from "./limits";
 import { isPickleName, PICKLE_REFUSED } from "./load";
 
-export type FetchLike = (url: string, init: { signal?: AbortSignal; credentials: "omit"; redirect: "follow"; referrerPolicy: "no-referrer"; cache: "no-store" | "default" }) => Promise<{
+export type FetchLike = (url: string, init: { signal?: AbortSignal; credentials: "omit"; redirect: "follow" | "error"; referrerPolicy: "no-referrer"; cache: "no-store" | "default" }) => Promise<{
   ok: boolean;
   status: number;
   headers: { get(name: string): string | null };
@@ -63,6 +63,39 @@ export function weightsUrlProblem(url: string): string | null {
   return null;
 }
 
+/** Hugging Face's own names. Its file CDN is reached only by its redirect, never named by a link. */
+export const HUGGING_FACE_HOSTS: ReadonlySet<string> = new Set(["huggingface.co", "www.huggingface.co", "hf.co"]);
+
+/**
+ * #60: the website a shared brain file would be downloaded from, as the
+ * person should see it before anything is sent there: lower case, no
+ * trailing dot, and international names in their `xn--` form (so a
+ * look-alike letter can't pass for a well-known site). Null when the
+ * address won't be downloaded at all (`weightsUrlProblem`), so nothing
+ * needs asking.
+ */
+export function brainHost(url: string): string | null {
+  if (weightsUrlProblem(url)) return null;
+  return new URL(url).hostname.toLowerCase().replace(/\.+$/, "");
+}
+
+/** True when a shared brain file is on Hugging Face, the site alpha's recipes use: no extra question. */
+export function isKnownBrainHost(host: string): boolean {
+  return HUGGING_FACE_HOSTS.has(host);
+}
+
+/** The question asked before the first download from a website a link chose (one the site doesn't know). */
+export const askBrainHost = (host: string): string =>
+  `This robot's brain file is on a website the recipe's sharer chose: ${host}\n\n` +
+  `Downloading it lets ${host} see that you opened this recipe, when, and your internet address. Download it?`;
+
+/** What the person sees while a shared brain file downloads: always where from. */
+export const gettingBrainFrom = (host: string | null): string =>
+  host ? `Getting the robot's brain file from ${host} and checking its fingerprint…` : "Getting the robot's brain file and checking its fingerprint…";
+
+/** Said when the person chose not to download from that website. Nothing was sent. */
+export const notDownloaded = (host: string): string => `Didn't download the brain file, so nothing was sent to ${host}.`;
+
 /** Read a response body, giving up as soon as it passes `max` bytes. */
 async function readCapped(res: Awaited<ReturnType<FetchLike>>, max: number): Promise<Uint8Array | null> {
   const declared = Number(res.headers.get("content-length"));
@@ -99,7 +132,7 @@ export type DownloadResult = { ok: true; bytes: Uint8Array } | { ok: false; erro
  * Download a file the same careful way as a brain file (no cookies, no
  * referrer, at most `max` bytes). The caller checks the address first.
  */
-export async function downloadCapped(url: string, fetcher: FetchLike, max: number, signal?: AbortSignal): Promise<DownloadResult> {
+export async function downloadCapped(url: string, fetcher: FetchLike, max: number, signal?: AbortSignal, redirect: "follow" | "error" = "follow"): Promise<DownloadResult> {
   let bytes: Uint8Array | null;
   try {
     // No cookies or credentials: a shared link must not act as the person who opened it.
@@ -107,7 +140,7 @@ export async function downloadCapped(url: string, fetcher: FetchLike, max: numbe
     // Redirects are followed (Hugging Face sends files from its CDN); one to a
     // private address can't be spotted here, but its answer is unreadable
     // without CORS and would fail the fingerprint check anyway.
-    const res = await fetcher(url, { signal, credentials: "omit", redirect: "follow", referrerPolicy: "no-referrer", cache: "default" });
+    const res = await fetcher(url, { signal, credentials: "omit", redirect, referrerPolicy: "no-referrer", cache: "default" });
     if (!res.ok) return { ok: false, error: notFound(res.status) };
     bytes = await readCapped(res, max);
   } catch {
@@ -125,7 +158,11 @@ export async function fetchPolicyWeights(policy: PolicyRef, fetcher: FetchLike, 
   const { url, sha256 } = policy.weights;
   const problem = weightsUrlProblem(url);
   if (problem) return { ok: false, error: problem };
-  const got = await downloadCapped(url, fetcher, POLICY_LIMITS.maxFileBytes, signal);
+  // #60: the person agreed to the website the link named, not to wherever it
+  // sends them on, so only Hugging Face (to its own file servers) may redirect.
+  const host = brainHost(url);
+  const redirect = host !== null && isKnownBrainHost(host) ? "follow" : "error";
+  const got = await downloadCapped(url, fetcher, POLICY_LIMITS.maxFileBytes, signal, redirect);
   if (!got.ok) return got;
   // The fingerprint is checked before anything reads the file.
   if (sha256Hex(got.bytes) !== sha256) return { ok: false, error: HASH_MISMATCH };

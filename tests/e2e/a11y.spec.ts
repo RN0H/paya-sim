@@ -735,3 +735,34 @@ test("the accessibility check catches real problems (so a pass means something)"
   expect(ids).toContain("button-name");
   expect(ids).toContain("color-contrast");
 });
+
+// #60: "Check it on this device" for a brain on a website the link chose, after the person said No to downloading from it.
+for (const scheme of ["light", "dark"] as const) {
+  for (const [size, device] of [["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ["desktop", {}]] as const) {
+    test.describe(`a brain download declined, ${size}, ${scheme}`, () => {
+      test.use({ ...device, colorScheme: scheme });
+      test(`declining a brain from another website passes the accessibility check (${size}, ${scheme})`, async ({ page }) => {
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+        page.on("dialog", (d) => void d.dismiss());
+        const fetched: string[] = [];
+        await page.route(/^https?:\/\/(?!localhost)/, (route) => {
+          fetched.push(route.request().url());
+          return route.fulfill({ status: 404, body: "" });
+        });
+        const recipe = v2Recipe();
+        recipe.policy = { ...recipe.policy!, weights: { ...recipe.policy!.weights, url: "https://brains.example/line/policy.safetensors" } };
+        recipe.result = JSON.parse(readFileSync(policyFile("claim.json"), "utf8"));
+        delete recipe.ingredients;
+        await open(page, `./#s=${await encodeShare(recipe)}`);
+        const remix = page.getByRole("region", { name: "Remix" });
+        await remix.getByRole("button", { name: "Check it on this device" }).click();
+        await expect(remix.getByRole("status")).toHaveText("Didn't download the brain file, so nothing was sent to brains.example.");
+        await audit(page, "a brain download declined");
+        await page.screenshot({ path: `${SHOTS}/a11y-brain-host-declined-${size}-${scheme}.png` });
+        expect(fetched).toEqual([]);
+        expect(errors).toEqual([]);
+      });
+    });
+  }
+}
