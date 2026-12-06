@@ -14,7 +14,7 @@ import type { Language } from "../control/api";
 import type { BlocksJson } from "../control/blocks";
 import { ENVIRONMENTS } from "../envs";
 import { HUMANOID_ENVS, validateHumanoidSpec, type HumanoidSpec } from "../robot/humanoidSpec";
-import { validateSpec, type RobotSpec } from "../robot/spec";
+import { quotedId, validateSpec, type RobotSpec } from "../robot/spec";
 import { SCENES } from "../scenes";
 
 /**
@@ -337,13 +337,16 @@ function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; 
     if (!checked.ok) return { ok: false, error: `The robot in this link can't be built: ${checked.errors.join(" ")}` };
     const env = own(data, "env");
     if (typeof env !== "string" || !ENVIRONMENTS.some((e) => e.id === env)) {
-      return { ok: false, error: `This link uses an environment (${JSON.stringify(env ?? null)}) that doesn't exist.` };
+      // Named back only when it looks like one of our ids: a link's words never fill our sentences (critic #70).
+      const said = quotedId(env);
+      return { ok: false, error: `This link uses an environment${said ? ` (${said})` : ""} that doesn't exist.` };
     }
     core.robot = checked.spec;
     core.env = env;
   } else {
     if (typeof scene !== "string" || !SCENES.some((s) => s.id === scene)) {
-      return { ok: false, error: `This link uses a scene (${JSON.stringify(scene)}) that doesn't exist.` };
+      const said = quotedId(scene);
+      return { ok: false, error: `This link uses a scene${said ? ` (${said})` : ""} that doesn't exist.` };
     }
     core.scene = scene;
   }

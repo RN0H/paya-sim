@@ -72,7 +72,14 @@ export function receiverMessage(failed: { error: string; problem: FetchProblem }
       return `${lead} its link isn't a Hugging Face address, so we won't download it.`;
   }
 }
-export const partUnusable = (why: string): string => `This recipe uses a part its sharer made, and it can't be used: ${why}`;
+/**
+ * What a recipe's receiver is told when one of its parts fails the ingredient
+ * gate. Always this sentence: the gate's own reasons can quote the file (an
+ * unknown field's name, MJCF text, MuJoCo's error), and a link's file must
+ * never put its maker's words into our message (critic #70). The detailed
+ * reasons are for the maker, in the card editor and `npm run ingredient -- check`.
+ */
+export const PART_UNUSABLE = "This recipe uses a part its sharer made, and its file isn't a valid ingredient, so the recipe wasn't opened. Ask whoever shared it for a new link.";
 
 /**
  * True for addresses that name this device or a private network. A shared

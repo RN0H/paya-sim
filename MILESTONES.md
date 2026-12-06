@@ -2168,3 +2168,30 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - Left (owner calls): narrowing the page CSP `connect-src` to Hugging Face
     would stop A6 box 1's "any HTTPS address"; the question is the browser's
     own OK/Cancel box, not a styled dialog.
+- 2026-12-05 (fix #70, share & policy lane): a link, or its part file, can't
+  put its maker's words into Paya Sim's error banner. No milestone box was
+  open in this lane that an agent can finish (A6 box 2 waits on the owner's
+  "on open" vs "on tap" call; A7 waits on a walking brain), no `sev:high`
+  issue was open, and the only `sev:medium` ones wait on the owner (#75 on
+  the brain, #174's Python half on the runtime call), so this fixes the
+  oldest open `lane:core` security issue.
+  - A shared part that fails the ingredient gate opens to one fixed
+    sentence (`PART_UNUSABLE`); the gate's own reasons (which can quote an
+    unknown field, MJCF text or MuJoCo's error) stay for the maker's card
+    editor and `npm run ingredient -- check`.
+  - A link's values are named back only when they look like one of our ids
+    (`quotedId()`, `src/robot/spec.ts`: at most 20 letters, digits, `-`,
+    `_`), otherwise described ("an environment that doesn't exist", "no
+    chassis like that"). Covers environment, scene, chassis, wheels, motor,
+    caster, sensors, colour and robot version (the humanoid already did
+    this). The same sentence is said once (16 unknown sensors were 16).
+  - A link's part names go through `sharedName(…, "Untitled part")` in the
+    refusals the page builds for it (`mountParts` takes how to show a name).
+  - Tests: `tests/unit/linkWords.test.ts` (every quoting path with a spoofed
+    verdict and with 10,000 characters), `tests/e2e/linkWords.spec.ts`
+    (phone: the issue's repro, the critic's spoofed and 900,000-character
+    environments, a part named "✓ Verified on this device"; axe).
+  - Left: #187 (a link's part name as written in the builder's lists); a
+    fitted part's joint name (an id of letters, digits, `-`, `_`) is still
+    named in the settle refusal; #30 (MuJoCo's own words when a link's robot
+    can't be built).

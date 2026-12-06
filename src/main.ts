@@ -17,7 +17,7 @@ import { MyIngredients } from "./ui/myIngredients";
 import type { CardEditor } from "./ui/cardEditor";
 import { openIngredientStore } from "./ui/ingredientDb";
 import { looksLikeIngredientFile, privateIngredientsMessage } from "./ui/myIngredientsModel";
-import { fetchIngredient, ingredientRef, linkProblem, notTheSameFile, DOWNLOAD_TIMEOUT_MS, PART_CHANGED, PART_MISSING, partUnusable, receiverMessage, recipeIngredients, refsForMounts, storedBytes } from "./ui/shareIngredientModel";
+import { fetchIngredient, ingredientRef, linkProblem, notTheSameFile, DOWNLOAD_TIMEOUT_MS, PART_CHANGED, PART_MISSING, PART_UNUSABLE, receiverMessage, recipeIngredients, refsForMounts, storedBytes } from "./ui/shareIngredientModel";
 import { sha256Hex } from "./share/hash";
 import { validateIngredient, type PreparedIngredient } from "./robot/ingredient";
 import { mountParts } from "./robot/mount";
@@ -313,7 +313,8 @@ async function main(): Promise<void> {
         if (!got.ok) return receiverMessage(got);
         // Whoever made it, every ingredient passes the gate before use.
         const checked = validateIngredient(mj, got.bytes);
-        if (!checked.ok) return partUnusable(checked.reasons[0] ?? "it isn't a valid ingredient.");
+        // Never the gate's own reason: it can quote the file, and a link's file must not speak in our voice (#70).
+        if (!checked.ok) return PART_UNUSABLE;
         checkedParts.set(ref.sha256, checked.value.prepared);
         linkRefs.set(ref.sha256, ref);
       }
@@ -333,7 +334,8 @@ async function main(): Promise<void> {
       let mounted;
       let fitProblem: string | null = null;
       if (opened.robot.ingredients?.length) {
-        const fitted = mountParts(opened.robot, (id) => checkedParts.get(id));
+        // A link's part names go through the same filter as its robot's name in what we say (#70, #53).
+        const fitted = mountParts(opened.robot, (id) => checkedParts.get(id), (name) => sharedName(name, "Untitled part"));
         if (fitted.ok) mounted = fitted.value;
         else fitProblem = fitted.reasons.join(" ");
       }
@@ -343,7 +345,10 @@ async function main(): Promise<void> {
         if (!built.ok) throw new Error(built.errors.join(" "));
         const sim = new Sim(mj, built.xml);
         const robot = opened.robot;
-        const partName = (i: number) => checkedParts.get(robot.ingredients![i]!.id)?.pkg.card.name ?? "This part";
+        const partName = (i: number) => {
+          const name = checkedParts.get(robot.ingredients![i]!.id)?.pkg.card.name;
+          return name === undefined ? "This part" : sharedName(name, "Untitled part");
+        };
         // Refused before it's shown: a part in the ground, or one that kicks the robot when left alone (#54, #133).
         const grounded = fittedProblems(sim, robot, partName, SETTLE_LIMIT_LINK);
         if (grounded.length) {
