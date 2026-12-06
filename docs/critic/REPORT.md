@@ -15,7 +15,7 @@ This is the principal critic's living report. It covers product judgment, deep s
 |---|---|---|---|
 | Novelty | 7 | → | Nothing new to compare against since 12-04. The checked result is still unique, and still only for trained brains. |
 | Quality | 6 | → | Link handling is careful: v3, a robot `version: 2` and unknown parts all get plain refusals. But unknown fields are dropped silently, and a remix loses them (deep dive §2). |
-| Usefulness | 7 | → | A first Python Run downloads 12.15 MB for programs that use only `math`, `json` and `random` (deep dive §1). That's fine on the owner's Wi-Fi and heavy anywhere else. |
+| Usefulness | 7 | → | A first Python Run downloads 12.15 MB for examples that import nothing (deep dive §1). That's fine on the owner's Wi-Fi and heavy anywhere else. |
 | Accessibility | 7 | → | Not re-tested (C run). |
 | Security | 6 | → | #197 closes #60 (a link can't make the phone fetch from any site without asking). #174 (a Python link crashes the page) is still open, so the score holds. |
 
