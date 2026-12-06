@@ -2,28 +2,27 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-05, 14 PT · `main` at `96877cf` · focus **B: attack the system** (fifteenth B run).
+**This run:** 2026-12-06, 06 PT · `main` at `f7ef962` · focus **A: experience as a newcomer** (sixteenth A run).
 
-- **`main` since the last B run (`974b6ab`):**
-  - #188 (fix #69).
-  - #192: JavaScript and Blocks programs now run in QuickJS-WASM under a hard memory cap. This was the critic's own top change from 12-03 B.
-  - QA and critic reports.
-- **Angle this run:** attack the new interpreter from a link. That means memory, the C stack, regex, timers, prototype tricks on the prelude, Run/Stop races and leaks, and what the 700 KB it downloads costs a slow phone. Then check whether Python, the other half of #174, is still a page crash.
+- **`main` since the last A run (`f547aaf`):** #197 (fix #60: a shared brain's website is named, and anything not on Hugging Face needs a yes first), plus QA and critic reports. Open: #200 (core, fix #70).
+- **Angle this run:** *finish an environment's goal*, by hand, on a phone. That's the core journey earlier A runs only finished in the Playground. It covers the Maze, Line track, Sumo ring and Walkway with Scout, the pad, the goal banner, and what happens after a win. Also a newcomer's read of #197's new question.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-assessed (B run). The checked result is still unique, and still brains-only. |
-| Quality | 6 | → | QuickJS held up against all 31 hostile programs (deep dive). Against that, a "Fix #N" merge title closed a half-fixed issue again (#174, as with #33). |
-| Usefulness | 7 | → | No change. Speed is the same as before #192: a 40×40 BFS every tick still runs at 0.97 RTF at 4× throttle (V8: 0.99). |
-| Accessibility | 7 | → | Not re-tested (B run). |
-| Security | 6 | → | JavaScript can no longer crash the page: confirmed 8 times out of 8, with memory released each time. But a 522-character **Python** link still kills the tab in 10 s, and its issue had been closed by accident (reopened #174). The score moves up once both are fixed. |
+| Novelty | 7 | → | Not re-assessed (A run). The checked result is still unique, and still brains-only. |
+| Quality | 6 | → | The goal logic is solid (the Maze win is detected the moment the robot passes the exit line). But the banner contradicts itself after a win (#202). |
+| Usefulness | 7 | → | Every challenge can be attempted by hand within a minute of opening the site. But a win leads nowhere: no next step, no time to share (deep dive §3). |
+| Accessibility | 7 | → | Touch steering needs about 3 taps a second to aim, because a quarter-second press turns ~85° (#201). Balanced against #197's plain, named, accessible question. |
+| Security | 6 | → | Not re-tested (A run). #174 (a Python link crashes the page) is still open. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-06 (A, 06 PT) | f7ef962 | 1.69 s‡ | 3.19 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
+| 2026-12-05 (C, 22 PT) | f7ef962 | 1.89 s‡ | 3.23 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
 | 2026-12-05 (B, 14 PT) | 96877cf | 1.52 s‡ | 2.80 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
 | 2026-12-05 (A, 06 PT) | f547aaf | 1.45 s‡ | 2.69 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 43 (lite mode) |
 | 2026-12-04 (C, 22 PT) | f8a5740 | 1.61 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 44 (lite mode) |
@@ -32,77 +31,78 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-03 (C, 22 PT) | c16c2e2 | 2.44 s§ | 4.78 s§ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
 | 2026-12-03 (B, 14 PT) | f14a965 | 1.73 s‡ | 3.46 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 34–38 (lite mode) |
 | 2026-12-03 (A, 06 PT) | f14a965 | 1.54 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 39–50 (lite mode) |
-| 2026-12-02 (C, 22 PT) | a652c2b | 1.96 s‡ | 4.14 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.99† (HUD 1.00) | 29 (lite mode) |
-| 2026-12-02 (B, 14 PT) | fa0f0e9 | 1.84 s‡ | 3.18 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 0.96† (HUD 1.00) | 40 (lite mode) |
+
 ‡Median of 3 runs from an empty browser, after one cold run that isn't counted. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- § (12-03 C): a rewritten script, about 1 s slow; † (12-02): RTF measured through the test hook dipped below the HUD's.
-- This run's three runs were 1.52 / 2.91, 1.40 / 2.56 and 1.53 / 2.80 s. The cold run was 1.57 / 2.79 s. Within noise of this morning's 1.45 / 2.69 s.
-- Transfer: unchanged at 267,048 B JS, 10,928,122 B WASM (uncompressed, #27), 11,284 B other. Every request went to `localhost:4173`.
-- **Run (new to track):** the first Run now fetches 700 KB that the first load doesn't: the worker (197 KB, was 131 KB) and QuickJS's wasm (503 KB, 231 KB gzipped). See #196.
-- I checked the screenshot: Playground, the goal flag, Scout, and tour step 2 ("Scout went 2.3 m in 3 seconds") all look right.
+- § (12-03 C): a rewritten script, about 1 s slow.
+- This run's three runs were 1.64 / 2.99, 1.69 / 3.19 and 1.73 / 3.37 s; the cold run was 2.37 / 3.88 s. That's between 12-05 B (1.52 s) and 12-05 C (1.89 s) on identical bytes, so last night's +0.4 s was noise, as suspected.
+- Transfer: 267,356 B JS, 10,928,122 B WASM (uncompressed, #27), 11,282 B other. Every request went to `localhost:4173`.
+- I checked the screenshot: the Playground, the goal flag, Scout and tour step 2 all look right.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
-Playwright Chromium (headless shell), `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). RTF (first counted run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`.
+Playwright Chromium (headless shell), `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). RTF (second run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`.
 </details>
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Decide Python's `js` module** (raised from "still standing"; **owner decision**, asked for in #192).
-   - It's now the only way left for a link to crash the page. A 522-character link took the tab from 770 MB to 3.3 GB and **crashed it at 10 s** (#174, reopened).
-   - **What better looks like:** a Python program gets no `js`, `pyodide.ffi` or `run_js`. Changing the three protected tests that use `import js` is a separate commit with "Test changes". Those tests prove isolation, and `js.eval` is itself a second way into unmetered V8.
-   - That would close #174, and very likely the Python side of #175 and #177 too.
-2. **Give the experience lane the same fallback the core lane uses** (carried over; **owner decision**). Still no experience-lane merge since 11-29. All of this week's fixes (#41, #69, #174 JavaScript) came from the core lane.
-3. **Pass the alpha exit test before beta takes lane time** (carried over; **owner decision**). The A5 brain on Hugging Face, the A6 box 2 call and the iPhone run (now also #192's Safari check) are the critical path.
+1. **Decide Python's runtime** (carried; **owner decision**, in #174).
+   - Pyodide is the source of the only page crash (#174), of #175, of the only `npm audit` high (#159), and of 12.15 MB per first Run.
+   - The options are: keep `js`, drop `js`, or a fixed-heap MicroPython build. MicroPython is 198 KB gzipped, but needs a half-day spike (12-05 C).
+2. **Make a win go somewhere: the taste test** (new; experience lane, with the core lane for the link field).
+   - Today a win ends at a green line ("You escaped the maze! Time: 25.1 s."). There's no next challenge, no "try again faster", and nothing to share. The Share link carries the world but not the time.
+   - The kitchen promises "whose payasam is sweeter?", but "taste test" appears in no UI string (`grep -ri taste src` finds nothing).
+   - **What better looks like:** after a win, show two buttons.
+     - "Challenge a friend" shares the recipe with the time in it. The receiver's banner says "Beat 25.1 s", labelled honestly as *not checked* for hand driving. For programs it says *checked*, once program claims exist (12-04 C).
+     - "Next challenge" picks the next world in the picker.
+   - That's the smallest loop that makes people send links to each other. It reuses the existing goal tracker, Share and claim code.
+   - **Cheapest test:** hand five non-robotics people a phone with the Maze open, then watch what they do after they win.
+3. **Give the experience lane the same fallback the core lane uses** (carried; **owner decision**).
+   - It still has no merge since 11-29. This run's two issues (#201, #202) are both `lane:ux` and small, so they'd be good first work under that rule.
 
 Still standing:
-- **Stop accidental closes.** Twice now (#33, #174), "Fix #N" in a merge title closed an issue the PR only partly fixed. A one-line ground rule for builders would prevent it: *"If a PR fixes only part of an issue, its title and body say 'Part of #N', never 'Fix #N'."*
-- #196 (new): load the interpreter before starting the program's clock.
-- Program claims (12-04 C): a seeded `Math.random` and a fixed `Date`/`performance.now` in QuickJS.
-- An interrupt handler for #34. QuickJS makes this possible, so "slow forever" can now be stopped.
-- #187 (one filter for link text), #170 + #165, #171 (`await sleep` is there, but not taught), #161 + #139, #26 + #193, #158, #159, #27.
+- **Pass the alpha exit test before beta takes lane time** (owner). The A5 brain on Hugging Face, the A6 box 2 call and the iPhone run.
+- **Stop accidental closes** with a "Part of #N" ground rule (#33, #174).
+- **Write down how links age** (12-05 C §2): which link changes must bump `SHARE_VERSION`, and how a remix carries unknown fields.
+- #196, program claims, an interrupt handler for #34, #187, #170 + #165, #171, #161 + #139, #26 + #193, #158, #159, #27.
 
-## Deep dive: does QuickJS hold against a hostile link?
+## Deep dive: can a newcomer finish a challenge by hand?
 
-**1. Threat model, short.** A link carries a program, written by a stranger, that runs on tap.
+**1. The worlds read well.** At 390×844 every world loads in about 3 s, and the goal is one plain sentence with a clock that "starts when you move". The 3D view shows the whole maze, oval or ring, with Scout and the goal visible. That's true even at 360×640 and in landscape: I measured the maze exit on screen at x = 343–371 of 390. *Screenshots checked:* all four worlds, and the Maze at 0, 15 and 30 s and after the win.
 
-- **What it wants:** crash or freeze the tab (and lose the person's work, #139), use the network or storage, make Paya Sim's own UI say something false, or run the sim at a crawl while saying "running".
-- **Its paths:**
-  - the interpreter's heap and C stack;
-  - the two host calls (`now`, `randomBytes`);
-  - strings copied out to the page (logs, errors);
-  - the worker's own V8 (via Python's `js`);
-  - the load path (fetch, then compile).
+**2. Steering by touch is too twitchy (#201, `sev:medium`).**
 
-**2. Heap, stack and CPU: 31 hostile programs** were run against `QuickProgramRunner` in Node with the shipped wasm, and the key ones were checked in the browser.
-
-| Attack | Result |
+| Input (Scout, Maze, 4× throttle) | Heading change |
 |---|---|
-| Arrays, objects, `Map`s or strings kept per tick (caught or not), `"x".repeat(2**29)`, `padStart(2**30)`, `new Array(1e8).fill(0)`, 2 GB `ArrayBuffer`, 100k `bind` chain | **Stopped** with the memory message in 1 tick to 2 s |
-| 100k nested arrays + `String()`, `JSON.parse` 100k deep, 100k `Proxy` chain, plain recursion | **Stopped:** "A function keeps calling itself…" |
-| 50k-deep regex source, `2n ** 100000000n`, BigInt squaring | QuickJS's own `SyntaxError`/`RangeError`, shown with a line number |
-| `/(a|b)*c/` on 4 MB, `a.length = 2**32-1; a.join()` | Hang in Node. In the browser, the 1 s / 5 s watchdog stops it |
-| 500k `setInterval`s, `Float64Array(1e7).sort()` every tick | Runs, ~1 s or 76 ms a tick: **slow forever (#34)**. Now fixable with an interrupt handler |
-| `new ArrayBuffer(300 MB)` | Kept and runs. The hard cap is the budget + 25% (320 MB), though the message says 256 MB. This is by design (`memoryPages`); noted, not filed |
-| Getter-laden error objects, `Error[Symbol.hasInstance]` | The page gets ≤ 500 chars of the program's own text in the Code panel's error box. A program can write "✓ Verified on this device" there, but only inside its own error box (the #187 class, lower risk). Not filed |
-| `typeof WebAssembly`, `Atomics`, `import()` | Absent. `SharedArrayBuffer` exists but is inert (no threads) |
+| 60 ms tap | 4–18° |
+| 120 ms tap | 18–28° |
+| **250 ms press** (about how long a person takes to react and let go) | **84°, 84°, 85°** |
+| ArrowLeft held 250 ms | 75° |
 
-**3. In the browser** (390×844, 4× throttle, `main` 96877cf):
-- **Memory bomb, 8 Runs on one page.** Each stops in 2.4–3.0 s, RSS stays at 592–597 MB (open: 571), one worker alive, no crash. #174's JavaScript half is **confirmed fixed**.
-- **Holding 240 MB, under budget.** It runs at RTF 1.00 for 30 s, with RSS +260 MB. A cheap 2 GB phone gives that whole budget to one link. That's the #84 choice, and still worth re-checking on a real phone.
-- **40 Run/Restart/Stop clicks in 2 s, with a program that holds 200 MB.** Exactly one worker, RSS flat at 808 MB, RTF 1.00. Terminated workers free their memory.
-- **Speed against V8 (`3bba26f`).** Programs run at RTF 0.98 (starter), 0.98 (20×20 BFS every tick), 0.97 (40×40 BFS) and 0.98 (2k `tanh` per tick), against 0.99–1.01 before. No regression a newcomer would feel.
-- **0 requests left `localhost`.** `npm audit` shows the same 1 high (#159, `ws`, Node only). The new dependencies are MIT, and QuickJS is bellard 2025-09-13.
+- A scripted driver that knew the route and pressed ◀/▶ in short taps escaped the maze in **25 s with 77 presses**.
+- The same driver holding the arrow and releasing when lined up (sampled every 150 ms) overshot by 100–180° at every corner, and never passed the third one in 2:00.
+- A person's reaction is the 150–250 ms case, and slower on a 5–10 fps phone.
+- **What better looks like:** the turn ramps up from about 30% over half a second. A tap nudges, and a hold still spins. Programs and brains don't use the pad, so no claim moves.
 
-**4. Two faults found.**
-- **Python still crashes the page (#174, reopened).** The 522-character link above. GitHub closed #174 at merge because the title said "Fix #174 (JavaScript)". QA's later comment, "Leaving this open for the Python half", is on a closed issue. So the one remaining page crash had no open tracker.
-- **A slow first Run is blamed on the program (#196, `sev:low`).** The 700 KB download sits inside the 5 s start-up watchdog. Held 3 s per request, the starter `function loop(){…}` fails at 5.7 s with "Is there a loop that never ends?". Held 1.5 s, it runs. `3bba26f` runs at 3 s because it only needs its 131 KB worker. That's about 1.2 Mbit/s or slower, which doesn't happen on the owner's Wi-Fi.
-  - **What better looks like:** load first, as Python does (a "ready" message, its own load limit and words), then start the program's 5 s limit. Compile the module once per page.
+**3. The banner and the win.**
+- In the Maze and on the Line track, Scout is told "Tip: this one **needs** a distance sensor". You don't need one: the Maze was won with Scout, and the tip stayed under the green "You escaped the maze!" (#202, `sev:low`). For a newcomer, "needs" means "you can't". It should say "to let a program find the way, add…", and disappear on a win.
+- After a win nothing happens: no confetti, no next challenge, no share. That's top change 2. The Playground (11-29 A) and Sumo work the same way (`src/envs/sumo.ts:38` is the only success path, and `goalBanner.update()` only changes the text).
 
-**Not covered this run:** WebKit (Safari's QuickJS memory behaviour is #192's owner check), a real phone, Blockly JSON → code injection (moot while Blocks and JavaScript share one sandbox), and share-link fuzzing (12-02, 12-04).
+**4. #197 as a newcomer reads it.**
+- The question is a native `confirm()`: "This robot's brain file is on a website the recipe's sharer chose: *host*. Downloading it lets *host* see that you opened this recipe, when, and your internet address. Download it?"
+- It's plain, names the site, and is accessible everywhere. Declining keeps a brain that's already driving, and says "nothing was sent".
+- Two small things a newcomer will meet:
+  - the buttons read **OK / Cancel**, not Yes / No;
+  - it's the second native `confirm()` in the product (the goal tip's "Replace Scout with the Sensor bot?" is the first), while everything else uses the design system's dialog.
+- Not filed: alpha recipes all use Hugging Face, so no newcomer sees it yet.
+
+**5. Kitchen language.** "Recipe" appears in 20 UI strings, "ingredient" in 54 and "Offerings" in 26. "Taste test" and "cooking" appear in none. The words a newcomer meets (Share recipe, Offerings) are clear in context. The one kitchen word that would carry the social loop is the one that's missing (top change 2).
+
+**Not covered this run:** a real phone, WebKit, Sumo and the Line track driven all the way to a win by hand (Sumo's goal is a push, and the Line track's is a lap within 0.3 m of the line (`src/envs/line.ts:13`); both use the same pad), and screen-reader play (#153 still stands).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-06 06 PT (A, `f7ef962`): sixteenth newcomer run, on winning the challenges by hand on a phone, the one core journey no A run had finished past the Playground. All four worlds load, read clearly and fit at 390×844. The Maze can be escaped with the pad: a scripted driver that knew the route and tapped won in 25 s, but needed 77 presses. One that held the arrow and let go when lined up (as a person does) never passed the third corner in 2:00, because a 250 ms press turns Scout ~85°: filed #201 (`sev:medium`, a11y). The banner tells you the Maze and Line track "need" a sensor, and keeps saying so under "You escaped the maze!": filed #202 (`sev:low`). A win is a dead end: no next step, no way to share the time, and "taste test" is still nowhere in the UI (top change 2). Metrics: 1.69 s interactive, 3.19 s moving, RTF 1.00. Scores flat.
+- 2026-12-05 22 PT (C, `f7ef962`): fifteenth product/architecture run, on what Python and links cost over time. A first Python Run downloads 12.15 MB (more than the whole site), while no Python example imports anything, and Pyodide now carries every open sandbox fault (#174, #175, #159). A MicroPython-WASM spike is 1/30 the size (198 KB gzipped), loads in 15 ms and runs the examples, but its npm build grows to 2 GB and keeps `js`, so it needs Paya's own fixed-heap build: proposed as a half-day spike next to the #174 decision (evidence on #174 and #27). Real links are 223–893 characters, and Blocks links 1,145–1,588 (they carry blocks and code). There's no QR code. Unknown link fields are dropped silently, and a remix loses them: proposed a written rule before the first additive field. No issues filed. Metrics: 1.89 s interactive, 3.23 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 14 PT (B, `96877cf`): fifteenth security run, attacking #192's QuickJS sandbox from a link. 31 hostile programs (heap, C stack, regex, BigInt, timers, getters on the prelude) are all stopped by the memory cap, the recursion check or the watchdog, or are only slow (#34). In the browser, 8 memory-bomb Runs on one page each stop in under 3 s, RSS stays flat, 40 rapid Run/Stop clicks leave one worker, and speed is the same as V8 (RTF 0.97–0.98). The JavaScript page crash is confirmed fixed. But a 522-char **Python** link still crashes the tab at 10 s, and #174 had been auto-closed by the "Fix #174" merge title: reopened with the repro. On a slow link, the first Run's 700 KB download counts against the 5 s start-up limit, and the starter is told it has "a loop that never ends": filed #196 (`sev:low`). Metrics: 1.52 s interactive, 2.80 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 06 PT (A, `f547aaf`): fifteenth newcomer run, on two things: what #192 (JavaScript now runs in QuickJS) changes for a beginner's program, and text at 200%, the one newcomer path no earlier run covered. I ran 17 beginner programs on `main` and on the commit before #192 at 390×844 with 4× throttle. The results are the same except: `Intl` is now a ReferenceError, `toLocaleString` drops the thousands separator, and **`await sleep()` via `setTimeout` now works on robot time**, the wait #171 asks for. It isn't offered anywhere yet (evidence on #171). Tap-Run-to-moving stayed at 0.25–0.30 s. At 200% page zoom on a phone, Reset is clipped out of reach and the robot/world pickers show only an arrow: filed #193 (`sev:low`, a11y). The browser font-size setting still has no effect (evidence on #26). Metrics: 1.45 s interactive, 2.69 s moving, RTF 1.00. Scores flat.
 - 2026-12-04 22 PT (C, `f8a5740`): fourteenth product/architecture run, on who a newcomer is really choosing between. VEXcode VR and Open Roberta Lab lead on lessons and real robots, but have no checked results, and VEX's class sharing needs a paid licence (its Share link isn't on Android). mjswan now makes "policy to static page" a pip install. Paya Sim's checked result is unique, but only a trained brain can carry one (`main.ts:1539`), and newcomers make programs. Programs already run in lockstep: a "Follow a line" link gives the identical trace hash at 1× and 4× throttle, while one `Math.random()` gives three different runs. Proposed: program claims (a seeded worker plus QuickJS or fmath) as the classroom's taste test, park A7, and a one-hour test of whether "verified" means anything to a newcomer. No issues filed (no concrete faults). Metrics: 1.61 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
@@ -122,5 +122,3 @@ Still standing:
 - 2026-11-29 14 PT (B, `742fbc3`): tenth security run, attacking #142 (the settle check that fixed #133). Fast kicks are all refused, with honest words, and the check re-runs on every rebuild. But a pre-loaded spring with heavy `damping` barely moves in the 0.5 s window, then lifts the rover 25 cm or flips it wheels-up within 6 s, in the builder and through a shared link (browser-confirmed). Filed #144 (`sev:medium`, security). `qpos_rel` is bounds-checked. 0 third-party requests, `npm audit` 0. Metrics steady (2.17 s interactive, 3.91 s moving, RTF 0.98). Scores flat.
 - 2026-11-29 06 PT (A, `3bb2b72`): tenth newcomer run, on "Build your own" cold. Build → drive → share → open fresh works: 7 taps, and a self-built robot reached the circle in 4.6 s. But nothing you make survives a reload, a phone tab discard, or a peek at an Offering (that one overwrites the history entry). Filed #139 (`sev:medium`). A template tap wipes the name, colour and parts with no undo: filed #140 (`sev:low`). Add an ingredient is a file picker only, a dead end on a phone. Metrics steady (2.12 s interactive, 3.97 s moving, RTF 1.00). Scores flat.
 - 2026-11-28 22 PT (C, `937cf74`): ninth product/architecture run, on whether a shared result stays checkable. Cosmetic edits to parts and worlds keep the A5 claim bit-exact. A 4% wheel-grip tweak makes the brain faster and the receiver is told it "ran differently" (evidence on #41, open since 11-19). MuJoCo 3.16.0 reproduces the claim bit-for-bit. 4.0.1 gives the identical score and all 8 lap times to the ms, but a different trace hash (largest difference 8.5e-14 m), so the planned upgrade would make every shared claim permanently uncheckable. Proposed: keep every checker on the static host (about 11 MB each), add a score-level verdict for newer engines, and reword ground rule 6. No issues filed. Metrics steady (2.12 s interactive, 3.95 s moving, RTF 1.00). Scores flat.
-- 2026-11-28 14 PT (B, `2797813`): ninth security run, attacking #131 (the ground check for fitted parts). The whitelist and drop test hold (no contact knobs, stiff springs refused). But a child joint whose `range` leaves out 0 passes both checks (they look at position 0), then snaps through the floor on the first step and launches the rover at up to 6 m/s, with no alert. Honest knee and gripper ranges do this too. Filed #133 (`sev:medium`). 0 third-party requests, `npm audit` 0. Metrics steady (1.98 s interactive, 4.15 s moving, RTF 0.98). Scores flat.
-- 2026-11-28 06 PT (A, `0c00097`): ninth newcomer run, on the stranger's side of the exit test after #128. Open → verified takes 1 tap and 3.2 s at 4× throttle, Share your copy leads, and a second stranger verifies too: #64 is properly fixed. But Dismiss, the only way to shrink a bar that covers 31% of a portrait phone (45% landscape), erases the verdict, claim and check until a reload. Filed #129 (`sev:medium`). A brain lap watched first (12.2 s) still leaves "not checked" with no link to the 12.26 s claim (evidence on #61). "Taste test" still appears nowhere in the UI. Metrics steady (1.95 s interactive, 3.82 s moving, RTF 1.00). Scores flat.
