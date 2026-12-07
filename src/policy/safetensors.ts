@@ -27,8 +27,8 @@ export type LoadResult = { ok: true; mlp: Mlp } | { ok: false; error: string };
 /** The metadata key that describes the network. */
 export const MLP_METADATA_KEY = "paya.mlp";
 
-const NOT_SAFETENSORS = "This file isn't a readable safetensors brain file.";
-const NO_LAYOUT = `This safetensors file doesn't say how its layers connect. Its maker needs to add a "${MLP_METADATA_KEY}" entry to its metadata (described in src/policy/safetensors.ts) so we don't have to guess.`;
+export const NOT_SAFETENSORS = "This file isn't a readable safetensors brain file.";
+export const NO_LAYOUT = `This safetensors file doesn't say how its layers connect. Its maker needs to add a "${MLP_METADATA_KEY}" entry to its metadata (described in src/policy/safetensors.ts) so we don't have to guess.`;
 
 const DTYPES: Record<string, number> = { F64: 8, F32: 4, F16: 2, BF16: 2 };
 

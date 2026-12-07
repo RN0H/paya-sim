@@ -110,7 +110,7 @@ export function bindPolicy(sim: Sim, io: PolicyIO, mlp: Mlp, steer?: SteerSource
       }
       const dim = sim.model.sensor_dim[id]!;
       const adr = sim.model.sensor_adr[id]!;
-      if (dim !== size) errors.push(`The sensor "${name}" gives ${dim} number${dim === 1 ? "" : "s"}, but the brain expects ${size}.`);
+      if (dim !== size) errors.push(`The sensor "${name.slice(0, 40)}" gives ${dim} number${dim === 1 ? "" : "s"}, but the brain expects ${size}.`);
       readers.push({ size, read: (s, _p, out, at) => { const d = s.data.sensordata; for (let i = 0; i < size; i++) out[at + i] = d[adr + i]!; } });
     } else if (range) {
       const kind = range[1] as "qpos" | "qpos_rel" | "qvel";

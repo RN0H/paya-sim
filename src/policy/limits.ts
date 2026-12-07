@@ -26,3 +26,8 @@ export const TOO_MANY_PARAMETERS = `This brain is too big to run on a phone: the
 export const TOO_MANY_LAYERS = `This brain has too many layers: the most we run is ${POLICY_LIMITS.maxLayers}.`;
 export const TOO_WIDE = `This brain has a layer that's too wide: the most we run is ${POLICY_LIMITS.maxWidth} numbers per layer.`;
 export const TOO_MANY_ENTRIES = `This brain file lists too many parts: the most we read is ${POLICY_LIMITS.maxEntries}.`;
+
+/** How long parsing may take before we give up (a phone reading an 8 MB file takes well under a second). Used by ./parse.ts. */
+export const PARSE_TIMEOUT_MS = 20_000;
+export const PARSE_TIMEOUT = `Reading this brain file took longer than ${PARSE_TIMEOUT_MS / 1000} seconds, so we stopped.`;
+export const WORKER_FAILED = "We couldn't read this brain file (the reader stopped unexpectedly).";
