@@ -268,7 +268,13 @@ export function shareProblem(state: ShareState): string | null {
  */
 export async function makeShareLink(base: string, state: ShareState): Promise<{ ok: true; url: string } | { ok: false; reason: string }> {
   const problem = shareProblem(state);
-  return problem ? { ok: false, reason: problem } : { ok: true, url: await shareUrl(base, state) };
+  if (problem) return { ok: false, reason: problem };
+  // The receiver's size limits too (review of #209).
+  const payload = await encodeShare(state);
+  if (payload.length > MAX_PAYLOAD_CHARS || enc.encode(JSON.stringify(state)).length > MAX_JSON_BYTES) {
+    return { ok: false, reason: "This recipe is too big for a link. A shorter program makes a shorter link." };
+  }
+  return { ok: true, url: await shareUrl(base, state) };
 }
 
 /**
@@ -293,7 +299,7 @@ export function payloadFromHash(hash: string): string | null {
 const BROKEN = "This link is broken or incomplete. If it was copied from a message, check the whole link was copied.";
 
 /** Where in a link something this page can't read was found, in plain words (#209). */
-type Slot = "what it holds" | "which robot it's for" | "its version" | "its program" | "its brain" | "the score it claims" | "its parts (ingredients)";
+type Slot = "what it holds" | "which robot it's for" | "its version" | "its program" | "its brain" | "the score it claims" | "its home-made parts";
 
 /** A refusal; `slot` is set when the link came through whole but holds something we can't read. */
 type Fail = { ok: false; error: string; slot?: Slot };
@@ -306,19 +312,28 @@ type Fail = { ok: false; error: string; slot?: Slot };
 const unreadable = (slot: Slot): Fail => ({
   ok: false,
   slot,
-  error: `This link is broken: it came through whole, but this version of Paya Sim can't read ${slot}. Reload the page to get the latest version, or ask whoever sent it for a new link.`,
+  error: `This link is broken: it came through whole, but this version of Paya Sim can't read ${slot}. If this page is out of date, reloading may help; otherwise ask whoever sent it for a new link.`,
 });
 
 /** Read a payload (the part after `#s=`). Never throws. */
 export async function decodeShare(payload: string): Promise<DecodeResult> {
+  let data: unknown;
   try {
-    return await decode(payload);
+    const d = await decode(payload);
+    if (!d.ok) return d;
+    data = d.data;
   } catch {
     return { ok: false, error: BROKEN };
   }
+  try {
+    return parseState(data);
+  } catch {
+    // It decoded fine, so copying isn't the problem (#209).
+    return { ok: false, error: unreadable("what it holds").error };
+  }
 }
 
-async function decode(payload: string): Promise<DecodeResult> {
+async function decode(payload: string): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
   if (payload.length > MAX_PAYLOAD_CHARS) return { ok: false, error: "This link is too long to open." };
   const format = payload[0];
   const bytes = fromBase64Url(payload.slice(1));
@@ -339,7 +354,7 @@ async function decode(payload: string): Promise<DecodeResult> {
   } catch {
     return { ok: false, error: BROKEN };
   }
-  return parseState(data);
+  return { ok: true, data };
 }
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -433,14 +448,14 @@ function parseCore(data: unknown): { ok: true; core: ShareCore } | Fail {
     }
     const ingredients = own(data, "ingredients");
     if (ingredients !== undefined) {
-      if (!Array.isArray(ingredients) || ingredients.length > MAX_INGREDIENTS) return unreadable("its parts (ingredients)");
+      if (!Array.isArray(ingredients) || ingredients.length > MAX_INGREDIENTS) return unreadable("its home-made parts");
       const list: IngredientRef[] = [];
       for (const x of ingredients) {
-        const ref = parseFileRef(x, "its parts (ingredients)");
+        const ref = parseFileRef(x, "its home-made parts");
         if (!ref.ok) return ref;
         const format = isObject(x) ? own(x, "format") : undefined;
         const license = isObject(x) ? own(x, "license") : undefined;
-        if (!INGREDIENT_FORMATS.includes(format as IngredientFormat) || !isLicense(license)) return unreadable("its parts (ingredients)");
+        if (!INGREDIENT_FORMATS.includes(format as IngredientFormat) || !isLicense(license)) return unreadable("its home-made parts");
         list.push({ sha256: ref.value.sha256, url: ref.value.url, format: format as IngredientFormat, license });
       }
       core.ingredients = list;

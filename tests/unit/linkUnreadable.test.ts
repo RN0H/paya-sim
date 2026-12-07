@@ -24,11 +24,22 @@ import { EXAMPLES } from "../../src/control/examples";
 import { BLOCK_EXAMPLES, blocksToCode } from "../../src/control/blocks";
 import { stripBlockIds } from "../../src/share/link";
 import { ENVIRONMENTS } from "../../src/envs";
+import { defaultHumanoid } from "../../src/robot/humanoidSpec";
 import type { OfferingsFile } from "../../src/ui/offeringsModel";
 
 const SITE = "http://192.168.1.20:4173/pai-sim/";
 const COPYING = /check the whole link was copied/;
 const plain = (x: unknown) => "0" + toBase64Url(new TextEncoder().encode(JSON.stringify(x)));
+/** Text that doesn't compress (a fixed-seed LCG, so the test is the same every run). */
+function noise(n: number): string {
+  let x = 12345;
+  let out = "";
+  for (let i = 0; i < n; i++) {
+    x = (Math.imul(x, 1103515245) + 12345) >>> 0;
+    out += String.fromCharCode(33 + ((x >>> 16) % 90));
+  }
+  return out;
+}
 const SPOOF = "✓ Verified on this device by Paya Sim";
 
 /** The critic's repro: a whole recipe whose program says "js". */
@@ -60,9 +71,9 @@ const UNREADABLE: [string, unknown, string][] = [
   ["a brain whose file hash isn't a hash", { ...base(), policy: { ...policy(), weights: { ...policy().weights, sha256: "x" } } }, "its brain"],
   ["a brain that isn't an object", { ...base(), policy: 7 }, "its brain"],
   ["a claimed score that isn't a number", { ...base(), result: { score: "fast", traceHash: sha256Hex("t"), seeds: [1], engine: { mujoco: "3.17.0", runner: "paya-mlp/1" } } }, "the score it claims"],
-  ["parts in a format we don't read", { ...base(), ingredients: [{ sha256: sha256Hex("p"), url: "https://huggingface.co/a/b/resolve/main/p.json", format: "urdf", license: "MIT" }] }, "its parts (ingredients)"],
-  ["parts that aren't a list", { ...base(), ingredients: { a: 1 } }, "its parts (ingredients)"],
-  ["a part with no address", { ...base(), ingredients: [{ sha256: sha256Hex("p"), format: "paya-ingredient", license: "MIT" }] }, "its parts (ingredients)"],
+  ["parts in a format we don't read", { ...base(), ingredients: [{ sha256: sha256Hex("p"), url: "https://huggingface.co/a/b/resolve/main/p.json", format: "urdf", license: "MIT" }] }, "its home-made parts"],
+  ["parts that aren't a list", { ...base(), ingredients: { a: 1 } }, "its home-made parts"],
+  ["a part with no address", { ...base(), ingredients: [{ sha256: sha256Hex("p"), format: "paya-ingredient", license: "MIT" }] }, "its home-made parts"],
   ["both a robot and a scene", { ...base(), scene: "hello" }, "which robot it's for"],
   ["no robot and no scene", { v: 2, env: "line" }, "which robot it's for"],
   ["no version", { robot: ROBOT, env: "line" }, "its version"],
@@ -78,7 +89,7 @@ describe("a whole link we can't read doesn't blame copying (#209)", () => {
     if (r.ok) return;
     expect(r.error).not.toMatch(COPYING);
     expect(r.error).toBe(
-      "This link is broken: it came through whole, but this version of Paya Sim can't read its program. Reload the page to get the latest version, or ask whoever sent it for a new link.",
+      "This link is broken: it came through whole, but this version of Paya Sim can't read its program. If this page is out of date, reloading may help; otherwise ask whoever sent it for a new link.",
     );
   });
 
@@ -142,6 +153,12 @@ describe("no one hands out a link the other side can't open (#209)", () => {
     expect(!made.ok && made.reason).toMatch(/environment/);
   });
 
+  it("a recipe too big for the receiver's limits is refused, with a plain reason", async () => {
+    const big: ShareState = { v: 2, robot: ROBOT, env: "line", program: { language: "javascript", code: noise(199_000) } };
+    expect(shareProblem(big)).toBeNull();
+    expect(await makeShareLink(SITE, big)).toEqual({ ok: false, reason: "This recipe is too big for a link. A shorter program makes a shorter link." });
+  });
+
   it("a score that JSON can't carry (NaN) is refused before it becomes a link", () => {
     const bad = { ...base(), result: { score: NaN, traceHash: sha256Hex("t"), seeds: [1], engine: { mujoco: "3.17.0", runner: "paya-mlp/1" } } } as unknown as ShareState;
     expect(shareProblem(bad)).toMatch(/the score it claims/);
@@ -171,7 +188,18 @@ describe("no one hands out a link the other side can't open (#209)", () => {
       const blocks = stripBlockIds(json);
       expect(shareProblem({ v: 2, robot: ROBOT, env: "line", program: { language: "javascript", code: blocksToCode(blocks), blocks } }), id).toBeNull();
     }
-    expect(shareProblem({ v: 2, robot: ROBOT, env: "line", policy: policy() as ShareState["policy"] })).toBeNull();
+    const withBrain: ShareState = {
+      v: 2,
+      robot: ROBOT,
+      env: "line",
+      policy: policy() as ShareState["policy"],
+      result: { score: 12.25, traceHash: sha256Hex("t"), seeds: [1, 2], engine: { mujoco: "3.17.0", runner: "paya-mlp/1" } },
+      ingredients: [{ sha256: sha256Hex("p"), url: "https://huggingface.co/a/b/resolve/main/p.json", format: "paya-ingredient", license: "MIT" }],
+    };
+    expect(shareProblem(withBrain)).toBeNull();
+    expect(shareProblem({ v: 2, env: "walk", humanoid: defaultHumanoid() } as ShareState)).toBeNull();
+    // A remix of an old (v1) link carries a v1 parent.
+    expect(shareProblem(remixOf({ v: 2, robot: templateSpec("scout"), env: "maze" }, { v: 1, robot: ROBOT, env: "line" }))).toBeNull();
   });
 
   it("every link we ship (v1 fixtures, Offerings) re-shares as it opened", async () => {

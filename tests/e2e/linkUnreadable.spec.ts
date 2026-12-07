@@ -3,7 +3,7 @@
  * read doesn't tell the person to check their copying. On a 390×844 touch
  * phone (no network):
  * - the critic's repro (a program in a language called "js") names its
- *   program and says to reload or ask for a new link;
+ *   program and says reloading may help, or to ask for a new link;
  * - a link cut short on the way still says to check the whole link was copied;
  * - the page still opens the default scene, and axe passes.
  */
@@ -44,7 +44,7 @@ const banner = (page: Page) => page.getByRole("alert").filter({ hasText: "Couldn
 test("a whole link with a program we can't read names its program, not copying (#209's repro)", async ({ browser }) => {
   const { context, page, errors } = await openOnPhone(browser, plain({ v: 2, robot: ROBOT, env: "playground", program: { language: "js", code: "function loop(){robot.setWheels(1,1)}" } }));
   await expect(banner(page)).toBeVisible();
-  await expect(banner(page)).toContainText("This link is broken: it came through whole, but this version of Paya Sim can't read its program. Reload the page to get the latest version, or ask whoever sent it for a new link.");
+  await expect(banner(page)).toContainText("This link is broken: it came through whole, but this version of Paya Sim can't read its program. If this page is out of date, reloading may help; otherwise ask whoever sent it for a new link.");
   expect(await banner(page).innerText()).not.toContain(COPYING);
   expect(await page.evaluate(() => window.__paiSim.loadError())).not.toContain(COPYING);
   // The page still works: the default scene is up behind the message.
