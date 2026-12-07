@@ -38,7 +38,7 @@ import { compareEngine, type VerifyOutcome } from "./share/version";
 /** The remix bar's line for a claim not measured from the world's standard starts (#95). */
 const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measured from the world's standard starting spots, so it can't be checked.";
 import { recipeMjz } from "./share/mjz";
-import { sharedName } from "./share/outsideText";
+import { sharedName, sharedPartWords, UNTITLED_PART } from "./share/outsideText";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, makeShareLink, shareProblem, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
 import type { HumanoidReply } from "./policy/humanoidTrial";
@@ -297,7 +297,7 @@ async function main(): Promise<void> {
     /** A9: shared ingredients the opened link brought, by id (they travel on when the recipe is re-shared). */
     const linkRefs = new Map<string, IngredientRef>();
     /** A part's name as we say it: one a link brought is filtered like a link's robot name (#70, #53). */
-    const partShown = (name: string, id: string): string => (linkRefs.has(id) ? sharedName(name, "Untitled part") : name);
+    const partShown = (name: string, id: string): string => (linkRefs.has(id) ? sharedName(name, UNTITLED_PART) : name);
     /** A rover's own parts that passed the gate here, for a check or timing run in the worker (#69). One missing is left out, and the run says so. */
     const partsFor = (spec: RobotSpec): [string, PreparedIngredient][] =>
       (spec.ingredients ?? []).flatMap((m): [string, PreparedIngredient][] => {
@@ -969,10 +969,12 @@ async function main(): Promise<void> {
       ingredient: (id) => {
         const item = mine?.find(id);
         const card = checkedParts.get(id)?.pkg.card;
-        // A part from an opened link isn't in My ingredients: its card names it.
+        // A part from an opened link isn't in My ingredients: its card names it,
+        // in words that can't pass for the app's own (#187). Your own part keeps your words.
         const name = item?.name ?? card?.name;
         if (name === undefined) return undefined;
-        return { name, points: card?.attachments.map((a) => a.name) ?? [], joint: card?.joint ?? "none" };
+        const words = sharedPartWords(name, card?.attachments.map((a) => a.name) ?? [], !item && linkRefs.has(id));
+        return { ...words, joint: card?.joint ?? "none" };
       },
     });
     // A9: the user's own ingredients, in the builder's "Ingredients (parts)" section.
