@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { findExample } from "../src/control/examples";
 import { templateSpec } from "../src/robot/templates";
 import { hashRobotSpec, sha256Hex } from "../src/share/hash";
-import { encodeShare, type ClaimedResult, type PolicyIO, type ShareState } from "../src/share/link";
+import { encodeShare, shareProblem, type ClaimedResult, type PolicyIO, type ShareState } from "../src/share/link";
 import type { Offering } from "../src/ui/offeringsModel";
 
 /** The A5 policy's fixture folder (protected test data: read only). */
@@ -150,6 +150,9 @@ export async function buildOfferings(policyUrl: string): Promise<Offering[]> {
   const out: Offering[] = [];
   for (const { recipe, ...entry } of offeringRecipes(policyUrl)) {
     const clean = Object.fromEntries(Object.entries(entry).filter(([, v]) => v !== undefined)) as Omit<Offering, "link">;
+    // Never ship an Offering whose link the receiver would refuse (#209).
+    const problem = shareProblem(recipe);
+    if (problem) throw new Error(`Offering "${entry.id}": ${problem}`);
     out.push({ ...clean, link: `#s=${await encodeShare(recipe)}` });
   }
   return out;

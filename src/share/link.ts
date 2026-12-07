@@ -241,7 +241,47 @@ export async function encodeShare(state: ShareState, opts: { compress?: boolean 
   return "0" + toBase64Url(json);
 }
 
-/** A full share URL: `base` (any URL; its fragment is replaced) + `#s=<payload>`. */
+/**
+ * Why a page opening `state` would refuse it, in words for the person sharing
+ * it, or null when it would open (#209). It checks exactly what a receiver
+ * checks: the state goes through JSON and `parseState`.
+ */
+export function shareProblem(state: ShareState): string | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(JSON.stringify(state));
+  } catch {
+    return "This recipe can't go in a link: it holds something a link can't carry.";
+  }
+  const r = parseCore(data);
+  if (r.ok) return null;
+  return r.slot
+    ? `This recipe can't go in a link yet: the page opening it couldn't read ${r.slot}.`
+    : `This recipe can't go in a link yet. The page opening it would say: ${r.error}`;
+}
+
+/**
+ * A link for `state`, or why a page opening it would refuse it (#209). This
+ * is what anything that hands links to people uses (the app's Share, and
+ * scripts or agents later), so no one is given a link that fails on the
+ * other side.
+ */
+export async function makeShareLink(base: string, state: ShareState): Promise<{ ok: true; url: string } | { ok: false; reason: string }> {
+  const problem = shareProblem(state);
+  if (problem) return { ok: false, reason: problem };
+  // The receiver's size limits too (review of #209).
+  const payload = await encodeShare(state);
+  if (payload.length > MAX_PAYLOAD_CHARS || enc.encode(JSON.stringify(state)).length > MAX_JSON_BYTES) {
+    return { ok: false, reason: "This recipe is too big for a link. A shorter program makes a shorter link." };
+  }
+  return { ok: true, url: await shareUrl(base, state) };
+}
+
+/**
+ * A full share URL: `base` (any URL; its fragment is replaced) + `#s=<payload>`.
+ * Unchecked, like `encodeShare` (tests build hostile links with it): to hand
+ * a link to a person, use `makeShareLink`.
+ */
 export async function shareUrl(base: string, state: ShareState): Promise<string> {
   const url = new URL(base);
   url.hash = "";
@@ -255,18 +295,45 @@ export function payloadFromHash(hash: string): string | null {
   return hash.startsWith(SHARE_PREFIX) ? hash.slice(SHARE_PREFIX.length) : null;
 }
 
+/** The link was damaged on the way: it doesn't decode, decompress or parse. */
 const BROKEN = "This link is broken or incomplete. If it was copied from a message, check the whole link was copied.";
+
+/** Where in a link something this page can't read was found, in plain words (#209). */
+type Slot = "what it holds" | "which robot it's for" | "its version" | "its program" | "its brain" | "the score it claims" | "its home-made parts";
+
+/** A refusal; `slot` is set when the link came through whole but holds something we can't read. */
+type Fail = { ok: false; error: string; slot?: Slot };
+
+/**
+ * The link decoded fine, so copying isn't the problem: it holds something
+ * this page can't read (made by a newer version, or by a script or agent).
+ * Names the part in our words only, never the link's (#70).
+ */
+const unreadable = (slot: Slot): Fail => ({
+  ok: false,
+  slot,
+  error: `This link is broken: it came through whole, but this version of Paya Sim can't read ${slot}. If this page is out of date, reloading may help; otherwise ask whoever sent it for a new link.`,
+});
 
 /** Read a payload (the part after `#s=`). Never throws. */
 export async function decodeShare(payload: string): Promise<DecodeResult> {
+  let data: unknown;
   try {
-    return await decode(payload);
+    const d = await decode(payload);
+    if (!d.ok) return d;
+    data = d.data;
   } catch {
     return { ok: false, error: BROKEN };
   }
+  try {
+    return parseState(data);
+  } catch {
+    // It decoded fine, so copying isn't the problem (#209).
+    return { ok: false, error: unreadable("what it holds").error };
+  }
 }
 
-async function decode(payload: string): Promise<DecodeResult> {
+async function decode(payload: string): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
   if (payload.length > MAX_PAYLOAD_CHARS) return { ok: false, error: "This link is too long to open." };
   const format = payload[0];
   const bytes = fromBase64Url(payload.slice(1));
@@ -287,7 +354,7 @@ async function decode(payload: string): Promise<DecodeResult> {
   } catch {
     return { ok: false, error: BROKEN };
   }
-  return parseState(data);
+  return { ok: true, data };
 }
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -296,7 +363,7 @@ const own = (o: Record<string, unknown>, k: string): unknown => (Object.prototyp
 /** Check decoded JSON is a share state. Exported for tests. */
 export function parseState(data: unknown): DecodeResult {
   const core = parseCore(data);
-  if (!core.ok) return core;
+  if (!core.ok) return { ok: false, error: core.error };
   const state: ShareState = core.core;
   const parent = isObject(data) ? own(data, "parent") : undefined;
   if (parent !== undefined) {
@@ -307,20 +374,20 @@ export function parseState(data: unknown): DecodeResult {
   return { ok: true, state };
 }
 
-function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; error: string } {
-  if (!isObject(data)) return { ok: false, error: BROKEN };
+function parseCore(data: unknown): { ok: true; core: ShareCore } | Fail {
+  if (!isObject(data)) return unreadable("what it holds");
   const v = own(data, "v");
   if (v !== 1 && v !== 2) {
     return typeof v === "number" && v > SHARE_VERSION
       ? { ok: false, error: "This link was made by a newer version of Paya Sim. Reload the page to get the latest version." }
-      : { ok: false, error: BROKEN };
+      : unreadable("its version");
   }
   const core: ShareCore = { v };
   const robot = own(data, "robot");
   const scene = own(data, "scene");
   // v1 links never had a humanoid: anything there is ignored, like any unknown field.
   const humanoid = v >= 2 ? own(data, "humanoid") : undefined;
-  if ([robot, scene, humanoid].filter((x) => x !== undefined).length !== 1) return { ok: false, error: BROKEN };
+  if ([robot, scene, humanoid].filter((x) => x !== undefined).length !== 1) return unreadable("which robot it's for");
   if (humanoid !== undefined) {
     const checked = validateHumanoidSpec(humanoid);
     if (!checked.ok) return { ok: false, error: `The humanoid in this link can't be built: ${checked.errors.join(" ")}` };
@@ -352,15 +419,15 @@ function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; 
   }
   const program = own(data, "program");
   if (program !== undefined) {
-    if (!isObject(program)) return { ok: false, error: BROKEN };
+    if (!isObject(program)) return unreadable("its program");
     const language = own(program, "language");
     const code = own(program, "code");
     const blocks = own(program, "blocks");
-    if ((language !== "javascript" && language !== "python") || typeof code !== "string") return { ok: false, error: BROKEN };
+    if ((language !== "javascript" && language !== "python") || typeof code !== "string") return unreadable("its program");
     if (code.length > MAX_CODE_CHARS) return { ok: false, error: "The program in this link is too long to open." };
     const p: SharedProgram = { language, code };
     if (blocks !== undefined) {
-      if (!isObject(blocks) || language !== "javascript" || !blocksLookSane(blocks)) return { ok: false, error: BROKEN };
+      if (!isObject(blocks) || language !== "javascript" || !blocksLookSane(blocks)) return unreadable("its program");
       p.blocks = blocks;
     }
     core.program = p;
@@ -376,19 +443,19 @@ function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; 
     const result = own(data, "result");
     if (result !== undefined) {
       const r = parseResult(result);
-      if (!r) return { ok: false, error: BROKEN };
+      if (!r) return unreadable("the score it claims");
       core.result = r;
     }
     const ingredients = own(data, "ingredients");
     if (ingredients !== undefined) {
-      if (!Array.isArray(ingredients) || ingredients.length > MAX_INGREDIENTS) return { ok: false, error: BROKEN };
+      if (!Array.isArray(ingredients) || ingredients.length > MAX_INGREDIENTS) return unreadable("its home-made parts");
       const list: IngredientRef[] = [];
       for (const x of ingredients) {
-        const ref = parseFileRef(x);
+        const ref = parseFileRef(x, "its home-made parts");
         if (!ref.ok) return ref;
         const format = isObject(x) ? own(x, "format") : undefined;
         const license = isObject(x) ? own(x, "license") : undefined;
-        if (!INGREDIENT_FORMATS.includes(format as IngredientFormat) || !isLicense(license)) return { ok: false, error: BROKEN };
+        if (!INGREDIENT_FORMATS.includes(format as IngredientFormat) || !isLicense(license)) return unreadable("its home-made parts");
         list.push({ sha256: ref.value.sha256, url: ref.value.url, format: format as IngredientFormat, license });
       }
       core.ingredients = list;
@@ -399,7 +466,7 @@ function parseCore(data: unknown): { ok: true; core: ShareCore } | { ok: false; 
 
 // ---- v2 slots --------------------------------------------------------------------
 
-type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
+type Parsed<T> = { ok: true; value: T } | Fail;
 
 const PICKLE = "This link points to a Python \"pickle\" file, a kind of file that can run hidden code when it's opened, so we won't open it.";
 const isHex64 = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
@@ -420,16 +487,16 @@ export function looksLikePickle(url: string): boolean {
   return /\.(pt|pth|pkl|pickle|ckpt)$/i.test(path);
 }
 
-function parseFileRef(x: unknown): Parsed<FileRef> {
-  if (!isObject(x)) return { ok: false, error: BROKEN };
+function parseFileRef(x: unknown, slot: Slot): Parsed<FileRef> {
+  if (!isObject(x)) return unreadable(slot);
   const sha256 = own(x, "sha256");
   const url = own(x, "url");
-  if (!isHex64(sha256) || typeof url !== "string" || url.length > MAX_URL_CHARS) return { ok: false, error: BROKEN };
+  if (!isHex64(sha256) || typeof url !== "string" || url.length > MAX_URL_CHARS) return unreadable(slot);
   let parsed: URL;
   try {
     parsed = new URL(url);
   } catch {
-    return { ok: false, error: BROKEN };
+    return unreadable(slot);
   }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
     return { ok: false, error: "This link points to a file that isn't on a secure (https) address, so we won't fetch it." };
@@ -439,19 +506,19 @@ function parseFileRef(x: unknown): Parsed<FileRef> {
 }
 
 function parsePolicy(x: unknown): Parsed<PolicyRef> {
-  if (!isObject(x)) return { ok: false, error: BROKEN };
+  if (!isObject(x)) return unreadable("its brain");
   const weights = own(x, "weights");
-  const ref = parseFileRef(weights);
+  const ref = parseFileRef(weights, "its brain");
   if (!ref.ok) return ref;
   const format = own(weights as Record<string, unknown>, "format");
   if (typeof format === "string" && /^(pt|pth|pkl|pickle|ckpt|torch|pytorch)$/i.test(format)) return { ok: false, error: PICKLE };
-  if (!WEIGHT_FORMATS.includes(format as WeightFormat)) return { ok: false, error: BROKEN };
+  if (!WEIGHT_FORMATS.includes(format as WeightFormat)) return unreadable("its brain");
   const robot = own(x, "robot");
   const license = own(x, "license");
   const deterministic = own(x, "deterministic");
-  if (!isHex64(robot) || !isLicense(license) || typeof deterministic !== "boolean") return { ok: false, error: BROKEN };
+  if (!isHex64(robot) || !isLicense(license) || typeof deterministic !== "boolean") return unreadable("its brain");
   const io = parseIO(own(x, "io"));
-  if (!io) return { ok: false, error: BROKEN };
+  if (!io) return unreadable("its brain");
   return { ok: true, value: { weights: { sha256: ref.value.sha256, url: ref.value.url, format: format as WeightFormat }, robot, io, license, deterministic } };
 }
 

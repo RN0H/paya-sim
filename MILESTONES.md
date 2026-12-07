@@ -2222,3 +2222,29 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     repros, a brain file quoting its maker; axe).
   - Left: the link's website name is still shown on purpose (#60:
     "Getting the brain from …"); #187, #30 as before.
+- 2026-12-06 (fix #209, share & policy lane): a link that arrives whole but
+  holds something this page can't read no longer tells people to check
+  their copying. No milestone box was open in this lane that an agent can
+  finish (A6 box 2 waits on the owner's "on open" vs "on tap" call; A7
+  waits on a walking brain), no `sev:high` issue was open, and the
+  `sev:medium` ones wait on the owner (#75, #174's Python half), so this
+  fixes the critic's newest `lane:core` issue, on how links age.
+  - Receiving (`parseState`, `src/share/link.ts`): after a clean decode,
+    every refusal that used the copy-blaming sentence now says "This link
+    is broken: it came through whole, but this version of Paya Sim can't
+    read its program." (or its brain, its home-made parts, the score it
+    claims, its version, which robot it's for, what it holds), then "If
+    this page is out of date, reloading may help; otherwise ask whoever
+    sent it for a new link." The part is named in our words only (#70).
+    Damage on the way (base64, deflate, JSON) keeps the copy advice.
+  - Sending: `shareProblem()` / `makeShareLink()` refuse a state a
+    receiver would reject (same JSON + `parseState` path, plus its size
+    limits), with a plain reason. The app's Share uses it, a remix's
+    parent link is offered only if it would open, and the Offerings
+    script refuses to build a bad entry. `encodeShare`/`shareUrl` stay
+    raw encoders (protected tests build hostile links with them).
+  - Tests: `tests/unit/linkUnreadable.test.ts`,
+    `tests/e2e/linkUnreadable.spec.ts` (phone: the critic's repro, an
+    unreadable brain, a cut link; axe).
+  - Left: "This link is broken: it came through whole" keeps "broken"
+    because protected tests match it; an owner may prefer dropping it.
