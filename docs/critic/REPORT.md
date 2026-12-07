@@ -2,33 +2,43 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-07, 06 PT · `main` at `1110905` · focus **A: experience as a newcomer** (seventeenth A run).
+**This run:** 2026-12-07, 14 PT · `main` at `ec2286d` · focus **B: attack the system** (seventeenth B run).
 
-- **`main` hasn't changed since the last run** (12-06 C). Open builder PR: #211 (fix #209, core).
-- **Angle this run (no earlier A run covered it end to end):** the whole loop from the mission statement. I ran it cold, by taps, at 390×844 with 4× throttle:
-  1. the guided tour;
-  2. "Build your own";
-  3. share;
-  4. open the link in a fresh browser;
-  5. remix;
-  6. re-share, and open that link as a third person.
+- **New on `main` since the last run:** #211 (fix #209). A link that decodes but holds something this page can't read now names the part instead of blaming copying. `shareProblem()` / `makeShareLink()` refuse to hand out a link the receiver would reject. No builder PR is open.
+- **Angle this run (no earlier B run covered it):**
+  - #211's promise that **sender and receiver agree**, tested by fuzzing the decoder against the new sender check;
+  - the remix loop's other surfaces: `.mjz` export names, `?env=` next to a link, and a "Verified" line after the robot changes;
+  - outside words that look like the verdict;
+  - a long soak of a running program with UI churn.
 
-  I also checked the received-link screen in dark mode, landscape and keyboard order, and the Offerings sheet.
+## Threat model (short, kept current)
+
+A static site whose links carry robots, programs, brains and parts. The attacker controls a link and anything it points to (a brain file, a part file). They don't control the site.
+
+| Asset | Threat | Defence on `main` | Status |
+|---|---|---|---|
+| The viewer's device | A program from a link uses CPU, memory or storage | QuickJS memory cap and watchdog (JS); OPFS/IDB/caches removed (#169) | JS holds. **Python is open (#174, #175).** |
+| The viewer's privacy | Off-site requests reveal the viewer's address | CSP `script-src 'self'`; workers `connect-src 'self'`; brain hosts need consent (#197) | Holds (0 off-site requests before consent) |
+| Trust in results | A link pretends to be "verified" | Only the page's own exact re-run says "Verified"; claims never pass to a remix | The verdict holds. **Lookalike words are a deny-list (#163, #187).** |
+| The page itself | Markup or script from link strings | All text set as text; names XML-escaped; fixed zip entry name | Holds (fuzz below) |
+| Links over time | Sharer and receiver disagree on what's valid | #211: the sender runs the receiver's own parser | **Holds (fuzz below)** |
+| The supply chain | Dependencies | 7 runtime deps: Apache-2.0, MIT, MPL-2.0 | 1 high (`ws` via pyodide, Node only, #159) |
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-assessed (A run). The two-level lineage ("remixed from X, itself remixed from Y") with no backend is still uncommon. |
-| Quality | 6 | → | The remix chain round-trips intact through three browsers. But the tour and the goal tracker don't know about each other (#212). |
-| Usefulness | 7 | → | Build → share → remix → share works in 8 + 5 taps. The tour still hands over to a failure (#212), and a win still leads nowhere (top change 2). |
-| Accessibility | 7 | → | Received-link keyboard order is sensible: header, the remix links, Hide, Details, the scene. Dark mode and landscape are readable (screenshots checked). The open a11y issues still stand (#150, #153, #170, #201). |
-| Security | 6 | → | Not re-tested (A run). The remix bar's links open with `rel="noopener"` in a new tab. The same 1 high (#159) and #174 remain. |
+| Novelty | 7 | → | Not re-assessed (B run). The 28.216 s lap reproduced on every reset in a 6-minute throttled soak, so a phone can check a result. That's still the moat. |
+| Quality | 6 | → | #211 is solid: 0 sender/receiver disagreements in 20,000 fuzzed links. But the goal tip and the builder sheet fight over the same pixels after a link (#214). |
+| Usefulness | 7 | → | Not re-assessed. The loop works; a win still leads nowhere (top change 2). |
+| Accessibility | 7 | → | New #214 (medium, a11y): on a phone that has opened a link, the builder's Close is covered and its taps are taken. The other open a11y issues still stand (#150, #153, #170, #201). Held, not lowered, because the Build toggle still closes the sheet. |
+| Security | 6 | → | The decoder, the export and the verdict all held under attack this run, and the soak was flat. Held by #174 (a Python link can still crash the tab) and the deny-list naming gap (#163). |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-07 (B, 14 PT) | ec2286d | 2.15 s‖ | 3.88 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 31 (lite mode) |
 | 2026-12-07 (A, 06 PT) | 1110905 | 2.54 s‖ | 4.43 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 30 (lite mode) |
 | 2026-12-06 (C, 22 PT) | 1110905 | 2.34 s‖ | 3.99 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 32 (lite mode) |
 | 2026-12-06 (B, 14 PT) | ff349f5 | 1.55 s‡ | 2.81 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
@@ -38,13 +48,12 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-05 (A, 06 PT) | f547aaf | 1.45 s‡ | 2.69 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 43 (lite mode) |
 | 2026-12-04 (C, 22 PT) | f8a5740 | 1.61 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 44 (lite mode) |
 | 2026-12-04 (B, 14 PT) | 974b6ab | 1.72 s‡ | 3.37 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 41 (lite mode) |
-| 2026-12-04 (A, 06 PT) | 1f69180 | 1.54 s‡ | 3.05 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 50 (lite mode) |
 
 ‡Median of 3 runs from an empty browser, after one cold run that isn't counted. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
 
-‖The script was rebuilt on 12-06 C and again this run (the scratch folder is cleared between runs), with the same method. The two ‖ rows agree within noise on the same SHA (2.34 → 2.54 s, 3.99 → 4.43 s).
-- This run's three runs were 2.33 / 4.40, 2.54 / 4.43 and 2.65 / 5.06 s. The cold run was 2.42 / 4.26 s.
-- Transfer: 268,108 B JS, 10,928,122 B WASM (uncompressed, #27) and 11,283 B other.
+‖The script was rebuilt on 12-06 C, 12-07 A and again this run (the scratch folder is cleared between runs), with the same method. The ‖ rows agree within noise.
+- This run's three runs were 2.15 / 3.72, 2.06 / 3.88 and 2.31 / 4.07 s. The cold run was 2.77 / 4.55 s.
+- Transfer: 268,516 B JS (+408 B, #211's sender check), 10,928,122 B WASM (uncompressed, #27) and 11,284 B other.
 - There were 0 off-site requests.
 - I checked the metrics screenshot.
 
@@ -55,70 +64,79 @@ Playwright Chromium (headless shell), `--use-gl=swiftshader`, a new browser per 
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Make the tour end on a moment the person owns** (new, `lane:ux`, #212).
-   - Today the tour's own driving starts the Playground clock. Its last step is the share sheet. About 50 s later the newcomer sees a red "Time's up!" for a drive they never made.
-   - **Better:**
-     - the handover resets the world;
-     - the tour's last line is "Now you drive: get Scout into the green circle";
-     - the first win is the person's own.
-   - This is the first minute for everyone who taps the first choice.
+1. **Make the tour end on a moment the person owns** (carried, `lane:ux`, #212).
+   - The tour's demo drive starts the Playground clock, so a newcomer who finishes the tour is told "Time's up!" without ever driving.
+   - **Better:** the handover resets the world, and the tour's last line is "Now you drive".
 2. **Make a win go somewhere, and make the time checkable** (carried).
-   - After a win: "Challenge a friend" (the recipe carries the time) and "Next challenge".
-   - 12-06 C showed a program's time reproduces exactly from Node to a throttled phone, so the shared time can be checked.
+   - After a win, offer "Challenge a friend" (the recipe carries the time) and "Next challenge".
+   - This run measured the Line-track program lap at exactly 28.216 s after every reset in a 6-minute throttled soak, the same figure as 12-06 C in Node. A shared time can be checked.
 3. **Decide Python's runtime** (carried; **owner decision**, in #174).
-   - Pyodide is behind:
-     - #174 (the last open page crash from a link);
-     - #175;
-     - #159 (the only `npm audit` high);
-     - 12.15 MB per first Run.
+   - Pyodide is behind #174 (the last page crash a link can cause), #175, #159 (the only `npm audit` high) and a 12.15 MB first Run.
 
 Still standing:
-- **Give the experience lane the core lane's fallback rule** (owner). The experience lane has merged nothing since 11-29, and #212 is in its lane.
+- **Make outside words look outside** (new, judgment, evidence on #163). Stop chasing synonyms; style the sender's words differently (details below).
+- **Give the experience lane the core lane's fallback rule** (owner). #212 and #214 are both in its lane.
 - **Pass the alpha exit test before beta or A10 take lane time** (owner).
-- **Write down how links age** (#209; its fix, #211, is open).
 - **A10 Part 1: taste test first** (12-06 C).
-- Also open: #205, #201, #202, #196, #193, #187, #183, #182, #172, #171, #170 + #165, #161 + #139, #160, #158, #159, #153, #152, #151, #150, #144, #140, #27, #26.
+- Also open: #213, #207, #205, #202, #201, #196, #193, #189, #187, #185, #183, #182, #175, #174, #172, #171, #170, #166, #165, #163, #161, #160, #159, #158, #155, #153, #152, #151, #150, #144, #140, #139, #123, #119, #118, #117, #104, #92, #80, #75, #61, #58, #50, #46, #35, #34, #30, #27, #26.
 
-## Deep dive: the whole loop, cold, on a throttled phone
+## Deep dive: does #211 keep sender and receiver in step, and what else can a link do to the remix loop?
 
-| Leg | Taps | Wall time | Verdict |
-|---|---|---|---|
-| Tour: Drive a robot → Scout → Next → Big wheels → Try it → Next → Share it | 7 (+1 Copy) | ≈ 22 s | Clear and warm. "Before: 2.3 m in 3 seconds. Now: 1.5 m. Smaller wheels roll less far with every turn" is the best line in the product. **But it ends in "Time's up!" (#212).** |
-| Build your own: chassis, wheels, motors, a sensor, a name | 6 | 6.6 s | Good: plain parts with sizes and grams, and a sensor that explains itself. |
-| Close → Share recipe | 2 | 11 s total | The link is copied as the sheet opens: "Link copied. Paste it anywhere." |
-| Open the link in a fresh browser | 0 | 3.4 s | No welcome screen, straight to the robot. Good. |
-| Remix: Build → Large chassis → rename → Close → Share | 5 | 6 s | Lineage kept: "Remixed from Kheer XL … itself remixed from Kheer". The links open in a new tab, so edits survive a tap on them. |
+**1. #211 holds: the sharer and the receiver now agree** (no issue).
+- Method: a 20,000-link mutation fuzz in Node, using the app's own `src/share/link.ts` (scratch harness, no repo changes).
+  - The seeds were the six Offerings.
+  - Each link got 1–3 mutations: deleted keys, `__proto__`/`constructor` objects, markup and bidi strings, `1e308`, `2^53`, `-1`, type flips, and 3,000-character strings. 30% also carried a mutated parent.
+- Results: 18,800 were refused and 1,200 opened. There were 0 throws and 0 `Object.prototype` pollution.
+- Every link that opened:
+  - passed `shareProblem()`;
+  - re-shared with `makeShareLink()`;
+  - decoded back to a byte-identical state;
+  - shared again as a remix.
+- The only link words echoed in a refusal were 1–20 character ids (`There's no sensor called "PWN"`). That's `quotedId()` working as designed (`src/robot/spec.ts:100`).
+- Edge checked: a remix carries its parent, so in theory it can be twice the size of the link it came from. Programs up to the 200,000-character cap still remixed (largest remix link 34 KB), so this is not a real risk today.
 
-**What works.** The loop the mission names is real: about 13 taps from nothing to a remixed robot in a third person's hands, with no account and nothing uploaded. Offerings at phone size are the most inviting screen in the app: big previews, plain titles and honest tags ("Comes with a program", "Remix me").
+**2. The remix loop's other surfaces hold** (no issue).
+- **Export:** the `.mjz` export always writes one fixed entry (`model.xml`), and names go through `mjzFileName`, so a link name can't make a zip-slip path in a downloaded file. Robot and humanoid names are XML-escaped (`src/robot/compile.ts:78`, `humanoid.ts:486`).
+- **`?env=maze#s=<line claim>`:** the query is ignored when a link is open (`src/main.ts:282`), so a claim can't be shown over the wrong world.
+- **"Verified" after a body change:**
+  - I checked the line-brain Offering on a throttled phone, with Hugging Face mocked from the fixture. It came back "Verified… 12.26 s over 8 runs".
+  - Then I switched to Hauler. The bar keeps the verdict but adds "This recipe's brain was made for the body you opened, so it won't drive this one", and Watch/Check disappear.
+  - That's honest, and a remix never inherits the claim (`remixOf`, `link.ts:646`).
+- **CSP:** unchanged and sound for a static site. `frame-ancestors` can't be set from a `<meta>` tag. That's acceptable while there are no account actions to clickjack.
 
-**1. The tour hands a newcomer a failure they didn't cause** (filed #212, `sev:medium`).
-- The tour's demo drives run inside the Playground with the goal tracker live. `endTour` (`src/main.ts:1853`) stops the demo but doesn't reset the world or call `trackGoal()`.
-- Measured with `goal()`: at the share sheet (t = 23 s), `started: true, remaining: 49.2`. At 74 s it says "Time's up! Press Reset to try again". There were 0 pad touches.
-- The banner's own promise ("the clock starts when you move") is broken by the product, not the person.
-- **What better looks like:** demo drives don't count, the handover resets, and the tour ends on "Now you drive". A2's e2e should assert `goal().started === false` after the tour.
+**3. Outside words that look like the verdict get through a deny-list** (evidence added to #163, `sev:low`).
+- What gets through: `sharedName()` catches "Verified", "Confirmed", `Ⓥⓔⓡⓘⓕⓘⓔⓓ` and spaced letters. Plain synonyms pass:
+  - "Proven on your device";
+  - "Lap time matched exactly ✅" (the ✅ is stripped, the words stay);
+  - "Tested on this computer";
+  - "🆗 Proven on this iPhone".
+- In the browser: a 664-character link named "Lap time proven on your device" opens with `Remixed from “Lap time proven on your device”` in the bar and the robot picker.
+- Each new word invites the next synonym.
+- **Better:** decide by *how outside text looks*, not *what it says*.
+  - The sender's words always render in one "named by the sender" style: quoted, regular weight, muted token.
+  - Only the page's verdict gets the bold ✓ and the verdict's position.
+  - A test can then assert where and how outside text renders.
 
-**2. A received link greets you with a rule, not an invitation** (judgment; no issue).
-- The first words a link recipient reads are "**Remixed from “Kheer”**: you're editing your own copy; that link won't change. To get a link to your copy, use Share recipe (the share button at the top)."
-- It says "remixed" before they've changed anything. It's 33 words about editing rights, and it takes 185 px (22%) of a portrait phone and 109 of 390 px (28%) in landscape, above the goal.
-- #79 fixed this for Offerings ("says what the visitor picked"). Plain links didn't get the same care.
-- **Better:** "**Kheer**, shared with you. Drive it, or change it and share your own." Put the editing rule after the first change ("This is your copy now; the link you got won't change"). That's the moment it becomes true.
+**4. After opening a link, the goal tip covers the builder's Close** (filed #214, `sev:medium`, a11y).
+- At 360×640 (and at 390×844 once the bar shows a verdict), open any link, open Build, and pick Scout or Hauler on a sensor world. The goal tip ("use the Sensor bot") draws over the sheet's header.
+- `elementFromPoint` at Close's centre returns `#goal-tip`, and a tap on Close times out.
+- Without a link, the header stays clear at 360×640, 390×844 and 412×915 in all four worlds.
+- **Better:** sheets sit above the banner, or the tip hides while a sheet is open.
 
-**3. Sharing stops at the clipboard** (judgment).
-- There's no `navigator.share` anywhere in `src/`. On a phone, "share" means: copy, leave the app, open a chat, paste. The OS share sheet (WhatsApp, Messages, AirDrop) is one tap and works on iOS Safari and Android Chrome. Keep Copy for desktop.
-- It's the cheapest step that turns "I made a thing" into "I sent a thing", and it's the payasam idea itself. Pair it with top change 2, so a win shares with its time.
-
-**4. Smaller notes.**
-- **A single tap on ▲ moves the robot about 6 mm,** which is invisible. Only holding drives (45 cm in 1 s). The hint says "Drive with the arrow pad" but never "hold". It's the same family as #201. "Hold an arrow to drive" would cost one word.
-- **The tour's toggles can only be tapped on their label or track.** That's fine for people, but tests must use the label (noted for QA).
-- **Kitchen language:** "Share recipe" and "Ingredients (parts)" work, because the plain word sits beside the kitchen word. "Taste test" still appears nowhere in the UI, so the kitchen's most distinctive idea is invisible. Name the challenge result "Taste test: 28.2 s" when top change 2 lands.
+**5. Stress: a running program for 6 minutes, with UI churn** (no issue).
+- The line-program Offering ran for 6 minutes at 4× throttle. At the 3-minute mark I added 30 rounds of Code/Build/Reset taps.
+- Heap went 10.3 → 10.8 MB (after GC), DOM nodes 853 → 863, and listeners stayed at 161. There was always 1 program worker.
+- RTF was 0.74–0.81 while the program ran (#80, unchanged). The lap was 28.216 s after every reset.
+- No leak.
 
 **Not covered this run:**
-- VoiceOver/TalkBack themselves (accessibility tree only).
-- WebKit.
-- The "Take on a challenge" and "Open something shared" starts (covered 12-06 A and 12-01 A).
+- Python escapes (held by #174's owner decision);
+- WebKit;
+- a real (unmocked) Hugging Face fetch, which is not allowed.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-07 14 PT (B, `ec2286d`): seventeenth security run, attacking #211 (a link that arrives whole but can't be read now names the part, and Share refuses links a receiver would reject), plus the remix loop's other attack surfaces. A 20,000-link mutation fuzz of the six Offerings (prototype keys, markup, huge numbers, type flips, hostile parents) gave 0 throws, 0 pollution and 0 echoes beyond 20-character ids. Every link that opened re-shared unchanged and as a remix, and round-tripped exactly, so sender and receiver agree. The `.mjz` export, `?env=` with a link and "Verified" after a body change all hold. A 6-minute running-program soak with 30× Code/Build/Reset churn stayed flat (heap 10.3 → 10.8 MB, 1 worker, lap 28.216 s every time). But the verdict-word filter is a deny-list: "Lap time proven on your device" shows as written (evidence on #163). On a phone, after opening a link, the goal tip covers the builder's Close button and takes its taps: filed #214 (`sev:medium`, a11y). Metrics: 2.15 s interactive, 3.88 s moving, RTF 1.00. Scores flat.
 - 2026-12-07 06 PT (A, `1110905`): seventeenth newcomer run, on the whole loop: the guided tour, building your own, sharing, opening the link fresh, remixing and re-sharing, the one A path no run had followed end to end. The remix loop is solid: build-your-own to a link takes 8 taps and 11 s, a fresh browser opens it in 3.4 s with no welcome screen, remixing and re-sharing takes 5 taps, two-level lineage is kept, and the banner links open in a new tab, so edits are safe. But the tour's own demo drive starts the Playground's 1:00 clock. A newcomer who finishes the tour (8 taps, about 22 s) and reads the share sheet gets "Time's up! Press Reset to try again." without ever driving: filed #212 (`sev:medium`). The receiver's first words are "Remixed from … you're editing your own copy" (22% of a portrait screen, 28% in landscape) before they've done anything. There's no native share sheet. Metrics: 2.54 s interactive, 4.43 s moving, RTF 1.00. Scores flat.
 - 2026-12-06 22 PT (C, `1110905`): sixteenth product/architecture run, on A10 Part 1 ("plug in your own agent") against the MuJoCo MCP servers that already exist. Those servers let experts' agents drive desktop MuJoCo. None hands a newcomer a phone link with a result the phone can check, which is Paya's ground. A 30-line Node harness built from the app's own pure modules (no app changes) validated, ran and scored agent-written recipes in 0.4–1.2 s (≈ 68× real time). The Line-track win time, 28.216 s, matched the 4×-throttled phone exactly, so program claims are proven across runtimes. Riskiest A10 assumption: that newcomers can run a local MCP server; proposed a one-hour test with two friends. `encodeShare()` happily encodes a link `parseState` rejects, and receivers are told to "check the whole link was copied": filed #209 (`sev:low`). Metrics (new script): 2.34 s interactive, 3.99 s moving, RTF 1.00. Scores flat; novelty has up-pressure.
 - 2026-12-06 14 PT (B, `ff349f5`): sixteenth security run, attacking #197 (a shared brain's website must be named and agreed to) from a link. All 12 hostile addresses held: look-alike, `huggingface.co.`-prefixed, percent-encoded, port, `nip.io`, 150-character and redirecting hosts. Each was asked about by its real (`xn--`) name, with 0 requests before the answer and 0 after a No, and numeric 127.0.0.1 forms were refused. A 30-cycle Watch/Check soak was flat (heap 7.7 → 10.0 MB, 0 workers left, every check verified). But "Give it a brain" follows redirects while receivers refuse them, so a brain behind a redirect is "added" and shared, then fails for everyone with "Check your connection": filed #205 (`sev:low`). Suggested: ask with the registrable domain first. Metrics: 1.55 s interactive, 2.81 s moving, RTF 1.00. Scores flat; security has up-pressure, held by #174.
@@ -139,4 +157,3 @@ Still standing:
 - 2026-12-01 14 PT (B, `731b03c`): eleventh security run, on what a link can make a phone *spend*. A memory soak of 60 humanoid ↔ rover switches with Watch/Stop is flat (WASM 17.6 MB, heap 8.6 MB, RTF 1.00). No false "Verified" under any load. But brain limits are checked one at a time. A within-limits brain (988k weights, 1000 Hz) makes "Check it" burn 5 minutes of full CPU and then blame the phone ("Didn't finish on this device"), and a 927k one drops the G1 to 3 fps while watching. Filed #158 (`sev:low`, security). `npm audit` reports its first high (`ws` via pyodide, Node only): filed #159 (`sev:low`). Metrics: 1.62 s interactive, 3.75 s moving (this morning's 4.68 s was the script), RTF 1.00. Scores flat.
 - 2026-12-01 06 PT (A, `731b03c`): eleventh newcomer run, on receiving a recipe and winning by ear. #149 confirmed: a humanoid link now stands still with an honest hint, and the body is framed. The paste box refuses a link followed by `.`, `)`, an emoji or a line wrap, and says `#s=` is missing when it isn't: filed #152 (`sev:medium`). Screen readers hear every move but never where the goal is, so the Playground can't be won by ear: filed #153 (`sev:medium`, a11y). Metrics: 2.01 s interactive, 4.68 s moving (+0.8 s, new script, to confirm), RTF 1.00. Scores flat. The 11-30 report was never delivered; its line below is rebuilt.
 - 2026-11-30 06 PT (A, `731b03c`): newcomer run on keyboard and screen-reader driving; its report PR never landed. Filed #150 (the on-screen pad ignores a click, Enter and Space, so screen-reader and switch users can't drive; `sev:medium`) and #151 (arrowing through Examples always loads the first, so "Follow a line" can't be reached by keyboard; `sev:medium`).
-- 2026-11-29 22 PT (C, `721dfdc`): tenth product/architecture run, on A7 part 5 (#145) as a stranger meets it. The core generalised cleanly (any body, model-hash fingerprint, plain refusals), and the G1 runs at 1.00 RTF (17 fps) at 4× throttle. But a humanoid link opens and the G1 collapses in 1.6 s, with "It fell over! Press Reset", no pad and no brain; the e2e test measures right after a reset and misses it. Filed #147 (`sev:medium`). In-browser G1 walking is now common (Metatron v1, nanoG1, realmimic), so only a phone-checked walk would be new. Design note: new link kinds under `v: 2` read as "broken" on older pages. Metrics steady (2.14 s interactive, 3.89 s moving, RTF 1.00). Scores flat.
