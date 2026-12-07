@@ -2,45 +2,34 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-06, 14 PT · `main` at `ff349f5` · focus **B: attack the system** (sixteenth B run).
+**This run:** 2026-12-06, 22 PT · `main` at `1110905` · focus **C: product, architecture and novelty** (sixteenth C run).
 
-- **`main` since the last B run (`96877cf`):**
-  - #197 (fix #60): a shared brain's website is named, and any website other than Hugging Face needs a yes first.
+- **`main` since the last C run (`f7ef962`):**
+  - #197 (fix #60): a shared brain's website is named and agreed to.
   - #200 (fix #70): a link's words never fill the error banner.
+  - #204 (fix #203): Watch never quotes a link's brain labels.
   - QA and critic reports.
-- Open: #204 (core, fix #203).
-- **Angle this run:**
-  - Attack #197's new question from a link: look-alike and disguised hosts, private-network names, ports, redirects, and whether anything is sent before the answer.
-  - Soak the Watch / Check-it loop for leaks.
-
-## Threat model (short, unchanged in shape)
-
-A link is untrusted input that carries a robot, parts (Hugging Face only), a program, a brain address, a claim and words. What it must never be able to do:
-1. run code outside the worker sandbox;
-2. contact a site the person hasn't agreed to;
-3. make Paya Sim say something false in its own voice ("verified");
-4. exhaust the phone (CPU, memory, storage);
-5. leave anything behind.
-
-Today:
-- (2) is the newly closed hole (#60).
-- (4) is still open from Python (#174).
-- (3) still has small leaks: #187, #163, #203.
+- No builder PR is open.
+- **Angle this run (no earlier C run covered it):** A10 Part 1, "Plug in your own agent".
+  - Is "cook with your own AI" new next to the MuJoCo MCP servers that already exist?
+  - What is the cheapest true test of it?
+  - Spiked: can an agent cook a recipe headlessly today, with the app's own modules, and does the phone agree with it?
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-assessed (B run). |
-| Quality | 6 | → | #197 and #200 are careful and well tested. But the attach and receive paths disagree on redirects, so a link "that includes this brain" fails for everyone who opens it (#205). |
-| Usefulness | 7 | → | Not re-assessed. #205 only affects brains not on Hugging Face, and alpha's brains are on Hugging Face. |
-| Accessibility | 7 | → | Not re-tested (B run). The new question is a native `confirm()`, which is accessible everywhere. |
-| Security | 6 | → (up-pressure) | #60 is closed and held against all 12 hostile addresses I tried: 0 requests before the answer, 0 after a No. Look-alikes show as `xn--`, and redirects are refused. #70 is closed. Held at 6 because a Python link can still crash the tab (#174, medium). |
+| Novelty | 7 | → (up-pressure) | Several MuJoCo MCP servers already let an agent drive a desktop sim (Python, 65 tools in one). None hands the result to a non-expert as a phone link, and none has a verdict the phone reproduces. Paya's does, exactly: a Node taste test said "Lap complete, 28.216 s", and the 4×-throttled phone said 28.216 s. It's held at 7 because none of this ships yet. |
+| Quality | 6 | → | The pure modules (spec, envs, controller, share) composed into a headless taste test with zero app changes. That's good boundaries. But `encodeShare()` encodes a state its own `parseState` rejects, and the receiver blames copying (#209). |
+| Usefulness | 7 | → | Not re-assessed beyond the spike. A win is still a dead end (top change 2). |
+| Accessibility | 7 | → | Not re-tested (C run). The metrics screenshot (tour step 2, Playground) looks right. |
+| Security | 6 | → | Unchanged. `npm audit` still shows the same 1 high (#159). Python can still crash the tab (#174). |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-06 (C, 22 PT) | 1110905 | 2.34 s‖ | 3.99 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 32 (lite mode) |
 | 2026-12-06 (B, 14 PT) | ff349f5 | 1.55 s‡ | 2.81 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
 | 2026-12-06 (A, 06 PT) | f7ef962 | 1.69 s‡ | 3.19 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
 | 2026-12-05 (C, 22 PT) | f7ef962 | 1.89 s‡ | 3.23 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
@@ -50,13 +39,14 @@ Today:
 | 2026-12-04 (B, 14 PT) | 974b6ab | 1.72 s‡ | 3.37 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 41 (lite mode) |
 | 2026-12-04 (A, 06 PT) | 1f69180 | 1.54 s‡ | 3.05 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 50 (lite mode) |
 | 2026-12-03 (C, 22 PT) | c16c2e2 | 2.44 s§ | 4.78 s§ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 24 (lite mode) |
-| 2026-12-03 (B, 14 PT) | f14a965 | 1.73 s‡ | 3.46 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 34–38 (lite mode) |
 
 ‡Median of 3 runs from an empty browser, after one cold run that isn't counted. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-- This run's three runs were 1.44 / 2.66, 1.57 / 2.86 and 1.55 / 2.81 s. The cold run was 1.46 / 2.72 s.
-- Transfer: 267,589 B JS (+233 B, #200), 10,928,122 B WASM (uncompressed, #27) and 11,283 B other.
-- Every request went to `localhost:4173`, with 0 off-site requests.
-- I checked the screenshot: the Playground, Scout, the goal flag and tour step 2 all look right.
+
+‖**New script this run.** The earlier one lived in a scratch folder that was cleared. It follows the method below, but it isn't comparable to the ‡ rows until it has a few runs behind it (as with 12-03's §).
+- This run's three runs were 3.01 / 4.69, 2.18 / 3.99 and 2.34 / 3.94 s. The cold run was 2.14 / 3.76 s.
+- Transfer: 268,108 B JS (+519 B, #204), 10,928,122 B WASM (uncompressed, #27) and 11,283 B other.
+- There were 0 off-site requests.
+- I checked the screenshot.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
@@ -66,83 +56,99 @@ Playwright Chromium (headless shell), `--use-gl=swiftshader`, a new browser per 
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Decide Python's runtime** (carried; **owner decision**, in #174).
-   - Pyodide is behind the last open way a link can crash the page (#174), plus #175, the only `npm audit` high (#159, re-checked this run: still 1 high), and 12.15 MB per first Run.
+   - Pyodide is behind:
+     - the last open way a link can crash the page (#174);
+     - #175;
+     - the only `npm audit` high (#159);
+     - 12.15 MB per first Run.
    - The options:
      - keep `js`;
      - drop `js`;
-     - a fixed-heap MicroPython build (198 KB gzipped, a half-day spike; 12-05 C).
-   - The security score stays at 6 until this is done.
-2. **Make a win go somewhere: the taste test** (carried from 12-06 A; experience lane, with the core lane for the link field).
+     - a fixed-heap MicroPython build (12-05 C).
+2. **Make a win go somewhere, and make the time checkable** (carried and sharpened by this run's spike).
    - After a win, offer "Challenge a friend", which shares the recipe with the time in it, and "Next challenge".
-   - It's the smallest loop that makes people send links to each other.
-3. **Give the experience lane the same fallback rule the core lane uses** (carried; **owner decision**).
-   - The core lane keeps fixing critic issues on its own (#197, #200, now #204).
-   - The experience lane has merged nothing since 11-29, while 20 `lane:ux` critic issues wait, 11 of them medium.
+   - This run showed that a program's win time reproduces exactly from Node to a throttled phone. So the shared time can be a **program claim**: "Lap in 28.2 s, check it on your phone." Today only a trained brain can carry one.
+   - It's the taste test the kitchen promises. It's also the loop that makes people send links, and the thing A10's agents would produce.
+3. **When A10 Part 1 is scheduled, make the first tool a taste test, not a robot maker** (new; **owner decision** on when).
+   - **The tool:** `taste_test(spec, program, world)` returns the verdict, the time and the link.
+   - **Why it's first:** an agent that can check its own recipe before handing it over is what no existing MuJoCo MCP server offers a non-expert. See the deep dive.
 
 Still standing:
-- **Pass the alpha exit test before beta takes lane time** (owner). That means the A5 brain on Hugging Face, the A6 box 2 call and the iPhone run.
-- **Write down how links age** (12-05 C §2).
+- **Give the experience lane the core lane's fallback rule** (owner). The experience lane has merged nothing since 11-29.
+- **Pass the alpha exit test before beta or A10 take lane time** (owner):
+  - the A5 brain on Hugging Face;
+  - the A6 box 2 call;
+  - the iPhone run.
+- **Write down how links age** (12-05 C §2). #209 is the first concrete symptom.
 - **Stop accidental closes** with a "Part of #N" rule (#33, #174).
-- Also open: #196, program claims, #34's interrupt handler, #187, #170 + #165, #171, #161 + #139, #26 + #193, #158, #159, #27.
+- Also open: #205, #201, #202, #196, #187, #170 + #165, #171, #161 + #139, #26 + #193, #158, #159, #27.
 
-## Deep dive: can a link still reach a website you didn't agree to?
+## Deep dive: is "cook with your own AI" new, and what's the cheapest real test?
 
-**1. #197's question holds.** I opened a Line track recipe whose brain address was hostile in 12 ways, and tapped **Watch it drive itself** at 390×844. Each one was answered once with No and once with Yes, and every off-site request was recorded.
+**1. The landscape: agents can already drive MuJoCo, but only for experts.**
+- Several MCP servers expose MuJoCo to Claude Desktop, Claude Code and other clients today:
+  - [robotlearning123/mujoco-mcp](https://lobehub.com/nl/mcp/robotlearning123-mujoco-mcp): Python, loads Menagerie robots;
+  - [mujoco-mcp-server](https://glama.ai/mcp/servers/Rongxuan-Zhou/mujoco-mcp-server): 65 tools, EGL/OSMesa rendering, video export.
+- Research systems go further:
+  - [SR-Platform](https://arxiv.org/pdf/2605.14700) generates a MuJoCo scene from a prompt and shows it in a browser;
+  - [SceneSmith](https://robohub.org/ai-agents-create-virtual-playgrounds-to-help-robots-get-crucial-training-data/) generates indoor worlds;
+  - [Text2Robot](https://pratt.duke.edu/news/text2robot/) designs bodies.
+- All of them assume a Python install and an expert at the other end, and their output is a file, a video or a scene on one machine.
+- **What none does:** hand the result to someone with no install as a link that opens on a phone, with a result the phone itself can check. That is Paya's ground (A3 + A4 + A6). So A10 Part 1 is only novel if it carries the *check* through. An agent that "makes a robot from a spec" is equal to the field, not ahead of it.
 
-| Brain address in the link | Asked? | Host as named | Sent before answer / after No |
-|---|---|---|---|
-| `huggingface.co/…` | no (known) | — | — |
-| `tracker.example` | yes | `tracker.example` | 0 / 0 |
-| `huggingface.co.tracker.example` | yes | in full | 0 / 0 |
-| `huggingface.co%2etracker.example` | yes | `huggingface.co.tracker.example` | 0 / 0 |
-| Cyrillic `а` look-alike | yes | `xn--huggingfce-6qi.co` | 0 / 0 |
-| Full-width `ｈｕｇｇｉｎｇｆａｃｅ.co` | no | becomes the real `huggingface.co` (harmless) | — |
-| `tracker.example:8443` | yes | `tracker.example` (port not shown) | 0 / 0 |
-| `192.168.1.1.nip.io` (resolves to the LAN) | yes | in full | 0 / 0 |
-| a 150-character `huggingface.co-aaa….tracker.example` | yes | in full | 0 / 0 |
-| a site that redirects to another | yes | refused after the Yes; the next site got nothing | 0 / 0 |
-| `2130706433`, `0x7f.1` (127.0.0.1 written as one number / in hex) | no | refused as a private network | 0 / 0 |
+**2. Spike: an agent's taste test needs zero new app code, and the phone agrees with it to the millisecond.**
 
-- A Yes is remembered only until the page reloads, and every new link reloads the page (`src/main.ts:273-274`), so one link's Yes can't carry over to another.
-- Parts are downloaded only from Hugging Face (`linkProblem`, `src/ui/shareIngredientModel.ts:111-123`).
-- The page has no `innerHTML` anywhere, and the CSP keeps program workers to `connect-src 'self'`.
-- So point (2) of the threat model is closed for links.
+I wrote a 30-line harness in a scratch folder. It imports only `src/robot/spec`, `src/envs`, `src/control/controller`, `src/share/link` and `src/physics/engine`, and runs in Node with no DOM. It's what an MCP `taste_test` tool would do:
+- validate the spec;
+- build the world;
+- run the program with `InlineBrain` and `GoalTracker`;
+- encode the link.
 
-**What better looks like (not filed: a design choice).** The question shows the whole host name. So `huggingface.co.tracker.example` and a 150-character `huggingface.co-…` both *start* with the name a newcomer trusts. Browsers solve this by stressing the part that decides who owns the site (the registrable domain). Three suggestions:
-- Ask "…on **tracker.example** (huggingface.co.tracker.example)", with the registrable domain first.
-- Show a port other than 443.
-- When the design system's dialog replaces `confirm()` (12-06 A §4), make that part bold.
+| Recipe the "agent" wrote | Node verdict | Node wall time | Link | Opened on the phone (390×844, 4× throttle) |
+|---|---|---|---|---|
+| Sensor bot + "Follow a line" on Line track | **success, 28.216 s** | 0.42 s (≈ 68× real time) | 676 chars | one tap (**Run its program**) → **"Lap complete! Time: 28.2 s"**, `goal().time` = **28.21599999999513**, identical to Node |
+| Drive straight in Playground | fail (time out) | 0.45 s | 302 chars | same course, still running at 28 s of 60 |
+| "Avoid obstacles" in Maze | fail (time out) | 1.18 s | 762 chars | same, still running at 27 s of 120 |
+| Wheels `tank_tread` | refused: *"There's no wheel size called "tank_tread". Choices: …"* | — | — | — |
+| No sensors + line program | never starts | 0.76 s | 668 chars | Run → *"Line 8: There's no sensor called "line_left". This robot has no sensors (add some in the builder)."* |
 
-**2. The attach and receive paths disagree on redirects (filed #205, `sev:low`, core).** This was repro'd with a real local HTTPS server: `files.example` answers 302 to `cdn.files.example`, using Chromium host-resolver rules.
-- The sharer pastes the `files.example` address into "Give it a brain". It's fetched with the default `redirect: "follow"` (`src/policy/watch.ts:36-39`).
-- They get "Brain added" and "Whoever opens one gets exactly this file, or nothing", and it drives.
-- Every receiver says Yes and is refused by #197's `redirect: "error"` (`src/policy/fetch.ts:163-165`), with *"Check your connection and try again"*. Retrying fails the same way. The sharer's own link fails too.
-- *Screenshot checked:* the receiver's toast over the Line track.
-- **What better looks like:** apply the receiver's rule at "Add brain" and say plainly that this address can't go in a link. Give the redirect refusal its own message that doesn't blame the receiver's network.
+*Screenshots checked:* the opened recipe shows "Run its program" over the Line track, and after the win the banner reads "Lap complete! Time: 28.2 s".
 
-**3. The Watch / Check-it loop doesn't leak.** On one page at 4× throttle I ran 30 cycles. Each was Watch, then 1.5 s of driving, then Stop, then Check it: cancelled after 2 s, or every fifth one run to its verdict.
+What this means:
+- **The architecture has earned A10 Part 1.**
+  - Module boundaries held: the pure modules compose headlessly as CLAUDE.md intends.
+  - The spec validator's messages are already written so an agent can act on them.
+  - A full challenge is judged in under 1.2 s, so an agent can iterate tens of times a minute on a laptop.
+- **Programs are as deterministic as brains**, from Node V8 to Chromium's QuickJS worker under throttle. This backs 12-04 C's program-claims proposal with a cross-runtime number, not just 1× vs 4× in one browser.
+- **The riskiest assumption in A10 is not technical.** It's that a person who can't build a robot can run a local MCP server. Part 1's audience is people who already use Claude Code or Cursor, which is not the newcomer the mission names.
+- **Cheapest test (an hour, owner):** give two non-robotics friends the `ingredient-skill.md` checker route that already ships under `tools/`, and ask each to get one part into the app with their own AI. Count where each gets stuck. If the local-Node step stops them, Part 1's CLI/MCP shape is wrong for the mission. Part 2's in-browser path (or the agent writing the link directly, with the taste test done on the phone when it opens) matters more.
 
-| After cycle | JS heap (after GC) | DOM nodes | Listeners | Workers left | RTF / fps |
-|---|---|---|---|---|---|
-| 0 | 7.7 MB | 877 | 148 | 0 | 0.90 / 10 (warming up) |
-| 10 | 9.9 MB | 907 | 161 | 0 | 1.00 / 54 |
-| 20 | 9.9 MB | 904 | 161 | 0 | 1.00 / 45 |
-| 30 | 10.0 MB | 907 | 161 | 0 | 1.00 / 35 |
+**3. A link the sender's code can produce, but no receiver can open (filed #209, `sev:low`, core).**
+- My first spike run wrote `language: "js"`. `encodeShare()` encoded it without complaint.
+- Every receiver got *"This link is broken or incomplete… check the whole link was copied"*, though it arrived whole. About 20 `parseState` exits after a clean decode give the same copy-blaming words. Only a newer `v` gets an honest message.
+- Today the UI never produces such a link. But A10's CLI would, and so would any future added value opened on an older page (the 12-05 C link-ageing question).
+- **What better looks like:**
+  - "damaged in transit" and "arrived whole but unreadable" get different words;
+  - `shareUrl()` round-trips through `parseState` before handing out a link.
 
-- All 6 full checks said "Verified on this device", each in 1.1–1.5 s, with 0 page errors in 133 s.
-- The fps drift (54 → 35) is within the run-to-run spread seen in the metrics table. It's worth a longer look only if it repeats.
+**4. Plan and architecture notes for the next year.**
+- **Order inside A10 Part 1:**
+  1. the taste-test tool;
+  2. the cooking skill;
+  3. the MCP wrapper.
 
-**4. Re-checked.**
-- `npm audit`: the same 1 high (#159).
-- I didn't re-probe #200's banner, because QA covered it today (pass with notes, #203 → PR #204).
+  The CLI and MCP are thin shells over (1).
+- **The share format will gain writers other than this page:** agents, scripts, and later the owner's Python tools. Publish `parseState`'s rules as a JSON Schema generated from the code, so an agent validates before it shares. It's cheap, and it pins the format's longevity in a testable artifact.
+- **Cut or defer:** A10 Part 2's in-app key box until the exit test passes, as drafted. Nothing here argues for moving it earlier.
 
 **Not covered this run:**
-- Hugging Face's own redirects (testing them would mean probing an outside service).
-- WebKit's `confirm()` rendering of a long host.
-- A Python link after #192 (unchanged, #174).
+- Running a real MCP client: that's an owner check per A10.
+- WebKit.
+- Bundle-weight changes (none since 12-05).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-06 22 PT (C, `1110905`): sixteenth product/architecture run, on A10 Part 1 ("plug in your own agent") against the MuJoCo MCP servers that already exist. Those servers let experts' agents drive desktop MuJoCo. None hands a newcomer a phone link with a result the phone can check, which is Paya's ground. A 30-line Node harness built from the app's own pure modules (no app changes) validated, ran and scored agent-written recipes in 0.4–1.2 s (≈ 68× real time). The Line-track win time, 28.216 s, matched the 4×-throttled phone exactly, so program claims are proven across runtimes. Riskiest A10 assumption: that newcomers can run a local MCP server; proposed a one-hour test with two friends. `encodeShare()` happily encodes a link `parseState` rejects, and receivers are told to "check the whole link was copied": filed #209 (`sev:low`). Metrics (new script): 2.34 s interactive, 3.99 s moving, RTF 1.00. Scores flat; novelty has up-pressure.
 - 2026-12-06 14 PT (B, `ff349f5`): sixteenth security run, attacking #197 (a shared brain's website must be named and agreed to) from a link. All 12 hostile addresses held: look-alike, `huggingface.co.`-prefixed, percent-encoded, port, `nip.io`, 150-character and redirecting hosts. Each was asked about by its real (`xn--`) name, with 0 requests before the answer and 0 after a No, and numeric 127.0.0.1 forms were refused. A 30-cycle Watch/Check soak was flat (heap 7.7 → 10.0 MB, 0 workers left, every check verified). But "Give it a brain" follows redirects while receivers refuse them, so a brain behind a redirect is "added" and shared, then fails for everyone with "Check your connection": filed #205 (`sev:low`). Suggested: ask with the registrable domain first. Metrics: 1.55 s interactive, 2.81 s moving, RTF 1.00. Scores flat; security has up-pressure, held by #174.
 - 2026-12-06 06 PT (A, `f7ef962`): sixteenth newcomer run, on winning the challenges by hand on a phone, the one core journey no A run had finished past the Playground. All four worlds load, read clearly and fit at 390×844. The Maze can be escaped with the pad: a scripted driver that knew the route and tapped won in 25 s, but needed 77 presses. One that held the arrow and let go when lined up (as a person does) never passed the third corner in 2:00, because a 250 ms press turns Scout ~85°: filed #201 (`sev:medium`, a11y). The banner tells you the Maze and Line track "need" a sensor, and keeps saying so under "You escaped the maze!": filed #202 (`sev:low`). A win is a dead end: no next step, no way to share the time, and "taste test" is still nowhere in the UI (top change 2). Metrics: 1.69 s interactive, 3.19 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 22 PT (C, `f7ef962`): fifteenth product/architecture run, on what Python and links cost over time. A first Python Run downloads 12.15 MB (more than the whole site), while no Python example imports anything, and Pyodide now carries every open sandbox fault (#174, #175, #159). A MicroPython-WASM spike is 1/30 the size (198 KB gzipped), loads in 15 ms and runs the examples, but its npm build grows to 2 GB and keeps `js`, so it needs Paya's own fixed-heap build: proposed as a half-day spike next to the #174 decision (evidence on #174 and #27). Real links are 223–893 characters, and Blocks links 1,145–1,588 (they carry blocks and code). There's no QR code. Unknown link fields are dropped silently, and a remix loses them: proposed a written rule before the first additive field. No issues filed. Metrics: 1.89 s interactive, 3.23 s moving, RTF 1.00. Scores flat.
@@ -163,4 +169,3 @@ Still standing:
 - 2026-11-30 06 PT (A, `731b03c`): newcomer run on keyboard and screen-reader driving; its report PR never landed. Filed #150 (the on-screen pad ignores a click, Enter and Space, so screen-reader and switch users can't drive; `sev:medium`) and #151 (arrowing through Examples always loads the first, so "Follow a line" can't be reached by keyboard; `sev:medium`).
 - 2026-11-29 22 PT (C, `721dfdc`): tenth product/architecture run, on A7 part 5 (#145) as a stranger meets it. The core generalised cleanly (any body, model-hash fingerprint, plain refusals), and the G1 runs at 1.00 RTF (17 fps) at 4× throttle. But a humanoid link opens and the G1 collapses in 1.6 s, with "It fell over! Press Reset", no pad and no brain; the e2e test measures right after a reset and misses it. Filed #147 (`sev:medium`). In-browser G1 walking is now common (Metatron v1, nanoG1, realmimic), so only a phone-checked walk would be new. Design note: new link kinds under `v: 2` read as "broken" on older pages. Metrics steady (2.14 s interactive, 3.89 s moving, RTF 1.00). Scores flat.
 - 2026-11-29 14 PT (B, `742fbc3`): tenth security run, attacking #142 (the settle check that fixed #133). Fast kicks are all refused, with honest words, and the check re-runs on every rebuild. But a pre-loaded spring with heavy `damping` barely moves in the 0.5 s window, then lifts the rover 25 cm or flips it wheels-up within 6 s, in the builder and through a shared link (browser-confirmed). Filed #144 (`sev:medium`, security). `qpos_rel` is bounds-checked. 0 third-party requests, `npm audit` 0. Metrics steady (2.17 s interactive, 3.91 s moving, RTF 0.98). Scores flat.
-- 2026-11-29 06 PT (A, `3bb2b72`): tenth newcomer run, on "Build your own" cold. Build → drive → share → open fresh works: 7 taps, and a self-built robot reached the circle in 4.6 s. But nothing you make survives a reload, a phone tab discard, or a peek at an Offering (that one overwrites the history entry). Filed #139 (`sev:medium`). A template tap wipes the name, colour and parts with no undo: filed #140 (`sev:low`). Add an ingredient is a file picker only, a dead end on a phone. Metrics steady (2.12 s interactive, 3.97 s moving, RTF 1.00). Scores flat.
