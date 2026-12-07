@@ -39,7 +39,7 @@ import { compareEngine, type VerifyOutcome } from "./share/version";
 const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measured from the world's standard starting spots, so it can't be checked.";
 import { recipeMjz } from "./share/mjz";
 import { sharedName } from "./share/outsideText";
-import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
+import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, makeShareLink, shareProblem, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
 import type { IngredientRef, ClaimedResult, PolicyRef, WeightFormat } from "./share/link";
 import type { HumanoidReply } from "./policy/humanoidTrial";
 import type { PolicyClaimReply, PolicyClaimRequest, PolicyParseReply, PolicyRolloutReply, PolicyRolloutRequest } from "./policy/testHooks";
@@ -1536,8 +1536,11 @@ async function main(): Promise<void> {
         const core = snapshot();
         if (typeof core === "string") return { ok: false, reason: core };
         const state = remixOf(core, opened);
-        const url = await shareUrl(siteUrl(), state);
-        const parent = state.parent ? { name: coreName(state.parent), url: await shareUrl(siteUrl(), state.parent) } : null;
+        // Never hand out a link the other side can't open (#209).
+        const made = await makeShareLink(siteUrl(), state);
+        if (!made.ok) return made;
+        const url = made.url;
+        const parent = state.parent && !shareProblem(state.parent) ? { name: coreName(state.parent), url: await shareUrl(siteUrl(), state.parent) } : null;
         return { ok: true, url, remixOf: parent };
       },
       makeModelFile: () => {
