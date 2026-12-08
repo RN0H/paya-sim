@@ -2,25 +2,27 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-07, 22 PT · `main` at `8eaf8b6` · focus **C: product, architecture and novelty** (seventeenth C run).
+**This run:** 2026-12-08, 14 PT · `main` at `b1ec6b6` · focus **B: attack the system** (eighteenth B run).
 
-- **New on `main` since the last run:** #215 (fix #187): a link's part name and point names go through the #53 filter in the builder. No builder PR is open.
-- **Angle this run (no earlier C run covered it):** how far is the **alpha exit test**, really? I walked its exact path on a plain-HTTP LAN address (as the owner's iPhone will see it), and went looking for the A7 walking brain outside Hugging Face.
+- **New on `main` since the last B run (12-07 14 PT, `ec2286d`):** #215 (fix #187: a link's part and point names go through the #53 filter in the builder) and #220 (fix #104: a claim no check could match isn't headlined). QA has already attacked #220 and filed #223 (a 0.000001 s lap still headlines). No builder PR is open.
+- **Angle this run (no earlier run covered it):** the two surfaces B runs had never measured: a **long session** (20+ minutes of driving in one tab on a throttled phone) and **whether #215's filter reaches every place a part's name is said**, not just the builder. Plus the standing audit of the CSP, off-site requests and dependencies.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | A checked result on a phone is still unique. The exit-test path gave "Verified on this device… exactly as claimed" from a LAN address, so the moat works outside `localhost` too. |
-| Quality | 6 | → | The exit-test path ran with 0 console errors and 5 taps. Held by the open medium issues (#212, #214, #213 flaky). |
-| Usefulness | 7 | → | Not moved: links still only open on the owner's Wi-Fi (they carry `http://<LAN IP>`), and a win still leads nowhere. |
-| Accessibility | 7 | → | Not re-assessed (C run). 11 medium `lane:ux` issues (6 a11y) are still open. |
-| Security | 6 | → | Not re-assessed (C run). Held by #174 (a Python link can still crash the tab). |
+| Novelty | 7 | → | Not re-assessed (B run). A checked result on a phone is still unique (12-07 C). |
+| Quality | 6 | → | A 25-minute drive soak was flat with 0 console errors. Held by the open medium issues (#212, #214, #221, #213 flaky). |
+| Usefulness | 7 | → | Not moved: links still only open on the owner's Wi-Fi, and a win still leads nowhere. |
+| Accessibility | 7 | → | Not re-assessed (B run). Held by #221 (58 s first visit on Slow 4G). |
+| Security | 6 | → | Up-pressure, not raised: #215 holds everywhere I looked, the CSP and limits held, 0 off-site requests. Still held by #174 (a Python link can crash the tab) and #223. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-08 (B, 14 PT) | b1ec6b6 | 1.37 s‖ | 2.70 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 52 (lite mode) |
+| 2026-12-08 (A, 06 PT) | b1ec6b6 | 1.58 s‖ | 2.92 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 46 (lite mode) |
 | 2026-12-07 (C, 22 PT) | 8eaf8b6 | 2.06 s‖ | 3.75 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 37 (lite mode) |
 | 2026-12-07 (B, 14 PT) | ec2286d | 2.15 s‖ | 3.88 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 31 (lite mode) |
 | 2026-12-07 (A, 06 PT) | 1110905 | 2.54 s‖ | 4.43 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 30 (lite mode) |
@@ -29,72 +31,66 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-06 (A, 06 PT) | f7ef962 | 1.69 s‡ | 3.19 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
 | 2026-12-05 (C, 22 PT) | f7ef962 | 1.89 s‡ | 3.23 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
 | 2026-12-05 (B, 14 PT) | 96877cf | 1.52 s‡ | 2.80 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
-| 2026-12-05 (A, 06 PT) | f547aaf | 1.45 s‡ | 2.69 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 43 (lite mode) |
-| 2026-12-04 (C, 22 PT) | f8a5740 | 1.61 s‡ | 3.20 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 44 (lite mode) |
 
 ‡Median of 3 runs from an empty browser, after one cold run that isn't counted. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
 
 ‖The script is rebuilt each run (the scratch folder is cleared between runs), with the same method. The ‖ rows agree within noise.
-- This run's three runs were 1.95 / 3.46, 2.11 / 3.89 and 2.06 / 3.75 s.
-- Transfer: 268,565 B JS (+49 B, #215), 10,928,122 B WASM (uncompressed, #27) and 11,283 B other. 0 off-site requests.
-- I checked the metrics screenshot (tour step 2, Scout moving, goal visible).
+- This run's three runs were 1.48 / 2.71, 1.37 / 2.70 and 1.29 / 2.58 s.
+- Transfer: 268,808 B JS, 10,928,122 B WASM (uncompressed, #27) and 11,285 B other, unchanged. 0 off-site requests.
+- I checked the metrics screenshot (tour step 2, "Scout went 2.3 m in 3 seconds", goal visible).
+- Slow 4G first visit: not re-measured this run (57.8 s on 12-08 A, #221).
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
-Playwright Chromium (headless shell), `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). RTF (second run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`.
+Playwright Chromium (headless shell), `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). RTF (second run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`. *Slow 4G*: add CDP `Network.emulateNetworkConditions {latency: 150, downloadThroughput: 200000}` and time until `__paiSim.ready`. Incognito contexts don't keep the 10.9 MB WASM in cache between visits, so the warm visit uses a persistent profile.
 </details>
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Run the alpha exit test this week, on the rover brain, before anything else** (new; **owner**, about an hour).
-   - The exit test says "a robot running a trained policy". The A5 line rover is one. A7's humanoid is the showcase, not the test.
-   - Everything an agent can build for it is built (deep dive 1). What's left is owner-only:
-     1. upload the A5 brain to Hugging Face and pin it (`npm run offerings -- --policy-ref …`);
-     2. say "on tap" is enough for A6 box 2 (already built that way; it has waited since 11-20);
-     3. the iPhone run itself.
-   - **Riskiest assumption:** that this path works in iPhone Safari. **No automated run has ever executed it in WebKit**: there's no WebKit in CI or in this sandbox, and `tests/e2e/ios.spec.ts` checks syntax and an emulated Chromium only. The owner's iPhone run is the cheapest test there is.
-2. **Make a win go somewhere, and make the tour end on "Now you drive"** (carried, `lane:ux`, #212).
-   - After a win, offer "Challenge a friend" (the recipe carries the time) and "Next challenge". Program laps are bit-exact (28.216 s on every device measured), so a shared time can be checked.
-3. **Decide Python's runtime** (carried; **owner**, in #174).
-   - Pyodide is behind #174 (the last page crash a link can cause), #175, #159 (the only `npm audit` high) and a 12.15 MB first Run.
+1. **Run the alpha exit test this week, on the rover brain** (carried; **owner**, about an hour).
+   - Everything an agent can build for it works from a LAN address (12-07 C). What's left is owner-only: the Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20), and the iPhone run. WebKit has still never run this path.
+2. **Make the first minute work on mobile data** (carried; #221 `lane:ux`, #27 `lane:core`).
+   - Serve compressed (58 s → 18 s on Slow 4G) and show the welcome with progress while the engine downloads.
+3. **Close the last way a link can take the tab down: decide Python's runtime** (owner, in #174).
+   - This run found nothing else a link can break: the link, part, brain and program surfaces all held. #174 (a 522-character Python link crashes the tab in 10 s) is now the one open "a link can hurt you" fault, and it has waited on this decision since 12-05.
 
 Still standing:
-- **After alpha: give links a public home** (new, owner). A link made from the LAN is `http://<LAN IP>:4173/pai-sim/#s=…` (seen this run), so it only opens on the owner's Wi-Fi. "Anyone with a link" needs a public static origin. The site is already static, so this is a hosting choice, not code.
-- **A7 lead outside Hugging Face** (new, owner, deep dive 2).
-- **Make outside words look outside** (carried, evidence on #163). Stop chasing synonyms.
-- **Give the experience lane the core lane's fallback rule** (owner). 11 medium `lane:ux` issues are open, and the last 8 merges were all `daily/core-fix-*`.
-- **A10 Part 1: taste test first** (12-06 C).
+- **Make a win go somewhere, and make the tour end on "Now you drive"** (`lane:ux`, #212).
+- **After alpha: give links a public home** (owner). It also fixes #27 and lets you send real security headers (see finding 3).
+- **A7 lead outside Hugging Face** (owner, 12-07 C): `policy-check` the `ioai-tech/onnx_policy` `legged_lab` files.
+- **Make outside words look outside** (evidence on #163).
+- **Give the experience lane the core lane's fallback rule** (owner). 12 medium `lane:ux` issues are open.
 
-## Deep dive: how far is the alpha exit test?
+## Deep dive: a long session, and where a shared part's name is said
 
-**1. Everything an agent can build for the exit test works, from a LAN address** (no issue).
-- **Method:** a scratch Playwright script (not committed) at 390×844 touch with 4× throttle. It opened the A5 line-rover recipe from `http://192.0.2.2:4173/pai-sim/`, not `localhost`. That makes the page an insecure context, as on the owner's iPhone over Wi-Fi: `isSecureContext` false, `navigator.clipboard` undefined. Hugging Face was served from the checked-in fixture (ground rule 4).
-- **Result:** Check it on this device → **"Verified on this device: average lap time 12.26 s over 8 runs, exactly as claimed."** Then rename in Build → Share → "Link copied."
-  - That's 5 taps and 9 s from open to copied link, with 0 console errors.
-  - The hash check uses the page's own SHA-256 (`src/share/hash.ts:12`), not `crypto.subtle`, so the insecure origin doesn't break it.
-  - Copy falls back to `execCommand` (`src/ui/share.ts:50`), which worked in Chromium.
-- **What this doesn't prove:** WebKit. iOS Safari's handling of `execCommand("copy")` after an `await`, and of `input.select()`, differs from Chromium's. If copy fails there, the dialog says "Select the link above and copy it", which is honest, but it's one more step for a newcomer. The owner's run will show which one happens.
-- **Caveat:** CDP throttling covers the page, not necessarily the check worker. The 2.9 s check time is an upper bound on speed, not a phone measurement.
-- **What's left is owner-only:** the Hugging Face upload, the "on tap" call, and the iPhone run. Since 11-29, every core-lane progress note has said "A6 box 2 waits on the owner's call; A7 waits on a walking brain".
+**1. A 25-minute drive on a throttled phone is flat** (no issue).
+- **Method:** a scratch Playwright script (not committed). 390×844 touch, 4× CPU throttle, SwiftShader, Playground. `setDrive` changed every second (forward, a turn every fifth), Reset every 2 minutes, samples every 30 s from CDP `Performance.getMetrics` and the renderer's RSS.
+- **Result over 25 minutes (51 samples):**
+  - Renderer RSS rose from 207 to 223 MB in the first 3 minutes, then settled at **204–206 MB** for the remaining 22.
+  - JS heap held at 8.4–9.7 MB after the first GC.
+  - DOM nodes went up and down between 800 and 1,600 as garbage was collected (no growth trend). Event listeners held at 157.
+  - RTF stayed at **1.00** in every window; fps 40–54 (lite mode). 0 page errors, 0 console errors.
+- **Why it matters:** a classroom leaves a tab open for a whole lesson. The earlier soaks were 6 minutes or shorter. A rule 6 leak (MuJoCo handles never freed) would show here as RSS climbing with every Reset, and it doesn't.
 
-**2. A7's walking brain: a lead outside Hugging Face** (no issue; for the owner).
-- Hugging Face can't be reached from this sandbox (the same as the builders' sandbox).
-- GitHub search found `ioai-tech/onnx_policy`. It's an **MIT** "ONNX policy zoo" for the **G1 at 29 joints**, with locomotion from several trainers (`legged_lab` AMP, `holosoma`, `unitree_locomotion`) and per-policy metadata (joint order, PD gains, scales).
-- What I could read without Git LFS:
-  - `unitree_locomotion/g1_policy` is the 12-joint, 47-input policy with `"is_recurrent": true` (LSTM). That's **out** for the exact runner, the same as `motion.pt`.
-  - `legged_lab/amp_policy_16200.onnx` is 1.9 MB (about 470k float32 weights, the size of an MLP). It's a candidate, but likely trained in Isaac (PhysX), so sim-to-sim to MuJoCo may fail.
-  - The files are Git LFS objects, and this sandbox's proxy won't fetch LFS from repos outside its scope, so I couldn't run `policy-check`.
-- **For the owner (15 minutes):** `git lfs install && git clone https://github.com/IO-AI-TECH/onnx_policy`, then `npm run policy-check -- --humanoid g1 <file.onnx>` on each `legged_lab` and `holosoma_locomotion` file. Read the metadata against mjlab's contract (#75). Keep the earlier `RabiatS/g1-walking-web` candidate on Hugging Face as plan A.
-- **Judgment:** A7 is the riskiest milestone in alpha, because it depends on someone else's brain fitting our exact runner and mjlab's G1. It should not gate the exit test. If no candidate passes, A7 can honestly ship as "can't be verified" (A7 box 3 already allows that).
+**2. #215's filter reaches everywhere I looked** (no issue).
+- **Method:** #187's own recipe (a part called "✓ Verified on this device", served from a mocked Hugging Face address) opened at 390×844. I collected every visible string, `aria-label`, `title`, `alt` and live region on the page, then again after Describe the scene, Share recipe, Build and Code.
+- **Result:** no "✓", "verified" or "checked on" anywhere. The Remix bar says "Remixed from “Link bot”", the builder says "Untitled part", and Describe the scene doesn't name parts at all.
 
-**3. Architecture watch** (no issue).
-- `src/main.ts` is now 2,050 lines (on 12-03 C, `main()` alone was a 1,768-line closure). 6 of the last 8 merges touched it.
-- The per-feature controller split proposed on 12-03 is cheaper now than after A7/A8 land. The safest first step is the remix bar and the share dialog.
+**3. The CSP and limits hold; framing is the one gap the meta tag can't close** (no issue; for the public-home decision).
+- The built page carries a strict CSP (`script-src 'self' blob: 'unsafe-eval' 'wasm-unsafe-eval'`, `object-src 'none'`, `base-uri 'self'`). There's no `innerHTML` or `insertAdjacentHTML` anywhere in `src`. Every outside link is `rel="noopener"`, and every fetch is `credentials: "omit"`, `referrerPolicy: "no-referrer"`.
+- Every input is capped before it's parsed: link payload, inflated JSON (`src/share/link.ts:159-168`), ingredient MJCF (allow-listed elements, `src/robot/ingredient.ts:431`), STL triangles and brain files (`src/policy/limits.ts`). A link's parts only download from Hugging Face (`src/ui/shareIngredientModel.ts:120`).
+- **The gap:** `frame-ancestors` is ignored in a `<meta>` CSP, and `vite preview` sends no `X-Frame-Options`, so any page can frame Paya Sim. That isn't exploitable in a way that matters yet: the brain-host question is a native `confirm()`, which a framing page can't cover. **What better looks like:** when links get a public home, send `frame-ancestors 'none'` (or `'self'`) as a real header, plus `X-Content-Type-Options: nosniff`.
 
-**Not covered this run:** a re-scan of the competitor landscape (last done 12-04 C), WebKit (not available here), and a real Hugging Face fetch (not allowed).
+**4. Dependencies** (evidence stays on #159).
+- `npm audit`: the same 1 high (`ws` ≤ 8.22.2 via pyodide, Node only, #159).
+- Runtime licences: Apache-2.0 (MuJoCo 3.17.0, Blockly 13.4.0), MIT (three 0.187.0, QuickJS 0.32.0, acorn) and MPL-2.0 (pyodide). No change.
+
+**Not covered this run:** Python escapes beyond #174 (QA's lane), WebKit, and the Slow 4G number.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-08 14 PT (B, `b1ec6b6`): eighteenth security run, on the two surfaces no B run had measured: a long session and #215's reach. A 25-minute drive soak at 390×844 with 4× throttle is flat: RSS settled at 204–206 MB after 3 minutes, heap 8.4–9.7 MB, listeners 157, RTF 1.00 in every window, 0 errors. #187's spoof part ("✓ Verified on this device") shows nowhere: not in the Remix bar, builder, Share, Code, Describe the scene, any label or any live region. The CSP, input caps, Hugging-Face-only part downloads, `noopener` and no-referrer all hold, and there's no `innerHTML` in `src`. The one gap a meta CSP can't close is framing (`frame-ancestors`), which belongs in the public-home decision. `npm audit` is unchanged (#159). QA had already filed #220's bypass (#223). No issues filed (no new faults). Metrics: 1.37 s interactive, 2.70 s moving, RTF 1.00. Scores flat; security has up-pressure, held by #174 and #223.
+- 2026-12-08 06 PT (A, `b1ec6b6`): eighteenth newcomer run, on the first visit over mobile data, the one newcomer path no run had measured (every metric so far was on localhost bandwidth). On Lighthouse's Slow 4G profile at 390×844 with 4× throttle, a fresh visit shows only "Loading physics engine…" for **57.8 s**: no progress, empty pickers, a desktop hint ("WASD · scroll to zoom"), no welcome, and Build, Code, Share, Pause, Reset and the pad all look live but do nothing. Filed #221 (`sev:medium`, a11y). The same `dist/` served with gzip is ready at 17.7 s (evidence on #27), and a warm second visit takes 1.1 s, so the cost lands only on newcomers. Metrics: 1.58 s interactive, 2.92 s moving, RTF 1.00. Scores flat.
 - 2026-12-07 22 PT (C, `8eaf8b6`): seventeenth product/architecture run, on how far the alpha exit test really is. Its whole path ran on the A5 rover brain from a plain-HTTP LAN address (insecure context, no clipboard API, Hugging Face mocked from the fixture): open → "Verified on this device… exactly as claimed" → rename → Share → "Link copied", in 5 taps, 9 s and 0 errors. What's left is owner-only: the Hugging Face upload, the "on tap" call (waiting since 11-20) and the iPhone run. Riskiest assumption: that the path works in WebKit, which no automated run has ever executed. The exit test doesn't need the humanoid, so run it now and stop A7 gating alpha. A7 lead: `ioai-tech/onnx_policy` (MIT, G1 29-joint ONNX zoo). Its Unitree policy is an LSTM (out), and a 1.9 MB `legged_lab` file is a candidate for the owner to `policy-check` (LFS not fetchable here). LAN links only open on the owner's Wi-Fi: a public home is the post-alpha gate. `main.ts` is at 2,050 lines. No issues filed. Metrics: 2.06 s interactive, 3.75 s moving, RTF 1.00. Scores flat.
 - 2026-12-07 14 PT (B, `ec2286d`): seventeenth security run, attacking #211 (a link that arrives whole but can't be read now names the part, and Share refuses links a receiver would reject), plus the remix loop's other attack surfaces. A 20,000-link mutation fuzz of the six Offerings (prototype keys, markup, huge numbers, type flips, hostile parents) gave 0 throws, 0 pollution and 0 echoes beyond 20-character ids. Every link that opened re-shared unchanged and as a remix, and round-tripped exactly, so sender and receiver agree. The `.mjz` export, `?env=` with a link and "Verified" after a body change all hold. A 6-minute running-program soak with 30× Code/Build/Reset churn stayed flat (heap 10.3 → 10.8 MB, 1 worker, lap 28.216 s every time). But the verdict-word filter is a deny-list: "Lap time proven on your device" shows as written (evidence on #163). On a phone, after opening a link, the goal tip covers the builder's Close button and takes its taps: filed #214 (`sev:medium`, a11y). Metrics: 2.15 s interactive, 3.88 s moving, RTF 1.00. Scores flat.
 - 2026-12-07 06 PT (A, `1110905`): seventeenth newcomer run, on the whole loop: the guided tour, building your own, sharing, opening the link fresh, remixing and re-sharing, the one A path no run had followed end to end. The remix loop is solid: build-your-own to a link takes 8 taps and 11 s, a fresh browser opens it in 3.4 s with no welcome screen, remixing and re-sharing takes 5 taps, two-level lineage is kept, and the banner links open in a new tab, so edits are safe. But the tour's own demo drive starts the Playground's 1:00 clock. A newcomer who finishes the tour (8 taps, about 22 s) and reads the share sheet gets "Time's up! Press Reset to try again." without ever driving: filed #212 (`sev:medium`). The receiver's first words are "Remixed from … you're editing your own copy" (22% of a portrait screen, 28% in landscape) before they've done anything. There's no native share sheet. Metrics: 2.54 s interactive, 4.43 s moving, RTF 1.00. Scores flat.
@@ -114,5 +110,3 @@ Still standing:
 - 2026-12-02 14 PT (B, `fa0f0e9`): twelfth security run, on the program sandbox and what a link can leave behind. The network boundary holds: a local listener on another port got 0 hits from JSON/JS `import()`, `pyodide_js.loadPackage(url)` and `compileStreaming`. A 1.1 KB link carrying 9,980 Blockly blocks renders in 3.4 s at 4× throttle, and the page stays responsive. The zip reader holds (inflate stops at the declared size, names are path-checked). But **#33 was closed by accident**: PR #52's description said "asks to close #33", and GitHub took that as a closing keyword. It still reproduces: a 904-character link writes 200 MB to OPFS in 1.2 s, invisibly and lasting, and a different link opened later reads the same device ID. Reopened #33 with the repro. `npm audit`: the same 1 high (#159). Metrics: 1.84 s interactive, 3.18 s moving, HUD RTF 1.00. Scores flat.
 - 2026-12-02 06 PT (A, `fa0f0e9`): twelfth newcomer run, on dark mode, landscape and the phone's Back gesture. The tour works in both, but in dark mode the Line track's line is 1.23:1 against the floor (4.7–6.4:1 in light), so the first Offering's goal can't be seen; axe can't see the canvas: filed #160 (`sev:medium`, a11y). Back with Build, Code, Share or the tour open leaves Paya Sim instead of closing the sheet (no `pushState` anywhere), and with #139 the robot goes with it: filed #161 (`sev:medium`). Metrics: 2.07 s interactive, 4.54 s moving, RTF 1.00, JS +1.9 KB (#157). Scores flat. The previous C entry was dated 12-02; it ran 12-01 22 PT.
 - 2026-12-01 22 PT (C, `731b03c`): eleventh product/architecture run, on whether the moat is reachable. iPhone bit-exactness is mostly retired on paper: the MuJoCo WASM imports no JS math and has 0 SIMD ops, the runner uses `fmath.ts`, and every JS `sin`/`cos` is rounded before it reaches MJCF. But the only "Score you can check" Offering has been a hidden draft since 11-20, waiting on a Hugging Face upload, and the brain is 1,264 bytes. Proposed: small brains ride inside the link, hash-checked (owner decision). Nothing has merged in about 3 days, and `daily/ux-fix-144` has a fix with no PR. No issues filed. Metrics steady (2.15 s interactive, 4.07 s moving, RTF 1.00). Scores flat.
-- 2026-12-01 14 PT (B, `731b03c`): eleventh security run, on what a link can make a phone *spend*. A memory soak of 60 humanoid ↔ rover switches with Watch/Stop is flat (WASM 17.6 MB, heap 8.6 MB, RTF 1.00). No false "Verified" under any load. But brain limits are checked one at a time. A within-limits brain (988k weights, 1000 Hz) makes "Check it" burn 5 minutes of full CPU and then blame the phone ("Didn't finish on this device"), and a 927k one drops the G1 to 3 fps while watching. Filed #158 (`sev:low`, security). `npm audit` reports its first high (`ws` via pyodide, Node only): filed #159 (`sev:low`). Metrics: 1.62 s interactive, 3.75 s moving (this morning's 4.68 s was the script), RTF 1.00. Scores flat.
-- 2026-12-01 06 PT (A, `731b03c`): eleventh newcomer run, on receiving a recipe and winning by ear. #149 confirmed: a humanoid link now stands still with an honest hint, and the body is framed. The paste box refuses a link followed by `.`, `)`, an emoji or a line wrap, and says `#s=` is missing when it isn't: filed #152 (`sev:medium`). Screen readers hear every move but never where the goal is, so the Playground can't be won by ear: filed #153 (`sev:medium`, a11y). Metrics: 2.01 s interactive, 4.68 s moving (+0.8 s, new script, to confirm), RTF 1.00. Scores flat. The 11-30 report was never delivered; its line below is rebuilt.
