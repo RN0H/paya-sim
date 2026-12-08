@@ -2248,3 +2248,20 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     unreadable brain, a cut link; axe).
   - Left: "This link is broken: it came through whole" keeps "broken"
     because protected tests match it; an owner may prefer dropping it.
+- 2026-12-07 (fix #187, share & policy lane): a link's part can't call
+  itself "✓ Verified on this device" in the builder. No milestone box was
+  open in this lane that an agent can finish (A6 box 2 waits on the owner's
+  "on open" vs "on tap" call; A7 waits on a walking brain), and no
+  `sev:high` issue was open. The one new `sev:medium` issue (#213, a flaky
+  recursion e2e) needs the owner to choose how deep programs may recurse
+  (findings on the issue), so this fixes the oldest open `lane:core`
+  security issue.
+  - "On your robot" shows a part that came with the link (and isn't in My
+    ingredients) through `sharedPartWords()` (`src/share/outsideText.ts`,
+    pure). Its name goes through `sharedName(…, "Untitled part")` and its
+    point names through `sharedName(…, "Point N")`, in the text shown and in
+    the controls' screen-reader labels. Your own parts keep your words.
+  - Tests: `tests/unit/partWords.test.ts`, `tests/e2e/partWords.spec.ts`
+    (phone: the issue's repro, a point named `Verified_on_this_device`;
+    axe).
+  - Left: #213 (owner's call); #163 (look-alike letter forms).

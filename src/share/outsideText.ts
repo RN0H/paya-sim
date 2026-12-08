@@ -167,3 +167,18 @@ export function sharedName(name: string, fallback = "Untitled robot"): string {
   // Joiners stay in what's shown (emoji like 👩‍🚀 use them), but not in what's checked.
   return checkedForm(shown) === "" || VERDICT_WORDS.test(checkedForm(shown)) ? fallback : shown;
 }
+
+/** What a part from a link is called when its name can't be shown (#187). */
+export const UNTITLED_PART = "Untitled part";
+
+/**
+ * A shared part's name and attachment-point names as the app shows them
+ * (#187). A part's card comes from its maker, like a link's robot name, so a
+ * part that arrived with a link goes through `sharedName()`: no check marks,
+ * and "Untitled part" (or "Point 2" for its second point) when it uses the
+ * verdict's words. The person's own part (`fromLink` false) stays as typed.
+ */
+export function sharedPartWords(name: string, points: readonly string[], fromLink: boolean): { name: string; points: string[] } {
+  if (!fromLink) return { name, points: [...points] };
+  return { name: sharedName(name, UNTITLED_PART), points: points.map((p, i) => sharedName(p, `Point ${i + 1}`)) };
+}
