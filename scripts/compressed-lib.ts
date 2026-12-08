@@ -17,9 +17,9 @@
  * decodes are exactly the built file's bytes, so nothing a share link claims
  * can change.
  */
-import { createReadStream } from "node:fs";
-import { readdir, stat, writeFile, readFile } from "node:fs/promises";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { open, readdir, readFile, stat, writeFile, type FileHandle } from "node:fs/promises";
+import { pipeline } from "node:stream/promises";
+import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants, gzip } from "node:zlib";
@@ -135,13 +135,15 @@ export const IMMUTABLE = "public, max-age=31536000, immutable";
 export function fileForPath(urlPath: string, base: string, root: string): { file: string; rel: string } | null {
   const raw = urlPath.split("?")[0]!.split("#")[0]!;
   if (!raw.startsWith(base)) return null;
+  // An encoded "/" or "\" isn't a path the plain file server would answer either.
+  if (/%2f|%5c/i.test(raw)) return null;
   let rel: string;
   try {
     rel = decodeURIComponent(raw.slice(base.length));
   } catch {
     return null;
   }
-  if (!rel || rel.includes("\0") || rel.includes("\\") || rel.split("/").some((s) => s === ".." || s === ".")) return null;
+  if (!rel || rel.includes("\0") || rel.includes("\\") || rel.split("/").some((s) => s === ".." || s === "." || s === "")) return null;
   const top = resolve(root);
   const file = resolve(top, rel);
   if (!file.startsWith(top + sep)) return null;
@@ -150,12 +152,17 @@ export function fileForPath(urlPath: string, base: string, root: string): { file
 
 type Next = (err?: unknown) => void;
 
+/** Headers this middleware sets on a compressed answer (cleared again if it falls back to the plain file). */
+const OWN_HEADERS = ["Content-Encoding", "Content-Type", "Content-Length", "ETag", "Cache-Control"];
+
 /**
  * Connect middleware for `vite preview`: serve `<file>.br` / `<file>.gz`
  * from `root` when the request accepts it. Falls through (calls `next`) for
- * everything else.
+ * everything else, including a copy older than its file (a stale build).
+ * `extraHeaders` are Vite's `preview.headers`, which its own file server
+ * would have added.
  */
-export function compressedMiddleware(root: string, base: string) {
+export function compressedMiddleware(root: string, base: string, extraHeaders: Readonly<OutgoingHttpHeaders> = {}) {
   return (req: IncomingMessage, res: ServerResponse, next: Next): void => {
     const method = req.method ?? "GET";
     if (method !== "GET" && method !== "HEAD") return next();
@@ -168,39 +175,38 @@ export function compressedMiddleware(root: string, base: string) {
     const enc = pickEncoding(req.headers["accept-encoding"]);
     if (!enc) return next();
     const copy = target.file + SUFFIX[enc];
-    Promise.all([stat(target.file), stat(copy)])
-      .then(([orig, packed]) => {
-        if (!orig.isFile() || !packed.isFile()) return next();
-        const etag = `W/"${orig.size.toString(16)}-${Math.floor(orig.mtimeMs).toString(16)}-${enc}"`;
-        res.setHeader("Content-Type", COMPRESSIBLE_TYPES[extname(target.file).toLowerCase()]!);
-        res.setHeader("Content-Encoding", enc);
-        res.setHeader("ETag", etag);
-        res.setHeader("Cache-Control", target.rel.startsWith("assets/") ? IMMUTABLE : "no-cache");
-        const match = req.headers["if-none-match"];
-        if (match && match.split(",").some((t) => t.trim() === etag || t.trim() === "*")) {
-          res.statusCode = 304;
-          res.end();
-          return;
-        }
-        res.setHeader("Content-Length", String(packed.size));
-        res.statusCode = 200;
-        if (method === "HEAD") {
-          res.end();
-          return;
-        }
-        const stream = createReadStream(copy);
-        stream.on("error", (err) => {
-          if (!res.headersSent) next(err);
-          else res.destroy(err);
-        });
-        stream.pipe(res);
-      })
-      .catch(() => {
-        if (res.headersSent) return res.destroy();
-        // Undo anything set above so the plain file isn't labelled as compressed.
-        for (const h of ["Content-Encoding", "Content-Type", "Content-Length", "ETag", "Cache-Control"]) res.removeHeader(h);
-        res.statusCode = 200;
-        next();
-      });
+    let handle: FileHandle | null = null;
+    const fallBack = () => {
+      void handle?.close().catch(() => undefined);
+      if (res.headersSent) return void res.destroy();
+      // Undo anything set below so the plain file isn't labelled as compressed.
+      for (const h of OWN_HEADERS) res.removeHeader(h);
+      res.statusCode = 200;
+      next();
+    };
+    Promise.all([stat(target.file), stat(copy)]).then(async ([orig, packed]) => {
+      if (!orig.isFile() || !packed.isFile() || packed.mtimeMs < orig.mtimeMs) return fallBack();
+      // Open before sending anything, so a copy that can't be read still falls back to the plain file.
+      if (method === "GET") handle = await open(copy, "r");
+      const etag = `W/"${orig.size.toString(16)}-${Math.floor(orig.mtimeMs).toString(16)}-${enc}"`;
+      for (const [name, value] of Object.entries(extraHeaders)) if (value !== undefined) res.setHeader(name, value);
+      res.setHeader("Content-Type", COMPRESSIBLE_TYPES[extname(target.file).toLowerCase()]!);
+      res.setHeader("Content-Encoding", enc);
+      res.setHeader("ETag", etag);
+      res.setHeader("Cache-Control", target.rel.startsWith("assets/") ? IMMUTABLE : "no-cache");
+      const match = req.headers["if-none-match"];
+      if (match && match.split(",").some((t) => t.trim() === etag || t.trim() === "*")) {
+        void handle?.close().catch(() => undefined);
+        res.removeHeader("Content-Encoding");
+        res.statusCode = 304;
+        res.end();
+        return;
+      }
+      res.setHeader("Content-Length", String(packed.size));
+      res.statusCode = 200;
+      if (!handle) return void res.end(); // HEAD
+      // pipeline closes the file if the phone goes away halfway through.
+      pipeline(handle.createReadStream(), res).catch(() => res.destroy());
+    }, fallBack).catch(fallBack);
   };
 }

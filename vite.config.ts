@@ -122,22 +122,22 @@ export function cspPlugin(): Plugin {
 /**
  * Serve the site compressed (#27): after the build, write `.br` and `.gz`
  * copies of the WASM, JS, CSS and JSON next to them; `vite preview` then
- * sends those to browsers that accept them (10.9 MB engine → about 2.3 MB).
+ * sends those to browsers that accept them: the 10.9 MB engine becomes
+ * 2.7 MB gzip, or 2.3 MB brotli (browsers offer brotli only over HTTPS or
+ * localhost, so phones on the LAN get gzip).
+ * dist/tools/ (built afterwards by vite.tools.config.ts) isn't compressed.
  * See scripts/compressed-lib.ts.
  */
 export function compressedPlugin(): Plugin {
   let base = "/";
   let outDir = "dist";
-  let ssr = false;
   return {
     name: "paya-compressed",
     configResolved(config) {
       base = config.base;
       outDir = resolve(config.root, config.build.outDir);
-      ssr = Boolean(config.build.ssr);
     },
     async closeBundle() {
-      if (ssr) return;
       const done = await precompressDir(outDir);
       const raw = done.reduce((n, f) => n + f.size, 0);
       const br = done.reduce((n, f) => n + f.br, 0);
@@ -145,7 +145,8 @@ export function compressedPlugin(): Plugin {
     },
     configurePreviewServer(server) {
       // Added directly (not returned), so it runs before Vite's own file server.
-      server.middlewares.use(compressedMiddleware(resolve(server.config.root, server.config.build.outDir), base));
+      const { root, build, preview } = server.config;
+      server.middlewares.use(compressedMiddleware(resolve(root, build.outDir), base, preview.headers ?? {}));
     },
   };
 }

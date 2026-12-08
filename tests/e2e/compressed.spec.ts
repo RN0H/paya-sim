@@ -3,20 +3,34 @@
  * preview` sent the 10.9 MB MuJoCo engine raw: about a minute on a slow
  * phone connection before the first screen worked.
  *
- * Budget: what a first visit to the page transfers, as the browser counts
- * it (encoded body bytes), stays under 3.5 MB, and the engine arrives as
- * brotli. Python's runtime (fetched only when a Python program runs) comes
- * compressed too and decodes to the same bytes as the built file.
+ * Budget: what a first visit to the page transfers stays under 3.5 MB,
+ * both as this browser counts it (brotli: localhost is a secure context)
+ * and as a phone on the LAN gets it (plain http isn't a secure context, so
+ * browsers there offer gzip, not brotli). Python's runtime (fetched only
+ * when a Python program runs) comes compressed too and decodes to the same
+ * bytes as the built file.
  */
 import { statSync } from "node:fs";
+import { get } from "node:http";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Response } from "@playwright/test";
 
 const SHOTS = "test-results/screenshots";
 const DIST = fileURLToPath(new URL("../../dist/", import.meta.url));
 
-/** First-visit budget, in bytes on the wire. Today: ~2.3 MB engine + ~0.4 MB scripts. */
+/** First-visit budget, in bytes on the wire. Today: ~2.5 MB with brotli, ~3.0 MB with gzip. */
 const FIRST_VISIT_BUDGET = 3_500_000;
+
+/** Bytes on the wire for `url` when the client offers only gzip (what a phone on http://<laptop-ip> sends). */
+function gzipBytes(url: string): Promise<{ bytes: number; encoding: string | undefined }> {
+  return new Promise((ok, fail) => {
+    get(url, { headers: { "accept-encoding": "gzip, deflate" } }, (res) => {
+      let bytes = 0;
+      res.on("data", (c: Buffer) => (bytes += c.length));
+      res.on("end", () => ok({ bytes, encoding: res.headers["content-encoding"] }));
+    }).on("error", fail);
+  });
+}
 
 test.describe("on a phone, first visit", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -53,6 +67,19 @@ test.describe("on a phone, first visit", () => {
     expect(engine!.bytes).toBeLessThan(3_000_000);
     expect(wire).toBeLessThan(FIRST_VISIT_BUDGET);
     expect(errors).toEqual([]);
+
+    // The same files as a phone on the LAN gets them: gzip only.
+    let gzipWire = 0;
+    for (const r of responses) {
+      const got = await gzipBytes(r.url());
+      gzipWire += got.bytes;
+      if (/\/assets\/mujoco-[\w-]+\.wasm$/.test(new URL(r.url()).pathname)) {
+        expect(got.encoding).toBe("gzip");
+        expect(got.bytes).toBeLessThan(3_000_000);
+      }
+    }
+    test.info().annotations.push({ type: "first visit, gzip only", description: String(gzipWire) });
+    expect(gzipWire).toBeLessThan(FIRST_VISIT_BUDGET);
     await page.screenshot({ path: `${SHOTS}/compressed-first-visit-phone.png` });
   });
 

@@ -3,7 +3,7 @@
  * Precompressed copies decode to exactly the built bytes, the encoding
  * follows Accept-Encoding, and odd requests fall through untouched.
  */
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer, request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -71,6 +71,10 @@ describe("fileForPath", () => {
     "/pai-sim/./assets/a.wasm",
     "/pai-sim/a%00.wasm",
     "/pai-sim/%E0%A4%A",
+    "/pai-sim/assets%2Fa.wasm",
+    "/pai-sim/assets%5ca.wasm",
+    "/pai-sim//etc/passwd.js",
+    "/pai-sim/assets//a.wasm",
   ])("refuses %s", (path) => {
     expect(fileForPath(path, "/pai-sim/", root)).toBeNull();
   });
@@ -92,11 +96,19 @@ describe("precompressDir + compressedMiddleware", () => {
     writeFileSync(join(dir, "pyodide", "pyodide.mjs"), js);
     writeFileSync(join(dir, "assets", "tiny.js"), "1");
     writeFileSync(join(dir, "photo.jpg"), Buffer.alloc(5000, 1));
+    writeFileSync(join(dir, "assets", "stale.js"), js);
+    writeFileSync(join(dir, "assets", "locked.js"), js);
     const done = await precompressDir(dir);
-    expect(done.map((d) => d.file.slice(dir.length + 1)).sort()).toEqual(["assets/mujoco-abc.wasm", "pyodide/pyodide.mjs"]);
+    expect(done.map((d) => d.file.slice(dir.length + 1)).sort()).toEqual(["assets/locked.js", "assets/mujoco-abc.wasm", "assets/stale.js", "pyodide/pyodide.mjs"]);
     // Running it again (a rebuild into the same folder) doesn't compress the copies.
-    expect((await precompressDir(dir)).length).toBe(2);
-    const mw = compressedMiddleware(dir, "/pai-sim/");
+    expect((await precompressDir(dir)).length).toBe(4);
+    // A file rebuilt after its copies were made: the copies are stale.
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(join(dir, "assets", "stale.js"), later, later);
+    // A "copy" that isn't a file.
+    rmSync(join(dir, "assets", "locked.js.br"));
+    mkdirSync(join(dir, "assets", "locked.js.br"));
+    const mw = compressedMiddleware(dir, "/pai-sim/", { "X-Test-Header": "from-preview-headers" });
     server = createServer((req, res) =>
       mw(req, res, () => {
         res.statusCode = 299; // "fell through to the plain file server"
@@ -150,6 +162,18 @@ describe("precompressDir + compressedMiddleware", () => {
     expect(gunzipSync(r.body).equals(js)).toBe(true);
   });
 
+  it("adds Vite's preview.headers to compressed answers", async () => {
+    const r = await get("/pai-sim/assets/mujoco-abc.wasm", { "accept-encoding": "br" });
+    expect(r.headers["x-test-header"]).toBe("from-preview-headers");
+  });
+
+  it("answers an ETag in a list with 304, keeping Vary", async () => {
+    const etag = String((await get("/pai-sim/assets/mujoco-abc.wasm", { "accept-encoding": "gzip" })).headers["etag"]);
+    const r = await get("/pai-sim/assets/mujoco-abc.wasm", { "accept-encoding": "gzip", "if-none-match": `W/"other", ${etag}` });
+    expect(r.status).toBe(304);
+    expect(r.headers["vary"]).toBe("Accept-Encoding");
+  });
+
   it("answers a matching ETag with 304 and HEAD with headers only", async () => {
     const first = await get("/pai-sim/pyodide/pyodide.mjs", { "accept-encoding": "br" });
     const etag = String(first.headers["etag"]);
@@ -174,6 +198,8 @@ describe("precompressDir + compressedMiddleware", () => {
     ["a missing file", "/pai-sim/assets/nope.wasm", { "accept-encoding": "br" }],
     ["outside the base", "/assets/mujoco-abc.wasm", { "accept-encoding": "br" }],
     ["a path that climbs out", "/pai-sim/assets/..%2f..%2fetc/passwd.js", { "accept-encoding": "br" }],
+    ["copies older than the file (a stale build)", "/pai-sim/assets/stale.js", { "accept-encoding": "br" }],
+    ["a copy that isn't a file", "/pai-sim/assets/locked.js", { "accept-encoding": "br" }],
   ] as const)("falls through to the plain server for %s", async (_what, path, headers) => {
     const r = await get(path, headers);
     expect(r.status).toBe(299);
