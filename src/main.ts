@@ -35,7 +35,6 @@ import { claimHeadline, deviceDetails, humanoidWaitingHint, sharedBrainCheckWord
 import { claimCommand, claimProblem } from "./policy/score";
 import type { VerifyOutcome } from "./share/version";
 
-/** The remix bar's line for a claim not measured from the world's standard starts (#95). */
 import { recipeMjz } from "./share/mjz";
 import { sharedName, sharedPartWords, UNTITLED_PART } from "./share/outsideText";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, makeShareLink, shareProblem, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";

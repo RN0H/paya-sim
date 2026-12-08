@@ -88,7 +88,10 @@ export function claimHeadline(state: ShareState, env: string): { line: string | 
     case "impossible-score":
       return { line: IMPOSSIBLE_SCORE_HEADLINE, checkable: false };
     case "not-standard":
-      return compareEngine(r.engine) === "same" ? { line: NOT_STANDARD_HEADLINE, checkable: false } : { line: claimSummary(state), checkable: true };
+      if (compareEngine(r.engine) === "same") return { line: NOT_STANDARD_HEADLINE, checkable: false };
+      // Another version: its check gives the version message, but an impossible number is still never headlined.
+      if (!Number.isFinite(r.score) || !(r.score > 0)) return { line: IMPOSSIBLE_SCORE_HEADLINE, checkable: false };
+      return { line: claimSummary(state), checkable: true };
     default:
       return { line: claimSummary(state), checkable: true };
   }
@@ -185,9 +188,11 @@ export function shareDetails(state: ShareState, checked = false): DetailRow[] {
   }
   const r = state.result;
   if (r) {
-    // A claim no check can ever match (#104) isn't "not checked yet": it can't be checked.
+    // A claim no check can ever match (#104), or one from other starts made with this version (#95),
+    // isn't "not checked yet": it can't be checked. (`state.env` unset means the default world, which
+    // has no score, as `claimProblem` treats it; if the default world ever gains a score, pass it here.)
     const problem = claimProblem(state.env, r);
-    const never = problem === "no-score" || problem === "impossible-score";
+    const never = problem === "no-score" || problem === "impossible-score" || (problem === "not-standard" && compareEngine(r.engine) === "same");
     const status = checked ? "; what this device found is under “Checked on this device”" : never ? " (can't be checked on this device)" : " (not checked on this device yet)";
     rows.push({ term: "Claimed score", value: `${formatClaimScore(state.env, r.score, r.seeds.length)}${status}` });
     rows.push({ term: "Exact claimed value", value: String(r.score), code: true });

@@ -115,6 +115,8 @@ describe("the remix bar's line and Details (#104)", () => {
     const older = recipe("line", claimOver([0], { engine: OLDER }));
     expect(claimHeadline(older, "line")).toEqual({ line: claimSummary(older), checkable: true });
     expect(claimHeadline({ v: 2, env: "line" }, "line")).toEqual({ line: null, checkable: false });
+    // ...but an impossible number from other starts and another version is still never headlined.
+    expect(claimHeadline(recipe("line", claimOver([0], { engine: OLDER, score: -1 })), "line")).toEqual({ line: IMPOSSIBLE_SCORE_HEADLINE, checkable: false });
   });
 
   it("Details say it can't be checked, and why", () => {
@@ -124,6 +126,9 @@ describe("the remix bar's line and Details (#104)", () => {
     const negative = recipe("line", { ...a5, score: -1 });
     expect(row(negative, "Claimed score")?.value).toBe("Average lap time: -1.00 s over 8 runs (can't be checked on this device)");
     expect(row(negative, "Can this score be checked")?.value).toBe("no, this score isn't possible in this world");
+    // A same-version claim from other starts (#95) can't be checked either; another version's keeps "yet".
+    expect(row(recipe("line", claimOver([7, 7])), "Claimed score")?.value).toBe("Average lap time: 3.20 s over 2 runs (can't be checked on this device)");
+    expect(row(recipe("line", claimOver([7, 7], { engine: OLDER })), "Claimed score")?.value).toBe("Average lap time: 3.20 s over 2 runs (not checked on this device yet)");
     // Checkable claims keep their rows as they were.
     expect(row(recipe("line", a5), "Can this score be checked")).toBeUndefined();
     expect(row(recipe("line", a5), "Claimed score")?.value).toBe("Average lap time: 12.26 s over 8 runs (not checked on this device yet)");
