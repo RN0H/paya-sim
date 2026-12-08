@@ -24,7 +24,7 @@ import { NOT_AN_MLP, NOT_ONNX } from "./onnx";
 import { NO_LAYOUT, NOT_SAFETENSORS } from "./safetensors";
 import { OTHER_BODY } from "./live";
 import { checkMlp, type Mlp } from "./mlp";
-import { isStandardClaim, standardSeeds } from "./score";
+import { claimProblem, isStandardClaim, standardSeeds } from "./score";
 
 export interface CheckRequest {
   /** The recipe's own robot (not whatever is on screen now): a rover or a humanoid. */
@@ -130,6 +130,33 @@ export function unstandardClaim(env: string | null | undefined, claim: ClaimedRe
   return { kind: "couldnt-verify", reason: "not-standard", message: `Couldn't verify on this device: ${NOT_STANDARD}` };
 }
 
+/** Why a claim in a world with no claim score isn't checked (#104). */
+export const NO_SCORE = "this world has no score that can be checked yet.";
+
+/** Why a claimed score no run could produce isn't checked (#104: a lap time of -1 s). */
+export const IMPOSSIBLE_SCORE = "the score it claims isn't possible in this world, so it can't be checked.";
+
+/**
+ * The verdict for any claim that can't be checked, decided from the link
+ * alone before anything is fetched or run (#104), or null when it can be
+ * checked. A world with no claim score and an impossible score are refused
+ * whatever version made them: no run here could match. A claim from other
+ * starts gets `unstandardClaim()`'s verdict (the version message when it
+ * also names another version).
+ */
+export function uncheckableClaim(env: string | null | undefined, claim: ClaimedResult): VerifyOutcome | null {
+  switch (claimProblem(env, claim)) {
+    case "no-score":
+      return { kind: "couldnt-verify", reason: "no-score", message: `Couldn't verify on this device: ${NO_SCORE}` };
+    case "not-standard":
+      return unstandardClaim(env, claim);
+    case "impossible-score":
+      return { kind: "couldnt-verify", reason: "impossible-score", message: `Couldn't verify on this device: ${IMPOSSIBLE_SCORE}` };
+    default:
+      return null;
+  }
+}
+
 /** No start listed twice, and seed 0 (the start "Watch it drive itself" plays) included. */
 export function seedsLookHonest(seeds: readonly number[]): boolean {
   return seeds.includes(0) && new Set(seeds).size === seeds.length;
@@ -144,7 +171,7 @@ export function seedsLookHonest(seeds: readonly number[]): boolean {
  */
 export function checkOutcome(claim: ClaimedResult, run: CheckRun | null, env?: string | null): VerifyOutcome {
   if (env !== undefined) {
-    const off = unstandardClaim(env, claim);
+    const off = uncheckableClaim(env, claim);
     if (off) return off;
   }
   if (run === null) return verifyOutcome(claim, { traceHash: null, deterministic: true, usesPolicy: true });

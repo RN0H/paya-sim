@@ -4,7 +4,7 @@
  * axe-core checks every screen (the sim, "Find my robot" (#25), the start screen, Offerings (A8) and the tour (A2;
  * every tour step is also checked in firstRun.spec.ts), the builder (and its My ingredients and card editor, A9), the code panel in both
  * views, the share dialog, an environment's goal, the remix bar, a load
- * error, a toast, a shared recipe's Details, A6's check verdict and A6's "Give it a brain", with its lap time, and A7's humanoid recipe) on desktop and on a 390×844 touch phone, in light and
+ * error, a toast, a shared recipe's Details, A6's check verdict, a claim that can't be checked (#104) and A6's "Give it a brain", with its lap time, and A7's humanoid recipe) on desktop and on a 390×844 touch phone, in light and
  * dark mode: zero serious or critical violations. A recipe opened from Offerings (#79) has its own test, and so does a 360×640 phone (#109). Each state is
  * screenshotted for a by-eye check. Separate checks: light/dark follow the
  * device setting (page and 3D sky), and reduced motion stops animations and
@@ -760,6 +760,39 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(remix.getByRole("status")).toHaveText("Didn't download the brain file, so nothing was sent to brains.example.");
         await audit(page, "a brain download declined");
         await page.screenshot({ path: `${SHOTS}/a11y-brain-host-declined-${size}-${scheme}.png` });
+        expect(fetched).toEqual([]);
+        expect(errors).toEqual([]);
+      });
+    });
+  }
+}
+
+// #104: a recipe whose claim no check could match (its world has no score), with Details open.
+for (const scheme of ["light", "dark"] as const) {
+  for (const [size, device] of [["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ["desktop", {}]] as const) {
+    test.describe(`a claim that can't be checked, ${size}, ${scheme}`, () => {
+      test.use({ ...device, colorScheme: scheme });
+      test(`a claim in a world with no score passes the accessibility check (${size}, ${scheme})`, async ({ page }) => {
+        const errors = watchErrors(page);
+        const fetched: string[] = [];
+        await page.route(/^https?:\/\/(?!localhost)/, (route) => {
+          fetched.push(route.request().url());
+          return route.fulfill({ status: 404, body: "" });
+        });
+        const recipe = v2Recipe();
+        recipe.env = "maze";
+        recipe.result = { ...recipe.result!, seeds: [0], score: 3.2 };
+        delete recipe.ingredients;
+        await open(page, `./#s=${await encodeShare(recipe)}`);
+        const remix = page.getByRole("region", { name: "Remix" });
+        await expect(remix.getByRole("status")).toHaveText("This recipe claims a score, but this world has no score that can be checked yet.");
+        await audit(page, "a claim that can't be checked");
+        const details = remix.getByText("Details", { exact: true });
+        if (size === "phone") await details.tap();
+        else await details.click();
+        await expect(remix).toContainText("no, this world has no score that can be checked yet");
+        await audit(page, "a claim that can't be checked, Details open");
+        await page.screenshot({ path: `${SHOTS}/a11y-uncheckable-claim-${size}-${scheme}.png` });
         expect(fetched).toEqual([]);
         expect(errors).toEqual([]);
       });

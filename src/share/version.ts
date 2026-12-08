@@ -140,7 +140,7 @@ export function engineNote(match: EngineMatch): string | null {
  */
 export type VerifyOutcome =
   | { kind: "verified"; message: string }
-  | { kind: "couldnt-verify"; reason: "version" | "different-result" | "not-deterministic" | "cant-run" | "not-standard"; message: string }
+  | { kind: "couldnt-verify"; reason: "version" | "different-result" | "not-deterministic" | "cant-run" | "not-standard" | "no-score" | "impossible-score"; message: string }
   | { kind: "didnt-finish"; message: string };
 
 export interface VerifyRun {

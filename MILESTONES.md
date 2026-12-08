@@ -2265,3 +2265,31 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     (phone: the issue's repro, a point named `Verified_on_this_device`;
     axe).
   - Left: #213 (owner's call); #163 (look-alike letter forms).
+- 2026-12-07 (fix #104, share & policy lane): a claim no check could ever
+  match is decided from the link alone. No milestone box was open in this
+  lane that an agent can finish (A6 box 2 waits on the owner's "on open" vs
+  "on tap" call; A7 waits on a walking brain), no `sev:high` issue was open,
+  and the `sev:medium` ones wait on the owner (#75, #174's Python half,
+  #213), so this fixes the oldest open `lane:core` security issue.
+  - `claimProblem()` (`src/policy/score.ts`, pure): `no-score` (the world
+    has no claim score: maze, playground, sumo, the default world, unknown
+    ids), `not-standard` (#95), `impossible-score` (a time at or below zero).
+  - The bar (`claimHeadline()`, `src/share/details.ts`): "This recipe claims
+    a score, but this world has no score that can be checked yet." / "This
+    recipe claims a score that isn't possible in this world, so it can't be
+    checked." No number headlined, no "Check it on this device", nothing
+    downloaded. Details: "(can't be checked on this device)" and a "Can this
+    score be checked" row; a same-version claim from other starts also says
+    "can't be checked" instead of "not checked yet".
+  - `uncheckableClaim()` (`src/policy/verify.ts`): `checkOutcome()` with the
+    world named gives the real reason instead of "this robot's brain
+    couldn't run here".
+  - Kept on purpose: a claim from other starts that names another version
+    is still offered Check (A6's protected version-message e2e needs it);
+    nothing is downloaded and its verdict is the version message.
+  - Tests: `tests/unit/uncheckableClaim.test.ts`,
+    `tests/e2e/uncheckableClaim.spec.ts` (phone: maze claim, -1 s lap; axe),
+    a step in `a11y.spec.ts`.
+  - Left: while the shared brain drives, the hint and toast still say "not
+    checked on this device yet" for a claim that can't be checked (older,
+    same class of wording; its own small fix).

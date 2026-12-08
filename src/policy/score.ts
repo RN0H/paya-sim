@@ -168,6 +168,25 @@ export function isStandardClaim(env: string | null | undefined, seeds: readonly 
 }
 
 /**
+ * Why a claim can't be checked, decided from the link alone before anything
+ * is fetched or run (critic #95, #104), or null when it can be:
+ * - `no-score`: the world has no claim score (maze, sumo, the playground…),
+ *   so no run could ever measure one;
+ * - `not-standard`: not measured from the world's standard starts;
+ * - `impossible-score`: a number no run can produce here (every claim score
+ *   today is a time, so it must be above zero).
+ */
+export type ClaimProblem = "no-score" | "not-standard" | "impossible-score";
+
+export function claimProblem(env: string | null | undefined, claim: { score: number; seeds: readonly number[] }): ClaimProblem | null {
+  const kind = env && Object.prototype.hasOwnProperty.call(CLAIM_SCORES, env) ? CLAIM_SCORES[env] : undefined;
+  if (!kind) return "no-score";
+  if (!isStandardClaim(env, claim.seeds)) return "not-standard";
+  if (!Number.isFinite(claim.score) || (kind.unit === "s" && !(claim.score > 0))) return "impossible-score";
+  return null;
+}
+
+/**
  * A claim's score in plain words, rounded for reading ("Average lap time:
  * 12.26 s over 8 runs"). The exact value stays in Details. Unknown
  * environments get a neutral "Score" with 2 decimals.

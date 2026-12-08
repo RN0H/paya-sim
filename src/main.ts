@@ -31,12 +31,10 @@ import type { Controller } from "./control/controller";
 import { formatProgramError, type Language } from "./control/api";
 import { startInWorker } from "./control/host";
 import { isStarterProgram, STARTER_CODE, STARTER_PYTHON } from "./control/starters";
-import { claimSummary, deviceDetails, humanoidWaitingHint, sharedBrainCheckWords, sharedRunToast, shareDetails, verdictLine } from "./share/details";
-import { claimCommand, isStandardClaim, standardSeeds } from "./policy/score";
-import { compareEngine, type VerifyOutcome } from "./share/version";
+import { claimHeadline, deviceDetails, humanoidWaitingHint, sharedBrainCheckWords, sharedRunToast, shareDetails, verdictLine } from "./share/details";
+import { claimCommand, claimProblem } from "./policy/score";
+import type { VerifyOutcome } from "./share/version";
 
-/** The remix bar's line for a claim not measured from the world's standard starts (#95). */
-const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measured from the world's standard starting spots, so it can't be checked.";
 import { recipeMjz } from "./share/mjz";
 import { sharedName, sharedPartWords, UNTITLED_PART } from "./share/outsideText";
 import { decodeShare, migrateShare, payloadFromHash, remixOf, SHARE_VERSION, makeShareLink, shareProblem, shareUrl, stripBlockIds, type ShareCore, type ShareState } from "./share/link";
@@ -1352,10 +1350,10 @@ async function main(): Promise<void> {
      */
     const startChecking = async (shared: ShareState, policy: PolicyRef, claim: ClaimedResult) => {
       const env = shared.env ?? DEFAULT_ENV_ID;
-      // #60: ask before a download from a website the link chose (none happens for a
-      // claim from other starts, which is never run, or while its brain already plays here).
+      // #60: ask before a download from a website the link chose (none happens for a claim that
+      // can't be checked, which is never run (#95, #104), or while its brain already plays here).
       const host = brainHost(policy.weights.url);
-      const downloads = !(standardSeeds(env) !== null && !isStandardClaim(env, claim.seeds)) && !(live && liveMlp && !liveOwn);
+      const downloads = claimProblem(env, claim) === null && !(live && liveMlp && !liveOwn);
       if (downloads && !mayDownloadBrain(host)) {
         remixBar?.setChecking("idle", notDownloaded(host!));
         return;
@@ -1370,8 +1368,8 @@ async function main(): Promise<void> {
       let run: import("./policy/verify").CheckRun | null;
       try {
         mod = watchMod ??= await import("./policy/watch");
-        // A claim not measured from the world's standard starts is never run or fetched (critic #95).
-        const brain = mod.unstandardClaim(env, claim)
+        // A claim that can't be checked is never run or fetched (critic #95, #104).
+        const brain = mod.uncheckableClaim(env, claim)
           ? null
           : live && liveMlp && !liveOwn
             ? ({ ok: true, mlp: liveMlp } as const)
@@ -1558,10 +1556,9 @@ async function main(): Promise<void> {
       const body = shared.robot ?? shared.humanoid;
       const policy = body ? shared.policy : undefined;
       linkBrainFits = !policy || madeForThisBody(policy, body!);
-      // A claim over anything but the world's standard starts, made with this same version (#95).
-      const claimEnv = shared.env ?? DEFAULT_ENV_ID;
-      const offStandard =
-        !!shared.result && standardSeeds(claimEnv) !== null && !isStandardClaim(claimEnv, shared.result.seeds) && compareEngine(shared.result.engine) === "same";
+      // A claim that can't be checked here (no score in its world, other starts, an impossible score) is
+      // decided from the link alone: it isn't headlined as a number or offered a check (#95, #104).
+      const headline = claimHeadline(shared, shared.env ?? DEFAULT_ENV_ID);
       const parentBody = shared.parent?.robot ?? shared.parent?.humanoid;
       originalFits = !!(policy && parentBody && madeForThisBody(policy, parentBody));
       const fromOffering = await findOffering(params.get(OFFERING_PARAM), new URL(openedUrl).hash);
@@ -1585,13 +1582,12 @@ async function main(): Promise<void> {
         // #79: opened from the gallery: greet with what was picked (only if the address's entry is exactly this recipe).
         offering: fromOffering ? { title: fromOffering.title, text: fromOffering.text } : null,
         watch: policy ? { start: () => void startWatching(policy), stop: () => stopWatching(null) } : undefined,
-        // A claim that can't be checked here (its brain doesn't fit this body) isn't headlined; one not
-        // measured from the world's standard starts (same version, so that's the only reason) says so instead (#95).
-        claim: !linkBrainFits ? null : offStandard ? NOT_STANDARD_HEADLINE : claimSummary(shared),
-        // A claim whose brain doesn't fit its own robot, or that wasn't measured from the standard starts,
-        // can't be checked (it would only say "couldn't verify").
+        // A claim whose brain doesn't fit this body isn't headlined; one that can't be checked says why instead.
+        claim: !linkBrainFits ? null : headline.line,
+        // A claim whose brain doesn't fit its own robot, or that can't be checked from the link alone,
+        // isn't offered a check (it would only say "couldn't verify").
         check:
-          policy && shared.result && linkBrainFits && !offStandard
+          policy && shared.result && linkBrainFits && headline.checkable
             ? { start: () => void startChecking(shared, policy, shared.result!), stop: () => checking?.abort() }
             : undefined,
         // #64: after "verified", sharing your own copy is the next step.
