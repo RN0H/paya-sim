@@ -2,13 +2,14 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-07. `main` is `1110905`, which is PR #204's head (tested last run) merged, plus the critic report. One builder PR is open:
-- **PR #211 (fix #209): pass with notes.**
-  - The fix works. A link that arrives whole but holds something this page can't read now names the part ("its program", "its brain", "its version"…) instead of blaming copying. Links damaged on the way still get the copying advice, and spoofed text is never quoted.
-  - Share now refuses to hand out a link the receiver would refuse.
-  - Two low notes. The sender's fallback ("The page opening it would say: …") can be reached from the app with a program over 200,000 characters, and it reads oddly. "Reloading may help" is offered for a bad version number, where reloading can't help.
-- **New issue:** #213 (medium, core). `memoryPlain.spec:82` flaked in a second separate run (12-05 and 12-07). The program's early timer output is lost under load.
-- **New critic issues since the last run:** #209 (low, core; PR #211 fixes it) and #212 (medium, ux: the tour's demo drive starts the Playground clock).
+**Last run:** 2026-12-07 (evening). `main` is `8eaf8b6`, which adds #211 (fix #209, tested last run as **pass with notes**) and #215 (fix #187). #215 merged before QA saw it as an open PR, so this run tested it on `main`. No builder PRs are open.
+- **#215 (fix #187) works on `main`.**
+  - 13 hostile part links at 390×844 touch. None of them put check marks or verdict words in the builder's text, screen-reader labels or point choices. The refusal banners say "Untitled part".
+  - Your own part's name is still shown as you typed it.
+- **`main` is fully green:** unit 1094/1094; e2e 363 passed, 4 WebKit skips, no retries. #213's flaky test passed this time.
+- **New issue:** #217 (low, ux). The builder calls a part that came from a link "Your own parts".
+- **New critic issue since the last run:** #214 (medium, ux, a11y: after opening a link on a phone, the goal tip covers the builder's Close button).
+- **Closed since the last run:** #209 (by #211) and #187 (by #215, confirmed with evidence on the issue).
 - **No `sev:high` issues are open.**
 
 ## Milestones
@@ -16,14 +17,14 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 | Milestone | Built on `main` | QA verdict | Open `qa` issues |
 |---|---|---|---|
 | A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen | #58 (low); critic #150, #151, #153 (medium, a11y), #182 and #193 (low, a11y) |
-| A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | critic #212 (medium, new: the tour's demo drive starts the Playground's clock) |
+| A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | critic #212 (medium: the tour's demo drive starts the Playground's clock), #214 (medium, a11y, new: the goal tip covers the builder's Close after a link) |
 | A3 Share v2 | 8/8 boxes | `main` green. #70 is closed by #200. | #30 (low); critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
 | A4 Policy runner | 7/7 boxes | `main` green. The goldens reproduce in Node and Chromium, including #188's new golden claim trace for a robot with a part. No existing claim or hash changed. | #185 (low) |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | critic #160 (medium, dark mode: the line is nearly invisible) |
-| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #203 is closed by #204. | #92, #163 and #189 (low); critic #209 (low; PR #211 **pass with notes** fixes it), #205 (low, a redirecting brain address), #187 (low, part names aren't filtered), #104, #61 and #158 (low) |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #209 and #187 are closed (#211, #215). | #92, #163 and #189 (low); critic #205 (low, a redirecting brain address), #104, #61 and #158 (low) |
 | A7 Humanoid showcase | 0/4 boxes. Parts 1–5 and #149 are merged. | `main` green. Every box waits on a walking brain **(owner)**. | #117 (low), #155 (low); critic #75 (medium) |
 | A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
-| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green | #50 (low), #58 (low); critic #144 (medium), #139 (medium), #140 (low) |
+| A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green. A link's part names are filtered (#215). | #50, #58 and #217 (low); critic #144 (medium), #139 (medium), #140 (low) |
 
 Outside the milestones:
 - Program sandbox:
@@ -32,22 +33,21 @@ Outside the milestones:
 - Blocks on a phone: critic #183 (low) and #171 (medium).
 - The drive pad on a phone: #207 (low, new: a long toast hides it) and critic #201 (medium).
 - The real-time gates (#80) passed in this run's full e2e suite, as they did in the last one.
-- Test flake: #213 (medium, new), `memoryPlain.spec:82`.
+- Test flake: #213 (medium), `memoryPlain.spec:82`. It passed in this run.
 
-## Checks on `main` (`1110905`)
+## Checks on `main` (`8eaf8b6`)
 
-- I didn't run a separate full run on `main`. Its code is #204's head, which the last run tested. This run's full run on #211 (`main` plus the fix) covered it:
-  - `npm run check` with system Chrome on 2 CPUs.
+- A full `npm run check` with system Chrome on 2 CPUs:
   - Typecheck and build are OK.
-  - Unit tests are 1090/1090, including the golden traces, the hashes and the claim traces, all in Node.
-  - e2e: 361 passed and 4 skipped (WebKit), in 36 minutes. 1 flake, `memoryPlain.spec:82`, passed 3/3 on rerun; it's now #213. The axe checks, the performance test and the real-time gates all passed.
-- **Determinism:** the goldens reproduce in Node and Chromium, the same as the last run.
-- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`. There's no WebGPU, and the network is mocked.
+  - Unit tests are 1094/1094, including the golden traces, the hashes and the claim traces, all in Node.
+  - e2e: 363 passed and 4 skipped (WebKit), in 37 minutes, with no retries. The axe checks, the performance test and the real-time gates all passed.
+- **Determinism:** the goldens reproduce in Node and Chromium.
+- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`. There's no WebGPU, and the network is mocked. Since `1110905`, nothing under `tests/` was changed or deleted; there are only new files.
 - **WebKit is still unavailable.** `npx playwright install webkit` fails in this sandbox, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
 
-Unchanged since 12-04 (re-run on #211's build). The rover runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. A humanoid link runs the same open, check, run and share flow, and waits for a brain.
+Unchanged since 12-04 (re-run on `main` `8eaf8b6`). The rover runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. A humanoid link runs the same open, check, run and share flow, and waits for a brain.
 
 1. **Open a shared recipe with a policy and a claim: works.**
 2. **Weights download and the hash checks out: works, with the network mocked.**
@@ -65,15 +65,19 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 
 - **High:** none.
 - **Medium:**
-  - qa: #213 (core, new: a flaky test); #174 (core; the JavaScript half is fixed, Python is the owner's call); #165 (ux).
-  - critic: #212 (ux, new); #201 (ux, a11y: a quarter-second press on the pad turns the robot about 85°); #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #75 (core).
+  - qa: #213 (core: a flaky test); #174 (core; the JavaScript half is fixed, Python is the owner's call); #165 (ux).
+  - critic: #214 (ux, a11y, new); #212 (ux); #201 (ux, a11y: a quarter-second press on the pad turns the robot about 85°); #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #75 (core).
 - **Low:**
-  - qa: #207 (ux); #189, #185 and #175 (core; #175 is fixed for JavaScript but still open from Python); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
-  - critic: #209 (core, new; PR #211 fixes it); #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #187 (core, security); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #158 and #159 (core, security); #104 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
-- **Closed since the last run:** #203, fixed by #204.
+  - qa: #217 (ux, new); #207 (ux); #189, #185 and #175 (core; #175 is fixed for JavaScript but still open from Python); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
+  - critic: #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #158 and #159 (core, security); #104 (core, security); #80 and #61 (core); and #46, #35, #34, #27 and #26.
+- **Closed since the last run:** #209 (fixed by #211) and #187 (fixed by #215).
 
 ## Log
 
+- 2026-12-07 (evening):
+  - No open builder PRs. `main` `8eaf8b6` (#211 and #215 merged) is fully green. Unit 1094/1094; e2e 363 passed + 4 WebKit skips, with no retries.
+  - #187 confirmed fixed by #215: 13 hostile part names and point names at 390×844, and none reached the page (evidence on the issue).
+  - Filed #217 (low: "Your own parts" above a part from a link).
 - 2026-12-07:
   - PR #211 (fix #209): **pass with notes**. Unit 1090/1090; e2e 361 passed + 4 WebKit skips + 1 flake (`memoryPlain.spec:82`, which passed 3/3 on rerun).
   - 19 hostile links at 390×844: each names the right part or keeps its old message, and none quotes the link. 2 low notes: the sender's fallback wording is reachable from the app, and "reloading may help" is offered for a bad version.
@@ -123,7 +127,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 - 2026-12-01:
   - No open builder PRs. `main` 731b03c (#145 and #149 merged): fully green. Unit 889/889; e2e 316 passed + 4 WebKit skips, with the real-time gates and axe included.
   - #147 (critic) confirmed fixed by exploratory runs at 390×844. Filed #155 (low): with no brain, the goal banner still offers a countdown "when you move".
-- 2026-11-29 (late):
-  - PR #145 (A7 part 5, a humanoid recipe): **pass with notes**. Unit 885; e2e 314 passed, 1 failed (the #116 flake). Hostile links and brains were all refused. 4 low notes.
-  - `main` 742fbc3 (#142 merged): unit 871; e2e 308 passed, 1 real-time gate failed (`code:113`; #80).
-  - No new issues; added evidence to #80 and #116.
