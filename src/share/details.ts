@@ -9,7 +9,7 @@
  * only `deviceDetails()`, from values this device measured, is "Checked on
  * this device". Nothing a link supplies can land in that group.
  */
-import { claimScorePhrase, formatClaimScore, isStandardClaim, standardSeeds, unfinishedWords } from "../policy/score";
+import { claimProblem, claimScorePhrase, formatClaimScore, isStandardClaim, standardSeeds, unfinishedWords } from "../policy/score";
 import { compareEngine, engineNote, type VerifyOutcome } from "./version";
 import { HUMANOID_CREDITS } from "../robot/humanoid";
 import { hashBody } from "./hash";
@@ -58,6 +58,40 @@ export function claimSummary(state: ShareState): string | null {
   const r = state.result;
   if (!r) return null;
   return `${formatClaimScore(state.env, r.score, r.seeds.length)}, as the sharer says. Not checked on this device yet.`;
+}
+
+/** The bar's line for a claim not measured from the world's standard starts (critic #95). */
+export const NOT_STANDARD_HEADLINE = "This recipe claims a score, but it wasn't measured from the world's standard starting spots, so it can't be checked.";
+
+/** The bar's line for a claim in a world with no claim score (#104). */
+export const NO_SCORE_HEADLINE = "This recipe claims a score, but this world has no score that can be checked yet.";
+
+/** The bar's line for a claimed score no run could produce, such as a lap time below zero (#104). */
+export const IMPOSSIBLE_SCORE_HEADLINE = "This recipe claims a score that isn't possible in this world, so it can't be checked.";
+
+/**
+ * The remix bar's line for a recipe's claim before any check, and whether
+ * "Check it on this device" is worth offering, decided from the link alone
+ * (#95, #104). A claim that can't be checked isn't headlined as a number,
+ * and isn't offered a check that would download a brain only to say
+ * "couldn't verify". `env` is the world the recipe opens in (its own, or
+ * the default world when it names none). The one exception is a claim from
+ * other starts that also names another version of Paya Sim: its check
+ * gives A6's version message without downloading anything, so it stays.
+ */
+export function claimHeadline(state: ShareState, env: string): { line: string | null; checkable: boolean } {
+  const r = state.result;
+  if (!r) return { line: null, checkable: false };
+  switch (claimProblem(env, r)) {
+    case "no-score":
+      return { line: NO_SCORE_HEADLINE, checkable: false };
+    case "impossible-score":
+      return { line: IMPOSSIBLE_SCORE_HEADLINE, checkable: false };
+    case "not-standard":
+      return compareEngine(r.engine) === "same" ? { line: NOT_STANDARD_HEADLINE, checkable: false } : { line: claimSummary(state), checkable: true };
+    default:
+      return { line: claimSummary(state), checkable: true };
+  }
 }
 
 /**
@@ -151,7 +185,11 @@ export function shareDetails(state: ShareState, checked = false): DetailRow[] {
   }
   const r = state.result;
   if (r) {
-    rows.push({ term: "Claimed score", value: `${formatClaimScore(state.env, r.score, r.seeds.length)}${checked ? "; what this device found is under “Checked on this device”" : " (not checked on this device yet)"}` });
+    // A claim no check can ever match (#104) isn't "not checked yet": it can't be checked.
+    const problem = claimProblem(state.env, r);
+    const never = problem === "no-score" || problem === "impossible-score";
+    const status = checked ? "; what this device found is under “Checked on this device”" : never ? " (can't be checked on this device)" : " (not checked on this device yet)";
+    rows.push({ term: "Claimed score", value: `${formatClaimScore(state.env, r.score, r.seeds.length)}${status}` });
     rows.push({ term: "Exact claimed value", value: String(r.score), code: true });
     rows.push({ term: "Measured over", value: `${r.seeds.length} ${r.seeds.length === 1 ? "run" : "runs"} (seeds ${r.seeds.join(", ")})` });
     if (standardSeeds(state.env) !== null) {
@@ -162,6 +200,8 @@ export function shareDetails(state: ShareState, checked = false): DetailRow[] {
           : "no, so this score can't be checked on this device",
       });
     }
+    if (problem === "no-score") rows.push({ term: "Can this score be checked", value: "no, this world has no score that can be checked yet" });
+    if (problem === "impossible-score") rows.push({ term: "Can this score be checked", value: "no, this score isn't possible in this world" });
     rows.push({ term: "Run fingerprint (trace hash)", value: r.traceHash, code: true });
     const world = r.engine.world === undefined ? "" : `, ${worldLabel(r.engine.world)}`;
     rows.push({ term: "Engine", value: `MuJoCo ${versionLabel(r.engine.mujoco)}, runner ${versionLabel(r.engine.runner)}${world}` });
