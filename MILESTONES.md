@@ -2293,3 +2293,26 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - Left: while the shared brain drives, the hint and toast still say "not
     checked on this device yet" for a claim that can't be checked (older,
     same class of wording; its own small fix).
+- 2026-12-08 (fix #27, share & policy lane): the site is served
+  compressed. No milestone box was open in this lane that an agent can
+  finish (A6 box 2 waits on the owner's "on open" vs "on tap" call; A7
+  waits on a walking brain) and no `sev:high` issue was open, so this
+  fixes the critic's top-3 lane item: a first visit on Slow 4G took 58 s
+  because `vite preview` sent the 10.9 MB engine raw.
+  - `scripts/compressed-lib.ts` (Node only): after `vite build`, `.br`
+    (quality 9) and `.gz` copies sit next to every WASM, JS, CSS and JSON
+    file in `dist/`; a `vite preview` middleware (`compressedPlugin()` in
+    `vite.config.ts`) sends them by `Accept-Encoding`, with
+    `immutable` caching for hashed `assets/`. Range requests, stale or
+    missing copies and odd paths fall through to Vite's own server.
+  - First visit: about 11.2 MB → 2.5 MB (brotli, localhost/HTTPS) or
+    3.0 MB (gzip: what a phone gets from `http://<laptop-ip>`, since
+    browsers only offer brotli on secure contexts). Slow 4G at 390×844
+    with 4× throttle: about 14 s to ready (was 57.8 s). Python's runtime
+    9.6 MB → 3.1 MB brotli / 3.6 MB gzip.
+  - Tests: `tests/unit/compressed.test.ts`, `tests/e2e/compressed.spec.ts`
+    (phone first visit under a 3.5 MB budget on both paths; Pyodide
+    decodes to the built bytes).
+  - Left: `npm run dev` still serves raw files (phones should use the
+    preview path); `dist/tools/` (the agent checker) isn't compressed;
+    what the person sees while it loads is #221 (experience lane).
