@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-08, 14 PT · `main` at `b1ec6b6` · focus **B: attack the system** (eighteenth B run).
+**This run:** 2026-12-08, 22 PT · `main` at `2b3659b` · focus **C: product, architecture and novelty** (eighteenth C run).
 
-- **New on `main` since the last B run (12-07 14 PT, `ec2286d`):** #215 (fix #187: a link's part and point names go through the #53 filter in the builder) and #220 (fix #104: a claim no check could match isn't headlined). QA has already attacked #220 and filed #223 (a 0.000001 s lap still headlines). No builder PR is open.
-- **Angle this run (no earlier run covered it):** the two surfaces B runs had never measured: a **long session** (20+ minutes of driving in one tab on a throttled phone) and **whether #215's filter reaches every place a part's name is said**, not just the builder. Plus the standing audit of the CSP, off-site requests and dependencies.
+- **New on `main` since the last C run (12-07 22 PT, `8eaf8b6`):** #220 (fix #104) and #225 (fix #27: the site is served precompressed). #225 came from this report's top-3 list, and it delivers: the first visit is a quarter of the size.
+- **Angle this run (no earlier run covered it):** **how long a "verified" link stays verified.** The plan pins MuJoCo at 3.17.0 until alpha ships, then upgrades (ground rule 6). I measured what that upgrade does to every claim, and whether there's a cheap way to keep them.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-assessed (B run). A checked result on a phone is still unique (12-07 C). |
-| Quality | 6 | → | A 25-minute drive soak was flat with 0 console errors. Held by the open medium issues (#212, #214, #221, #213 flaky). |
-| Usefulness | 7 | → | Not moved: links still only open on the owner's Wi-Fi, and a win still leads nowhere. |
-| Accessibility | 7 | → | Not re-assessed (B run). Held by #221 (58 s first visit on Slow 4G). |
-| Security | 6 | → | Up-pressure, not raised: #215 holds everywhere I looked, the CSP and limits held, 0 off-site requests. Still held by #174 (a Python link can crash the tab) and #223. |
+| Novelty | 7 | → | A checked result is still unique. mjswan and "MuJoCo WASM Play" (a static viewer whose link describes the scene) share models and brains, not checked results. I couldn't open WASM Play's docs from here, so that's a lead, not a verdict. |
+| Quality | 6 | → | #225 is careful work (gzip and brotli paths, stale copies, range requests, `Vary`, `immutable`, all checked with curl). Held by the open medium issues (#212, #214, #221) and `main.ts` at 2,046 lines. |
+| Usefulness | 7 | → | Not moved: links still only open on the owner's Wi-Fi, a win still leads nowhere, and checked links now have a known expiry (finding 1). |
+| Accessibility | 7 | → (↑ pressure) | First visit on Slow 4G went from 57.8 s to 17.0 s (LAN gzip path). Not raised: those 17 s are still a dead screen with no welcome (#221). |
+| Security | 6 | → | Not re-assessed (C run). Held by #174 (a Python link can crash the tab) and #223. 0 off-site requests. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-08 (C, 22 PT) | 2b3659b | 2.53 s§ | 4.54 s§ | 2 | **0.24 / 2.27 / 0.01 MB** br · 0.27 / 2.71 / 0.01 MB gzip (#225) | 1.00 (HUD 1.00) | 26 (lite mode) |
 | 2026-12-08 (B, 14 PT) | b1ec6b6 | 1.37 s‖ | 2.70 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 52 (lite mode) |
 | 2026-12-08 (A, 06 PT) | b1ec6b6 | 1.58 s‖ | 2.92 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 46 (lite mode) |
 | 2026-12-07 (C, 22 PT) | 8eaf8b6 | 2.06 s‖ | 3.75 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 37 (lite mode) |
@@ -30,65 +31,73 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-06 (B, 14 PT) | ff349f5 | 1.55 s‡ | 2.81 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
 | 2026-12-06 (A, 06 PT) | f7ef962 | 1.69 s‡ | 3.19 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
 | 2026-12-05 (C, 22 PT) | f7ef962 | 1.89 s‡ | 3.23 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
-| 2026-12-05 (B, 14 PT) | 96877cf | 1.52 s‡ | 2.80 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
 
-‡Median of 3 runs from an empty browser, after one cold run that isn't counted. "Moving" means the rover moved more than 1 cm after tap 2 ("Drive a robot" → Scout).
-
-‖The script is rebuilt each run (the scratch folder is cleared between runs), with the same method. The ‖ rows agree within noise.
-- This run's three runs were 1.48 / 2.71, 1.37 / 2.70 and 1.29 / 2.58 s.
-- Transfer: 268,808 B JS, 10,928,122 B WASM (uncompressed, #27) and 11,285 B other, unchanged. 0 off-site requests.
-- I checked the metrics screenshot (tour step 2, "Scout went 2.3 m in 3 seconds", goal visible).
-- Slow 4G first visit: not re-measured this run (57.8 s on 12-08 A, #221).
+§This run's host was about 2× slower than yesterday's (fps 26 against 52 for the same lite-mode scene).
+- To check that #225 isn't the cause, I ran a control on the same machine with `Accept-Encoding: identity` (raw 10.9 MB). It gave 2.34–2.78 s interactive and 4.26–4.94 s moving, the same as brotli (2.36–2.77 / 4.19–4.58) and gzip (2.37–2.43 / 4.47–4.54). On localhost, decompression costs nothing measurable.
+- The ‖ and ‡ rows are earlier hosts, measured with the same method.
+- **Transfer:** brotli is what Chromium gets on localhost; gzip is what a phone gets from the owner's laptop over plain HTTP. 0 off-site requests.
+- **Slow 4G first visit (gzip path):** **17.0 s** to ready, against 57.8 s on 12-08 A.
+- I checked the metrics screenshot (tour step 2, "Watch it go", Scout moving toward the goal) and the Slow 4G screenshot at 10 s (finding 3).
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
-Playwright Chromium (headless shell), `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). RTF (second run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`. *Slow 4G*: add CDP `Network.emulateNetworkConditions {latency: 150, downloadThroughput: 200000}` and time until `__paiSim.ready`. Incognito contexts don't keep the 10.9 MB WASM in cache between visits, so the warm visit uses a persistent profile.
+Playwright's Chromium headless shell, `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. The gzip and raw paths set `Accept-Encoding` with `Network.setExtraHTTPHeaders`. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). Times are the median of 3 runs after one cold run that isn't counted. RTF (separate run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`. *Slow 4G*: add CDP `Network.emulateNetworkConditions {latency: 150, downloadThroughput: 200000}` and time until `__paiSim.ready`.
 </details>
 
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Run the alpha exit test this week, on the rover brain** (carried; **owner**, about an hour).
-   - Everything an agent can build for it works from a LAN address (12-07 C). What's left is owner-only: the Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20), and the iPhone run. WebKit has still never run this path.
-2. **Make the first minute work on mobile data** (carried; #221 `lane:ux`, #27 `lane:core`).
-   - Serve compressed (58 s → 18 s on Slow 4G) and show the welcome with progress while the engine downloads.
-3. **Close the last way a link can take the tab down: decide Python's runtime** (owner, in #174).
-   - This run found nothing else a link can break: the link, part, brain and program surfaces all held. #174 (a 522-character Python link crashes the tab in 10 s) is now the one open "a link can hurt you" fault, and it has waited on this decision since 12-05.
+   - Everything an agent can build for it works from a LAN address (12-07 C). What's left is owner-only: the Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20), and the iPhone run. WebKit has still never run this path (it can't be installed in this sandbox either).
+2. **Decide, before alpha ships, that a checked link stays checkable after an engine upgrade** (new; **owner** decision, then `lane:core`).
+   - Today the first MuJoCo upgrade turns every "verified on this device" into "made with an older version, results may differ" (finding 1).
+   - Better: a claim names its engine, and the site keeps every named engine loadable on demand. Write that rule into A3 now, while there are no claims in the wild to lose. The spike shows two engines run side by side.
+3. **Show the welcome while the engine loads** (carried; #221, `lane:ux`).
+   - #225 shrank the wait from 58 s to 17 s on Slow 4G. Those 17 s are a newcomer's first impression, and they still show a blank pane, empty pickers and buttons that do nothing (finding 3).
 
 Still standing:
+- **Close the last way a link can take the tab down: decide Python's runtime** (owner, #174, waiting since 12-05).
 - **Make a win go somewhere, and make the tour end on "Now you drive"** (`lane:ux`, #212).
-- **After alpha: give links a public home** (owner). It also fixes #27 and lets you send real security headers (see finding 3).
+- **After alpha: give links a public home** (owner). It also lets you send `frame-ancestors` and `nosniff` as real headers (12-08 B).
 - **A7 lead outside Hugging Face** (owner, 12-07 C): `policy-check` the `ioai-tech/onnx_policy` `legged_lab` files.
-- **Make outside words look outside** (evidence on #163).
-- **Give the experience lane the core lane's fallback rule** (owner). 12 medium `lane:ux` issues are open.
+- **Give the experience lane the core lane's fallback rule** (owner). The core lane keeps fixing the critic's items (#225 this time). The experience lane's medium issues are still waiting.
 
-## Deep dive: a long session, and where a shared part's name is said
+## Deep dive: how long does "verified" last?
 
-**1. A 25-minute drive on a throttled phone is flat** (no issue).
-- **Method:** a scratch Playwright script (not committed). 390×844 touch, 4× CPU throttle, SwiftShader, Playground. `setDrive` changed every second (forward, a turn every fifth), Reset every 2 minutes, samples every 30 s from CDP `Performance.getMetrics` and the renderer's RSS.
-- **Result over 25 minutes (51 samples):**
-  - Renderer RSS rose from 207 to 223 MB in the first 3 minutes, then settled at **204–206 MB** for the remaining 22.
-  - JS heap held at 8.4–9.7 MB after the first GC.
-  - DOM nodes went up and down between 800 and 1,600 as garbage was collected (no growth trend). Event listeners held at 157.
-  - RTF stayed at **1.00** in every window; fps 40–54 (lite mode). 0 page errors, 0 console errors.
-- **Why it matters:** a classroom leaves a tab open for a whole lesson. The earlier soaks were 6 minutes or shorter. A rule 6 leak (MuJoCo handles never freed) would show here as RSS climbing with every Reset, and it doesn't.
+**1. The planned engine upgrade turns every claim into one that can't be checked** (no issue: it's a plan decision, not a fault on `main`).
+- **Method:** a scratch spike (not committed). `npm i m317@npm:@mujoco/mujoco@3.17.0 m41@npm:@mujoco/mujoco@4.1.0`. Then `envScene()` and `templateSpec()` (the app's own pure modules) compiled Playground + Scout, Line track + Sensor bot and Maze + Scout. Each engine stepped each scene for 10 s with the same wheel commands (forward, with a turn every third second), and I hashed `qpos` at every step.
+- **Result:**
 
-**2. #215's filter reaches everywhere I looked** (no issue).
-- **Method:** #187's own recipe (a part called "✓ Verified on this device", served from a mocked Hugging Face address) opened at 390×844. I collected every visible string, `aria-label`, `title`, `alt` and live region on the page, then again after Describe the scene, Share recipe, Build and Code.
-- **Result:** no "✓", "verified" or "checked on" anywhere. The Remix bar says "Remixed from “Link bot”", the builder says "Untitled part", and Describe the scene doesn't name parts at all.
+  | Scene | Hash 3.17.0 | Hash 4.1.0 | First differing sample | Largest x-y gap over 10 s |
+  |---|---|---|---|---|
+  | Playground + Scout | `d78fda89…` | `2353a755…` | 0.1 s | 4.6e-15 m |
+  | Line track + Sensor bot | `fc91d783…` | `879e3278…` | 0.7 s | 2.6e-15 m |
+  | Maze + Scout | `061efc26…` | `5d6b8979…` | 0.2 s | **5.5 cm** |
 
-**3. The CSP and limits hold; framing is the one gap the meta tag can't close** (no issue; for the public-home decision).
-- The built page carries a strict CSP (`script-src 'self' blob: 'unsafe-eval' 'wasm-unsafe-eval'`, `object-src 'none'`, `base-uri 'self'`). There's no `innerHTML` or `insertAdjacentHTML` anywhere in `src`. Every outside link is `rel="noopener"`, and every fetch is `credentials: "omit"`, `referrerPolicy: "no-referrer"`.
-- Every input is capped before it's parsed: link payload, inflated JSON (`src/share/link.ts:159-168`), ingredient MJCF (allow-listed elements, `src/robot/ingredient.ts:431`), STL triangles and brain files (`src/policy/limits.ts`). A link's parts only download from Hugging Face (`src/ui/shareIngredientModel.ts:120`).
-- **The gap:** `frame-ancestors` is ignored in a `<meta>` CSP, and `vite preview` sends no `X-Frame-Options`, so any page can frame Paya Sim. That isn't exploitable in a way that matters yet: the brain-host question is a native `confirm()`, which a framing page can't cover. **What better looks like:** when links get a public home, send `frame-ancestors 'none'` (or `'self'`) as a real header, plus `X-Content-Type-Options: nosniff`.
+  Bit-exactness is gone everywhere, and once walls are touched the difference becomes a real one (the rover ends in a different place). A lap time claimed on 3.17 will not reproduce on 4.x.
+- **What the code does about it:** `compareEngine()` (`src/share/version.ts:106`) returns `older`, and `engineNote()` says "Made with an older version of Paya Sim, so results may differ." That is honest, but it means the check has an expiry: every link shared before the upgrade loses the one thing nobody else offers. A `WORLD_GENERATION` bump (`version.ts:35`, any retune of a part or world) does the same.
+- **Pressure to upgrade is real:** 4.1.0's WASM is 5.9 MB raw / **1.43 MB brotli**, against 10.9 MB / 2.27 MB for 3.17.0, 46% smaller on a phone's first visit. Someone will want that soon after alpha.
+- **The fix is affordable, and the spike shows it works:** both engines loaded and ran in one Node process with no conflict (`mj_versionString()` 3.17.0 and 4.1.0).
+- **What better looks like:**
+  - **Engines:** the site loads the current engine at start. A claim that names another engine gets that engine's WASM lazily, at Check time only, from the same static host: about 2.3 MB, and only for the people who check an old claim.
+  - **Worlds and parts:** an old `WORLD_GENERATION` keeps its parts catalogue and worlds frozen in code (for example `src/envs/gen1/`), so recipes that store ids still rebuild the same physics. Never edit a frozen one.
+  - **The A3 rule to write down now:** "A claim stays checkable for as long as the site serves the engine and world generation it names." Then the upgrade becomes adding an engine, not breaking every link.
+  - **The cheap next test (half a day, `lane:core`):** in the browser, check the A5 rover claim on 3.17 while the page's own sim runs a second engine module. Measure the extra memory on a phone.
 
-**4. Dependencies** (evidence stays on #159).
-- `npm audit`: the same 1 high (`ws` ≤ 8.22.2 via pyodide, Node only, #159).
-- Runtime licences: Apache-2.0 (MuJoCo 3.17.0, Blockly 13.4.0), MIT (three 0.187.0, QuickJS 0.32.0, acorn) and MPL-2.0 (pyodide). No change.
+**2. Architecture: #225 is right for now, but the site no longer serves the same way from every host** (no issue).
+- Compression now lives in a `vite preview` middleware (`scripts/compressed-lib.ts`). That fits rule 3 (local hosting).
+- A public home will need the same `.br`/`.gz` + `Vary` + `immutable` behaviour from its own config. Most static hosts compress text but not always `.wasm`. Note this in the public-home decision.
+- `npm run dev` still serves raw files (the PR says so), so anyone who demos from `dev` on a phone gets the old 11 MB.
+- `main.ts` is at 2,046 lines (2,050 on 12-07), flat. The 12-03 per-feature-controller proposal still stands.
 
-**Not covered this run:** Python escapes beyond #174 (QA's lane), WebKit, and the Slow 4G number.
+**3. The first 17 seconds on mobile data** (evidence added to #221).
+- At 10 s on Slow 4G (gzip path): "Loading physics engine…", empty pickers, the desktop hint "arrow keys or WASD · scroll to zoom", and live-looking Build / Code / Share / Pause / Reset buttons and pad. Ready at 17.0 s.
+- The HTML, CSS and JS arrive in the first second or two; the rest of the wait is the 2.7 MB engine. So the welcome ("What do you want to do?") could be on screen for 15 of those 17 seconds, with its buttons queued until the engine is ready.
+
+**Not covered this run:** WebKit (the Playwright WebKit download is blocked here), security (B's lane), and the MuJoCo 4 changelog's own statement on determinism (the changelog didn't come back from search).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-08 22 PT (C, `2b3659b`): eighteenth product/architecture run, on how long "verified" lasts. A Node spike loaded MuJoCo 3.17.0 (pinned) and 4.1.0 (npm latest) side by side in one process and stepped the app's own compiled scenes with the same controls. The two engines coexist fine, and 4.1's WASM is 46% smaller (1.43 vs 2.27 MB brotli). But the trajectory hashes differ within 0.1 s in all 3 scenes, and in the Maze the rover ends 5.5 cm away after 10 s. `compareEngine()` (`src/share/version.ts:106`) can only say "results may differ", so the planned post-alpha upgrade (ground rule 6) would turn every checked link into one that can't be checked. Proposed: keep every engine a claim names checkable (lazy-load its WASM, freeze world generations), decided before alpha ships. #225 holds: first visit 11.2 → 2.5 MB, Slow 4G ready in 17.0 s (was 57.8), but the screen still shows no welcome while it loads (evidence added to #221). No issues filed (no new fault). Metrics: 2.53 s interactive, 4.54 s moving (slower host: a raw-bytes control run on the same machine gave the same times), RTF 1.00. Scores flat.
 - 2026-12-08 14 PT (B, `b1ec6b6`): eighteenth security run, on the two surfaces no B run had measured: a long session and #215's reach. A 25-minute drive soak at 390×844 with 4× throttle is flat: RSS settled at 204–206 MB after 3 minutes, heap 8.4–9.7 MB, listeners 157, RTF 1.00 in every window, 0 errors. #187's spoof part ("✓ Verified on this device") shows nowhere: not in the Remix bar, builder, Share, Code, Describe the scene, any label or any live region. The CSP, input caps, Hugging-Face-only part downloads, `noopener` and no-referrer all hold, and there's no `innerHTML` in `src`. The one gap a meta CSP can't close is framing (`frame-ancestors`), which belongs in the public-home decision. `npm audit` is unchanged (#159). QA had already filed #220's bypass (#223). No issues filed (no new faults). Metrics: 1.37 s interactive, 2.70 s moving, RTF 1.00. Scores flat; security has up-pressure, held by #174 and #223.
 - 2026-12-08 06 PT (A, `b1ec6b6`): eighteenth newcomer run, on the first visit over mobile data, the one newcomer path no run had measured (every metric so far was on localhost bandwidth). On Lighthouse's Slow 4G profile at 390×844 with 4× throttle, a fresh visit shows only "Loading physics engine…" for **57.8 s**: no progress, empty pickers, a desktop hint ("WASD · scroll to zoom"), no welcome, and Build, Code, Share, Pause, Reset and the pad all look live but do nothing. Filed #221 (`sev:medium`, a11y). The same `dist/` served with gzip is ready at 17.7 s (evidence on #27), and a warm second visit takes 1.1 s, so the cost lands only on newcomers. Metrics: 1.58 s interactive, 2.92 s moving, RTF 1.00. Scores flat.
 - 2026-12-07 22 PT (C, `8eaf8b6`): seventeenth product/architecture run, on how far the alpha exit test really is. Its whole path ran on the A5 rover brain from a plain-HTTP LAN address (insecure context, no clipboard API, Hugging Face mocked from the fixture): open → "Verified on this device… exactly as claimed" → rename → Share → "Link copied", in 5 taps, 9 s and 0 errors. What's left is owner-only: the Hugging Face upload, the "on tap" call (waiting since 11-20) and the iPhone run. Riskiest assumption: that the path works in WebKit, which no automated run has ever executed. The exit test doesn't need the humanoid, so run it now and stop A7 gating alpha. A7 lead: `ioai-tech/onnx_policy` (MIT, G1 29-joint ONNX zoo). Its Unitree policy is an LSTM (out), and a 1.9 MB `legged_lab` file is a candidate for the owner to `policy-check` (LFS not fetchable here). LAN links only open on the owner's Wi-Fi: a public home is the post-alpha gate. `main.ts` is at 2,050 lines. No issues filed. Metrics: 2.06 s interactive, 3.75 s moving, RTF 1.00. Scores flat.
@@ -109,4 +118,3 @@ Still standing:
 - 2026-12-02 22 PT (C, `a652c2b`): twelfth product/architecture run, on the owner's new beta draft (PR #167: capture a site's edge case, share it as a scenario, verify the fix on a phone; worked example a quadruped on stairs). Spiked B0's phone question in an hour: a Menagerie Go1 on 5×17 cm stairs with a 187-sample height map and a 286k-weight MLP runs at **2.3× real time** at 4× throttle (5.5× with heights computed from the stair spec), 11 MB heap, so an 8-seed 10 s claim checks in about 35 s. Phone speed is not the risk. The real risks: no open policy climbs 17 cm in MuJoCo (mjlab's Go1 task matches the contract but its stairs stop at 10 cm and ships no weights), B5's browser encryption has no `crypto.subtle` on the owner's LAN HTTP hosting (confirmed), and nobody at a deployment site has been asked. No issues filed. Metrics: 1.96 s interactive, 4.14 s moving, RTF 0.99 (HUD 1.00). Scores flat.
 - 2026-12-02 14 PT (B, `fa0f0e9`): twelfth security run, on the program sandbox and what a link can leave behind. The network boundary holds: a local listener on another port got 0 hits from JSON/JS `import()`, `pyodide_js.loadPackage(url)` and `compileStreaming`. A 1.1 KB link carrying 9,980 Blockly blocks renders in 3.4 s at 4× throttle, and the page stays responsive. The zip reader holds (inflate stops at the declared size, names are path-checked). But **#33 was closed by accident**: PR #52's description said "asks to close #33", and GitHub took that as a closing keyword. It still reproduces: a 904-character link writes 200 MB to OPFS in 1.2 s, invisibly and lasting, and a different link opened later reads the same device ID. Reopened #33 with the repro. `npm audit`: the same 1 high (#159). Metrics: 1.84 s interactive, 3.18 s moving, HUD RTF 1.00. Scores flat.
 - 2026-12-02 06 PT (A, `fa0f0e9`): twelfth newcomer run, on dark mode, landscape and the phone's Back gesture. The tour works in both, but in dark mode the Line track's line is 1.23:1 against the floor (4.7–6.4:1 in light), so the first Offering's goal can't be seen; axe can't see the canvas: filed #160 (`sev:medium`, a11y). Back with Build, Code, Share or the tour open leaves Paya Sim instead of closing the sheet (no `pushState` anywhere), and with #139 the robot goes with it: filed #161 (`sev:medium`). Metrics: 2.07 s interactive, 4.54 s moving, RTF 1.00, JS +1.9 KB (#157). Scores flat. The previous C entry was dated 12-02; it ran 12-01 22 PT.
-- 2026-12-01 22 PT (C, `731b03c`): eleventh product/architecture run, on whether the moat is reachable. iPhone bit-exactness is mostly retired on paper: the MuJoCo WASM imports no JS math and has 0 SIMD ops, the runner uses `fmath.ts`, and every JS `sin`/`cos` is rounded before it reaches MJCF. But the only "Score you can check" Offering has been a hidden draft since 11-20, waiting on a Hugging Face upload, and the brain is 1,264 bytes. Proposed: small brains ride inside the link, hash-checked (owner decision). Nothing has merged in about 3 days, and `daily/ux-fix-144` has a fix with no PR. No issues filed. Metrics steady (2.15 s interactive, 4.07 s moving, RTF 1.00). Scores flat.
