@@ -4,13 +4,13 @@
  * when it takes too long. `null` means it didn't finish. Browser only;
  * Node code calls `checkClaim()` (./verify.ts) directly.
  */
+import { CHECK_TIMEOUT_MS } from "./limits";
 import type { CheckRequest, CheckRun } from "./verify";
 import type { CheckReply } from "./verifyWorker";
 // Bundled as a classic worker in the build, like the brain-file reader (./parse.ts).
 import VerifyWorker from "./verifyWorker?worker";
 
-/** How long a whole check may take before it counts as "didn't finish" (a phone runs the 8-lap claim in well under a minute). */
-export const CHECK_TIMEOUT_MS = 5 * 60_000;
+export { CHECK_TIMEOUT_MS };
 
 export interface CheckOptions {
   /** URL of MuJoCo's WASM on our site (the page's own). */

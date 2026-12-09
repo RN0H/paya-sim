@@ -16,6 +16,7 @@ import { hashBody } from "../share/hash";
 import type { ClaimedResult, PolicyIO } from "../share/link";
 import { compareEngine, engineNote, verifyOutcome, type VerifyOutcome } from "../share/version";
 import { measureClaim, type SeedRun } from "./claim";
+import { TOO_MUCH_WORK } from "./cost";
 import { BAD_OUTPUT } from "./driver";
 import { DOWNLOAD_CANCELLED, DOWNLOAD_FAILED, HASH_MISMATCH, NOT_HTTPS, PRIVATE_ADDRESS } from "./fetch";
 import { PARSE_TIMEOUT, TOO_BIG, TOO_MANY_ENTRIES, TOO_MANY_LAYERS, TOO_MANY_PARAMETERS, TOO_WIDE, WORKER_FAILED } from "./limits";
@@ -68,7 +69,7 @@ export function checkClaim(mj: Mujoco, req: CheckRequest, onSeed?: (run: SeedRun
 }
 
 /** Reasons we wrote ourselves, safe to show as this device's finding. */
-const OWN_REASONS = new Set([OTHER_BODY, PARTS_NOT_BUILT, HASH_MISMATCH, DOWNLOAD_FAILED, DOWNLOAD_CANCELLED, NOT_HTTPS, PRIVATE_ADDRESS, TOO_BIG, PICKLE_REFUSED]);
+const OWN_REASONS = new Set([OTHER_BODY, PARTS_NOT_BUILT, HASH_MISMATCH, DOWNLOAD_FAILED, DOWNLOAD_CANCELLED, NOT_HTTPS, PRIVATE_ADDRESS, TOO_BIG, PICKLE_REFUSED, TOO_MUCH_WORK]);
 const OWN_PATTERNS = [/^We couldn't download this robot's brain file \(the server answered \d{3}\)\.$/];
 
 /** Fixed reasons only Watch shows (see `watchReason`): none quote the link or the file. */

@@ -15,9 +15,11 @@
  *
  * Pure: no DOM, no Three.js, no network (the page passes what it downloaded).
  */
+import { TIMESTEP } from "../robot/compile";
 import type { RobotSpec } from "../robot/spec";
 import { hashRobotSpec, sha256Hex } from "../share/hash";
 import { MAX_LICENSE_CHARS, MAX_URL_CHARS, parsePolicyIO, type PolicyIO, type PolicyRef, type WeightFormat } from "../share/link";
+import { brainWorkProblem } from "./cost";
 import { HUGGING_FACE_HOSTS, weightsUrlProblem } from "./fetch";
 import { POLICY_LIMITS, TOO_BIG } from "./limits";
 import { isPickleName, PICKLE_REFUSED } from "./load";
@@ -206,6 +208,9 @@ export function attachBrain(input: AttachInput): Got<AttachedBrain> {
   if (card.robot && card.robot !== body) return { ok: false, error: OTHER_BODY_ATTACH };
   const inputs = ioFile.io.observation.reduce((n, o) => n + o.size, 0);
   if (inputs !== inputSize(mlp) || ioFile.io.action.actuators.length !== outputSize(mlp)) return { ok: false, error: IO_DOESNT_MATCH };
+  // #158: refused here, so a brain no phone could run never goes into a link.
+  const tooMuch = brainWorkProblem(mlp, ioFile.io.controlHz, TIMESTEP);
+  if (tooMuch) return { ok: false, error: tooMuch };
   const license = card.license ?? ioFile.license;
   const policy: PolicyRef = {
     weights: { sha256: sha256Hex(bytes), url: url ?? "", format },

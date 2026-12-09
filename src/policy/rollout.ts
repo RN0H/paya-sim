@@ -22,6 +22,7 @@ import { ROBOT_BODY, type Pose } from "../robot/compile";
 import type { AnyRobotSpec } from "../robot/humanoidSpec";
 import type { PreparedIngredient } from "../robot/ingredient";
 import type { PolicyIO } from "../share/link";
+import { brainWorkProblem } from "./cost";
 import { PolicyDriver, TraceHasher } from "./driver";
 import { bindPolicy, type SteerSource } from "./io";
 import type { Mlp } from "./mlp";
@@ -110,6 +111,9 @@ export function rollout(mj: Mujoco, opts: RolloutOptions): RolloutOutcome {
   if (!built.ok) return { ok: false, errors: built.errors };
   const sim = new Sim(mj, built.xml);
   try {
+    // #158: a brain no phone could keep up with is refused before it runs.
+    const tooMuch = brainWorkProblem(opts.mlp, opts.io.controlHz, sim.timestep);
+    if (tooMuch) return { ok: false, errors: [tooMuch] };
     const bound = bindPolicy(sim, opts.io, opts.mlp, opts.steer);
     if (!bound.ok) return { ok: false, errors: bound.errors };
     const driver = new PolicyDriver(sim, opts.mlp, bound.binding, opts.io.controlHz);
