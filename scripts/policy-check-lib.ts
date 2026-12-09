@@ -17,10 +17,11 @@
  * prints a verdict line last (`verdictLine`), after everything from the file.
  */
 import type { Mujoco } from "../src/physics/engine";
+import { brainWork, brainWorkProblem, MAX_BRAIN_WORK_PER_SECOND, TOO_MUCH_WORK } from "../src/policy/cost";
 import { trialOnHumanoid, type HumanoidTrial } from "../src/policy/humanoidTrial";
 import { isPickleName, loadPolicyWeights, PICKLE_REFUSED, sniffFormat } from "../src/policy/load";
 import { inputSize, outputSize, parameterCount, type Mlp } from "../src/policy/mlp";
-import { G1_MJLAB_IO } from "../src/robot/humanoid";
+import { G1_MJLAB_IO, G1_TIMESTEP } from "../src/robot/humanoid";
 import { onnxOperations, ONNX_MLP_OPS } from "../src/policy/onnx";
 import { sha256Hex } from "../src/share/hash";
 import type { WeightFormat } from "../src/share/link";
@@ -114,6 +115,13 @@ function trialLine(label: string, t: HumanoidTrial): string {
  */
 export function trialReport(mj: Mujoco, mlp: Mlp, seconds = 20): { upright: boolean; lines: string[] } {
   const lines = [`On the G1 humanoid (mjlab's velocity-task inputs: ${inputSize(mlp)} in, ${outputSize(mlp)} out):`];
+  // #158: the page refuses a brain no phone could keep up with, so the trial does too.
+  if (brainWorkProblem(mlp, G1_MJLAB_IO.controlHz, G1_TIMESTEP)) {
+    const work = brainWork(mlp, G1_MJLAB_IO.controlHz, G1_TIMESTEP);
+    lines.push(`  Doesn't fit: ${TOO_MUCH_WORK}`);
+    lines.push(`  At ${G1_MJLAB_IO.controlHz} thoughts a second it needs ${(work / 1e6).toFixed(1)} million calculations per second of robot time; the most we run is ${MAX_BRAIN_WORK_PER_SECOND / 1e6} million.`);
+    return { upright: false, lines: lines.map(printable) };
+  }
   let upright = true;
   for (const [label, forward] of [["  Standing still", 0], ["  Walking forward", 1]] as const) {
     const r = trialOnHumanoid(mj, mlp, { forward, turn: 0 }, seconds);

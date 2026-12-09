@@ -31,3 +31,6 @@ export const TOO_MANY_ENTRIES = `This brain file lists too many parts: the most 
 export const PARSE_TIMEOUT_MS = 20_000;
 export const PARSE_TIMEOUT = `Reading this brain file took longer than ${PARSE_TIMEOUT_MS / 1000} seconds, so we stopped.`;
 export const WORKER_FAILED = "We couldn't read this brain file (the reader stopped unexpectedly).";
+
+/** How long a whole "Check it on this device" may take before it counts as "didn't finish" (a phone runs the 8-lap claim in well under a minute). Used by ./check.ts. */
+export const CHECK_TIMEOUT_MS = 5 * 60_000;

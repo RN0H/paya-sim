@@ -12,6 +12,7 @@
 import type { Sim } from "../physics/engine";
 import type { AnyRobotSpec } from "../robot/humanoidSpec";
 import type { PolicyRef } from "../share/link";
+import { brainWorkProblem } from "./cost";
 import { PolicyDriver, TraceHasher } from "./driver";
 import { madeForThisBody } from "./fit";
 import { bindPolicy, readsCommand, type PolicyBinding, type SteerSource } from "./io";
@@ -79,6 +80,9 @@ export type LiveStart = { ok: true; run: LivePolicy } | { ok: false; errors: str
  */
 export function startLivePolicy(sim: Sim, spec: AnyRobotSpec, policy: PolicyRef, mlp: Mlp, traceSteps = LIVE_TRACE_STEPS, steer?: SteerSource): LiveStart {
   if (!madeForThisBody(policy, spec)) return { ok: false, errors: [OTHER_BODY] };
+  // #158: a brain no phone could keep up with is refused before it drives.
+  const tooMuch = brainWorkProblem(mlp, policy.io.controlHz, sim.timestep);
+  if (tooMuch) return { ok: false, errors: [tooMuch] };
   const bound = bindPolicy(sim, policy.io, mlp, steer);
   if (!bound.ok) return { ok: false, errors: bound.errors };
   sim.reset();
