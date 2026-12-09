@@ -18,7 +18,7 @@
  * Pure: no DOM, no Three.js, no MuJoCo handle.
  */
 import { stepsPerPolicyTick } from "./driver";
-import type { Mlp } from "./mlp";
+import type { Activation, Mlp } from "./mlp";
 
 /** Most multiply-adds a brain may need per second of robot (simulated) time. */
 export const MAX_BRAIN_WORK_PER_SECOND = 25_000_000;
@@ -30,10 +30,21 @@ export const MAX_BRAIN_WORK_PER_SECOND = 25_000_000;
  */
 export const PHONE_WORK_PER_SECOND = 150_000_000;
 
-/** Multiply-adds for one thought (one forward pass). */
+/**
+ * What one output of each activation costs, in multiply-adds: the loop
+ * around it plus the activation itself (tanh, sigmoid and elu are our own
+ * fixed polynomials, fmath.ts, not one instruction). Measured with
+ * `forward()` in Node (a dense multiply-add is ~1.3 ns there; per output,
+ * linear ~8 ns, relu ~10, elu ~21, sigmoid ~66, tanh ~77) and rounded up.
+ * Without this, a brain of alternating narrow and very wide tanh layers
+ * would cost ~15 times what its weights alone say (#158 review).
+ */
+export const ACTIVATION_WORK: Readonly<Record<Activation, number>> = { linear: 8, relu: 8, elu: 16, sigmoid: 50, tanh: 60 };
+
+/** Work for one thought (one forward pass), in multiply-adds: weights, plus each output's activation, plus input scaling. */
 export function workPerThought(mlp: Mlp): number {
   let n = 0;
-  for (const l of mlp.layers) n += l.inSize * l.outSize + l.outSize;
+  for (const l of mlp.layers) n += l.inSize * l.outSize + l.outSize * (ACTIVATION_WORK[l.activation] ?? 60);
   for (const s of mlp.input ?? []) n += s.value.length;
   return n;
 }

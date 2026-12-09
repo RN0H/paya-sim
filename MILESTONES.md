@@ -2321,18 +2321,22 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   that an agent can finish (A6 box 2 waits on the owner's "on open" vs "on
   tap" call; A7 waits on a walking brain) and no `sev:high` issue was open,
   so this fixes the oldest open `lane:core` security issue.
-  - `src/policy/cost.ts` (pure): a brain's work = multiply-adds per thought
-    × how often it really thinks (`controlHz`, capped at the physics rate as
+  - `src/policy/cost.ts` (pure): a brain's work = (multiply-adds + each
+    output's activation, `ACTIVATION_WORK`: tanh counts as 60, sigmoid 50,
+    elu 16, measured with `forward()`) per thought × how often it really
+    thinks (`controlHz`, capped at the physics rate as
     the driver runs it). Over 25 million per second of robot time
     (`MAX_BRAIN_WORK_PER_SECOND`) it's refused with one fixed sentence
-    (`TOO_MUCH_WORK`). Taking a cheap phone as 150 million a second, that's
+    (`TOO_MUCH_WORK`). At 50 Hz that caps a brain at roughly 500k weights,
+    below `POLICY_LIMITS.maxParameters` (1M), on purpose. Taking a cheap phone as 150 million a second, that's
     at most a sixth of a core while it drives, and the longest check any
     world allows (8 starts to the time limit) is ≤ 2 minutes, inside the
     5-minute `CHECK_TIMEOUT_MS` (now in `limits.ts`; a unit test keeps the
     two in step).
   - Checked in `rollout()` (claims, "Check it on this device", "Time its
     laps"), `startLivePolicy()` (Watch) and `attachBrain()` ("Give it a
-    brain"). The check now answers in seconds with "Couldn't verify on this
+    brain"); `npm run policy-check -- --humanoid` refuses such a candidate
+    too instead of trying it. The check now answers in seconds with "Couldn't verify on this
     device: This brain needs more computing than a phone can give…" instead
     of 5 minutes of full CPU and "Didn't finish".
   - Passes: the A5 line follower (50 Hz), an mjlab-sized G1 brain
@@ -2342,4 +2346,4 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - Left: the brain is still downloaded before it's refused (its size is
     only known from the file; ≤ 8 MB by `POLICY_LIMITS`); a `controlHz`
     above the physics rate is still run at the physics rate without saying
-    so; `npm run policy-check` doesn't report the cost yet.
+    so; "Didn't finish" after a timeout still doesn't name a cause.
