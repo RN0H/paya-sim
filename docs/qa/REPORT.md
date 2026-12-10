@@ -2,12 +2,12 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-09 (evening). `main` is `a8edd87`, the merge of #228. Its app code is identical to the #228 head QA passed this morning; only the two report files differ.
+**Last run:** 2026-12-10. `main` is `845f7f4`. The only code change since the last run is #237 (fix #159): a lockfile-only bump of `ws` 8.22.1 → 8.23.2, plus a new unit test. #237 merged before QA saw it open, so this run reviewed it on `main`: **pass**.
 - **No open builder PRs.**
-- **`main` spot-checked:** typecheck OK; unit 1169/1169; e2e on system Chrome: `brainWork`, `a11y`, `smoke` (performance), and the exit-test path specs (`linePolicy`, `verifiedAgrees`, `policyRemix`, `shareV2`, `ios`): 93 passed, 1 skipped (WebKit), no retries.
-- **#158 confirmed fixed on `main`** (closed by #228; evidence commented).
+- **`main` checked:** `npm audit` 0 vulnerabilities; typecheck OK; unit 1172/1172; build OK. e2e on system Chrome: `python`, `sandbox`, `brainWork`, `a11y`, `smoke` (performance), and the exit-test path specs (`linePolicy`, `verifiedAgrees`, `policyRemix`, `shareV2`, `ios`): 107 passed, 1 skipped (WebKit), no retries.
+- **#159 confirmed fixed on `main`** (closed by #237; evidence commented).
 - **No new `qa` issues.** No `sev:high` issues are open.
-- **New critic issues since the last run:** #233 and #234 (low, core, security: the LAN hosting server).
+- **New critic issues since the last run:** #238 (low, ux, a11y: the welcome card's buttons drop focus to the page body).
 
 ## Milestones
 
@@ -34,14 +34,14 @@ Outside the milestones:
 - Left from #225, by its own note: `npm run dev` still serves raw files, and `dist/tools/` isn't compressed. Neither is on a phone's path.
 - Test flake: #213 (medium), `memoryPlain.spec:82`. It didn't flake in this run.
 
-## Checks on `main` (full run on `2b3659b`; `a8edd87` spot-checked this run, see above)
+## Checks on `main` (full run on `2b3659b`; `845f7f4` spot-checked this run, see above)
 
 - A full `npm run check` with system Chrome on 2 CPUs:
   - Typecheck and build are OK. The build now writes `.br` and `.gz` copies (19 files: 24.7 MB → 6.4 MB brotli).
   - Unit tests are 1158/1158, including the golden traces, the hashes and the claim traces, all in Node.
   - e2e: 371 passed and 4 skipped (WebKit), in 34 minutes, with no failures. The axe checks, the new `compressed.spec`, the performance test and the real-time gates all passed.
 - **Determinism:** the goldens reproduce in Node and Chromium.
-- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`. There's no WebGPU, and the network is mocked.
+- **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0` (now also checked by `tests/unit/dependencyFloor.test.ts`). There's no WebGPU, and the network is mocked. `npm audit` is 0 again since #237; it needs the network, so it isn't in `npm run check`.
   - Since `b1ec6b6`, `tests/` only gained two new files (`compressed.test.ts`, `compressed.spec.ts`). Nothing was weakened.
 - **WebKit is still unavailable.** `npx playwright install webkit` fails in this sandbox, so every WebKit check is an **(owner)** check.
 
@@ -69,11 +69,13 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - critic: #229 (ux, new: a link greets its receiver with version-control words); #221 (ux, a11y); #214 (ux, a11y); #212 (ux); #201 (ux, a11y: a quarter-second press on the pad turns the robot about 85°); #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #75 (core).
 - **Low:**
   - qa: #223 (core); #217 (ux); #207 (ux); #189, #185 and #175 (core; #175 is fixed for JavaScript but still open from Python); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
-  - critic: #233 and #234 (core, security, new: the `--host` dev/preview server on the LAN); #230 (ux); #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #159 (core, security); #80 and #61 (core); and #46, #35, #34 and #26.
-- **Closed since the last run:** critic #158 (by #228, confirmed on `main`).
+  - critic: #238 (ux, a11y, new: welcome card buttons drop focus); #233 and #234 (core, security: the `--host` dev/preview server on the LAN); #230 (ux); #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #80 and #61 (core); and #46, #35, #34 and #26.
+- **Closed since the last run:** critic #159 (by #237, confirmed on `main`).
 
 ## Log
 
+- 2026-12-10:
+  - No open builder PRs. `main` `845f7f4` (#237 merged, lockfile only): `npm audit` 0; unit 1172/1172; 107 e2e passed + 1 WebKit skip (python, sandbox, brainWork, a11y, smoke/perf, exit-test path). #237 reviewed on `main`: pass. #159 confirmed fixed. No new qa issues.
 - 2026-12-09 (evening):
   - No open builder PRs. `main` `a8edd87` (#228 merged) spot-checked: unit 1169/1169; 93 e2e passed + 1 WebKit skip (brainWork, a11y, smoke/perf, exit-test path). #158 confirmed fixed. No new qa issues.
 - 2026-12-09:
@@ -123,6 +125,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 - 2026-12-03 (evening):
   - No open builder PRs. `main` c16c2e2 (#178 fix #116 merged, tests only): fully green. Unit 953/953; e2e 334 passed + 4 WebKit skips; axe green in a second run too.
   - #116 confirmed fixed (evidence on the issue). No new issues.
-- 2026-12-03:
-  - No open builder PRs. `main` f14a965 (#164 and #169 merged): fully green. Unit 953/953; e2e 331 passed + 4 WebKit skips.
-  - #33 confirmed fixed (evidence on the issue). Filed #174 (medium: plain arrays still unbounded after #84 closed) and #175 (low: same-origin `import()` cache marker).
