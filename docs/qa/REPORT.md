@@ -2,13 +2,12 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-09. `main` is `f1590ab`. Since `2b3659b` it has only report merges (docs), so the app code is the same as last run's fully green `main`, and `main` wasn't re-run.
-- **PR #228** (fix #158, a brain too costly for a phone): **pass with notes**.
-  - Unit 1169/1169; e2e 374 passed, 4 WebKit skips, with no retries.
-  - #158's repro no longer reproduces. The 988k-weight brain at 1000 Hz is refused in 1.3 s, not after 5 minutes. The 927k G1 brain is refused by Watch at 1000 Hz and at 50 Hz. An mjlab-sized G1 brain still runs.
-  - 3 low notes: attach uses the rover's timestep; the refusal gives no next step; Check and Watch stay offered after a refusal.
-- **No new issues.** No `sev:high` issues are open.
-- **New critic issues since the last run:** #229 (medium, ux) and #230 (low, ux).
+**Last run:** 2026-12-09 (evening). `main` is `a8edd87`, the merge of #228. Its app code is identical to the #228 head QA passed this morning; only the two report files differ.
+- **No open builder PRs.**
+- **`main` spot-checked:** typecheck OK; unit 1169/1169; e2e on system Chrome: `brainWork`, `a11y`, `smoke` (performance), and the exit-test path specs (`linePolicy`, `verifiedAgrees`, `policyRemix`, `shareV2`, `ios`): 93 passed, 1 skipped (WebKit), no retries.
+- **#158 confirmed fixed on `main`** (closed by #228; evidence commented).
+- **No new `qa` issues.** No `sev:high` issues are open.
+- **New critic issues since the last run:** #233 and #234 (low, core, security: the LAN hosting server).
 
 ## Milestones
 
@@ -19,7 +18,7 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 | A3 Share v2 | 8/8 boxes | `main` green. #70 is closed by #200. | #30 (low); critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
 | A4 Policy runner | 7/7 boxes | `main` green. The goldens and claim traces reproduce in Node and Chromium. No claim or hash changed. | #185 (low) |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | critic #160 (medium, dark mode: the line is nearly invisible) |
-| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #104 is closed by #220 and confirmed. | #92, #163, #189 and #223 (low, new); critic #205, #61 and #158 (low; PR #228 fixes #158, QA **pass with notes**) |
+| A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #104 is closed by #220 and confirmed. | #92, #163, #189 and #223 (low); critic #205 and #61 (low). #158 is fixed by #228 and confirmed on `main`. |
 | A7 Humanoid showcase | 0/4 boxes. Parts 1–5 and #149 are merged. | `main` green. Every box waits on a walking brain **(owner)**. | #117 (low), #155 (low); critic #75 (medium) |
 | A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
 | A9 Bring your own ingredient | 4/4 boxes (#56) | `main` green. A link's part names are filtered (#215). | #50, #58 and #217 (low); critic #144 (medium), #139 (medium), #140 (low) |
@@ -35,7 +34,7 @@ Outside the milestones:
 - Left from #225, by its own note: `npm run dev` still serves raw files, and `dist/tools/` isn't compressed. Neither is on a phone's path.
 - Test flake: #213 (medium), `memoryPlain.spec:82`. It didn't flake in this run.
 
-## Checks on `main` (`2b3659b`; `f1590ab` has the same app code)
+## Checks on `main` (full run on `2b3659b`; `a8edd87` spot-checked this run, see above)
 
 - A full `npm run check` with system Chrome on 2 CPUs:
   - Typecheck and build are OK. The build now writes `.br` and `.gz` copies (19 files: 24.7 MB → 6.4 MB brotli).
@@ -70,11 +69,13 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - critic: #229 (ux, new: a link greets its receiver with version-control words); #221 (ux, a11y); #214 (ux, a11y); #212 (ux); #201 (ux, a11y: a quarter-second press on the pad turns the robot about 85°); #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #75 (core).
 - **Low:**
   - qa: #223 (core); #217 (ux); #207 (ux); #189, #185 and #175 (core; #175 is fixed for JavaScript but still open from Python); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
-  - critic: #230 (ux, new); #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #158 and #159 (core, security); #80 and #61 (core); and #46, #35, #34 and #26.
-- **Closed since the last run:** none. #158 waits for PR #228.
+  - critic: #233 and #234 (core, security, new: the `--host` dev/preview server on the LAN); #230 (ux); #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #159 (core, security); #80 and #61 (core); and #46, #35, #34 and #26.
+- **Closed since the last run:** critic #158 (by #228, confirmed on `main`).
 
 ## Log
 
+- 2026-12-09 (evening):
+  - No open builder PRs. `main` `a8edd87` (#228 merged) spot-checked: unit 1169/1169; 93 e2e passed + 1 WebKit skip (brainWork, a11y, smoke/perf, exit-test path). #158 confirmed fixed. No new qa issues.
 - 2026-12-09:
   - PR #228 (fix #158): **pass with notes**. Unit 1169/1169; e2e 374 passed + 4 WebKit skips, with no retries.
   - #158's repro was refused on the rover and the G1. The cost boundary at 500 Hz holds (169 wide runs, 170 wide is refused), and an mjlab G1 brain still runs. 3 low notes.
@@ -125,7 +126,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 - 2026-12-03:
   - No open builder PRs. `main` f14a965 (#164 and #169 merged): fully green. Unit 953/953; e2e 331 passed + 4 WebKit skips.
   - #33 confirmed fixed (evidence on the issue). Filed #174 (medium: plain arrays still unbounded after #84 closed) and #175 (low: same-origin `import()` cache marker).
-- 2026-12-02 (late):
-  - PR #164 (fix #84): **pass with notes**. Unit 946; e2e 327 passed + 4 WebKit skips.
-  - 1 medium (scope) note: plain arrays, `Blob`s and typed arrays under 64 B still grow about 50 MB/s, so "Fixes #84" is premature. 1 low note: about 2 µs of overhead per typed-array `new` (A/B against `main`, 2 runs each).
-  - `main` fa0f0e9 unchanged, not re-run. Filed #165 (medium) and #166 (low), both pre-existing on `main`.
