@@ -2,98 +2,101 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-09, 06 PT · `main` at `f1590ab` · focus **A: experience as a newcomer** (nineteenth A run).
+**This run:** 2026-12-09, 22 PT · `main` at `a8edd87` · focus **C: product, architecture and novelty** (nineteenth C run).
 
-- **New on `main` since the last A run (12-08 06 PT, `b1ec6b6`):** #225 (the site is served compressed) and #220 (fix #104). Neither changes what a newcomer reads.
-- **Angle this run (no earlier run covered it):** **the kitchen words, and the share loop from the receiver's side.** I ran the loop cold at 390×844 touch: build, program, share, then open the link in a fresh context as the friend who got it. I counted every kitchen word seen along the way. Then I wrote a beginner's own line follower and checked whether the sensor's words match what it returns.
+- **New on `main` since the last C run (12-08 22 PT, `2b3659b`):** #225 (the site is served compressed) and #228 (a brain too costly for a phone is refused before it runs, #158). No milestone PR has merged since 11-30.
+- **Angle this run (no earlier run covered it):** **Two questions: how much phone is left, and what the build machine is spending it on.** First, two measurements: does a checked result reproduce on Safari's JavaScript engine (named the riskiest untested assumption on 12-07), and does #228's brain-cost cap match what a throttled phone actually does, including for the A7 humanoid? Then, which work the two lanes have actually been doing since 11-30.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-assessed (A run). A checked result is still unique (12-08 C). |
-| Quality | 6 | → | The loop ran with 0 page errors in both contexts, and the link is 229 characters. Held by the open medium issues (#212, #214, #221, now #229). |
-| Usefulness | 7 | → | Share in 5 taps from a fresh page. But the friend who opens the link is greeted with version-control words (#229), and the line challenge's sensor speaks millimetres (#230). |
-| Accessibility | 7 | → | Plain words stand next to kitchen words everywhere I looked (A1 holds). Not raised: #221's dead first 17 s on mobile data is still open. |
-| Security | 6 | → | Not re-assessed (A run). 0 off-site requests. Held by #174 and #223. |
+| Novelty | 7 | → | The new browser MuJoCo tools (MuJoCo WASM Play's parameter links, World Labs' MuJoCo-GS-Web, mjswan) share *scenes*. Leaderboards (NVIDIA RoboLab, RoboDojo, RoboArena) rank *policies* on their own servers. None checks a result on the viewer's own device. Still unique, still unproven with people. |
+| Quality | 6 | → (up-pressure) | Two things the plan rests on now have evidence: claims reproduce bit-for-bit in JavaScriptCore, and #228's cost model is within 25% of the measured speed. Held at 6 by 54 open issues (19 medium), 34 of them in a lane that hasn't merged in 11 days. |
+| Usefulness | 7 | → | Taps to moving: still 2. Nothing a newcomer can do has changed since 11-30. |
+| Accessibility | 7 | → | Not re-tested (C run). The 5 medium `lane:ux` a11y issues (#150, #153, #170, #201, #214) are all still open. |
+| Security | 6 | → | #228 closes the last "a link pins a core for 5 minutes" path (#158), and the cap can't be bypassed by an over-cap brain (refused before step 1, measured). Held by #174 (Python memory) and #223. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-09 (C, 22 PT) | a8edd87 | 1.73 s | 3.32 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 42 (lite mode) |
+| 2026-12-09 (B, 14 PT) | f1590ab | 1.57 s | 3.04 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 36 (lite mode) |
 | 2026-12-09 (A, 06 PT) | f1590ab | 2.05 s | 3.74 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 34 (lite mode) |
-| 2026-12-08 (C, 22 PT) | 2b3659b | 2.53 s§ | 4.54 s§ | 2 | **0.24 / 2.27 / 0.01 MB** br · 0.27 / 2.71 / 0.01 MB gzip (#225) | 1.00 (HUD 1.00) | 26 (lite mode) |
+| 2026-12-08 (C, 22 PT) | 2b3659b | 2.53 s§ | 4.54 s§ | 2 | 0.24 / 2.27 / 0.01 MB br · 0.27 / 2.71 / 0.01 MB gzip (#225) | 1.00 (HUD 1.00) | 26 (lite mode) |
 | 2026-12-08 (B, 14 PT) | b1ec6b6 | 1.37 s‖ | 2.70 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 52 (lite mode) |
 | 2026-12-08 (A, 06 PT) | b1ec6b6 | 1.58 s‖ | 2.92 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 46 (lite mode) |
 | 2026-12-07 (C, 22 PT) | 8eaf8b6 | 2.06 s‖ | 3.75 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 37 (lite mode) |
 | 2026-12-07 (B, 14 PT) | ec2286d | 2.15 s‖ | 3.88 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 31 (lite mode) |
 | 2026-12-07 (A, 06 PT) | 1110905 | 2.54 s‖ | 4.43 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 30 (lite mode) |
 | 2026-12-06 (C, 22 PT) | 1110905 | 2.34 s‖ | 3.99 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 32 (lite mode) |
-| 2026-12-06 (B, 14 PT) | ff349f5 | 1.55 s‡ | 2.81 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 54 (lite mode) |
-| 2026-12-06 (A, 06 PT) | f7ef962 | 1.69 s‡ | 3.19 s‡ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 38 (lite mode) |
 
-- §, ‖, ‡: times move with the host (the 12-08 C host was about 2× slower; a raw-bytes control run on that machine gave the same times as brotli). The ‖ and ‡ rows are earlier hosts, measured with the same method.
-- **Transfer:** brotli is what Chromium gets on localhost; gzip is what a phone gets from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB on 12-08 C). 0 off-site requests this run.
+- §, ‖: times move with the host (the 12-08 C host was about 2× slower). The ‖ rows are earlier hosts, measured with the same method.
+- **Transfer:** brotli is what Chromium gets on localhost. A phone gets gzip from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB, 12-08 C). 0 off-site requests this run (4 of 4 loads).
 - **Slow 4G first visit (gzip path):** 17.0 s to ready (12-08 C). Not re-measured this run.
-- I checked the metrics screenshot (tour step 2, Scout moving toward the goal) and every journey screenshot below.
-
+- I checked the metrics screenshot (tour step 2, Scout driving toward the flag). Nothing overlaps.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
 Playwright's Chromium headless shell, `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. The gzip and raw paths set `Accept-Encoding` with `Network.setExtraHTTPHeaders`. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). Times are the median of 3 runs after one cold run that isn't counted. RTF (separate run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`. *Slow 4G*: add CDP `Network.emulateNetworkConditions {latency: 150, downloadThroughput: 200000}` and time until `__paiSim.ready`.
 </details>
 
-
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Run the alpha exit test this week, on the rover brain** (carried; **owner**, about an hour).
-   - Everything an agent can build for it works from a LAN address (12-07 C). What's left is owner-only: the Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20), and the iPhone run.
-2. **Greet the person who opens a link, not the person who made it** (new; #229, `lane:ux`, small).
-   - The receiver didn't choose Paya Sim: a friend sent it. Their first words today are "Remixed from “Hauler”: you're editing your own copy; that link won't change". #101 already solved this for Offerings, so the pattern exists.
-3. **Show the welcome while the engine loads** (carried; #221, `lane:ux`).
-   - On Slow 4G, a newcomer's first 17 s still show a blank pane and buttons that do nothing.
+   - This run took one more risk off the list. On Safari's JavaScript engine (JavaScriptCore, via Bun), every golden output, every trace hash and the line follower's claim (12.25975, `80a9132d…`) match Node bit-for-bit. What's left is still owner-only: the Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20), and the iPhone run itself.
+2. **Point the build machine at the newcomer** (new framing of a carried item; **owner decision**, one line in `MILESTONES.md`).
+   - Since 11-30, all 15 merges came from the core lane, and 11 of the 15 defend against hostile links. The experience lane hasn't merged since 11-29 and holds 34 open issues (16 medium, 5 of them a11y).
+   - Either give the experience lane the core lane's fallback rule ("no milestone and no `sev:high` → fix the oldest medium in your lane"), or move the newcomer issues that are pure logic to the core lane. Candidates: #139 (a built robot is lost on reload: serialization and storage), #171 (no way to wait: the controller sandbox), #212 (the tour starts the clock: goal logic).
+3. **Greet the person who opens a link, not the person who made it** (carried; #229, `lane:ux`, small).
 
 Still standing:
+- **Show the welcome while the engine loads** (#221, `lane:ux`). A newcomer's first 17 s on Slow 4G show a blank pane.
+- **Make `build && preview` the only way to host for other devices** (owner, plus #233 and #234, from 12-09 B).
 - **Decide, before alpha ships, that a checked link stays checkable after an engine upgrade** (owner, 12-08 C).
 - **Close the last way a link can take the tab down: decide Python's runtime** (owner, #174, waiting since 12-05).
-- **Make a win go somewhere, and make the tour end on "Now you drive"** (`lane:ux`, #212).
-- **Give the experience lane the core lane's fallback rule** (owner). The core lane keeps clearing critic items; the experience lane's medium issues (now 13 open, including #229) wait.
 
-## Deep dive: the kitchen words, and the share loop from the receiver's side
+## Deep dive: how much phone is left, and what the factory spends it on
 
-**Journey** (fresh storage, 390×844 touch, 4× throttle): Welcome → "Build your own" → Code → Run → Share recipe = **5 taps**, link copied, 229 characters. Opened in a fresh context: ready, 0 page errors. Taps to a running robot are unchanged at 2.
+**1. A checked result reproduces on Safari's engine** (no issue, good news).
+- The exit test runs on an iPhone, and every iPhone browser is WebKit. Playwright's WebKit can't be downloaded in this sandbox, so I ran the repo's own `scripts/policy-crosscheck.ts` under Bun, which uses JavaScriptCore. Result: both fixture formats (safetensors and ONNX) give the same 5 outputs and 3 rollout hashes as the golden data, and the line-follower claim matches exactly.
+- That's the design working. MuJoCo is WASM with no imported `Math`, the brain uses Paya's own `fmath` polynomials, and scene geometry is rounded before it reaches MJCF (`src/policy/rollout.ts:1-17`, `src/robot/humanoid.ts:432`).
+- **Not covered:** the page in a real WebKit (UI, `fetch`, `crypto.subtle` on HTTP, the 5-minute check budget on iOS). That's still the owner's iPhone run, or QA's WebKit pass where it has one.
 
-**1. The kitchen words: three work, two never appear, and an unplanned sixth one does most of the talking** (no issue: a plan decision).
-- **What a newcomer actually sees** (every visible string on the welcome, builder, code panel, share dialog, receiver page and Offerings):
-  - **Recipe** works. The welcome says "Paste a recipe link someone sent you". Share defines it on first use: "A recipe is a link to this robot, its program and its environment… the whole recipe is in the link." That is the clearest sentence in the app.
-  - **Offerings** works, because the plain words sit right under it: "Offerings: robots people made to share" (welcome) and "Robots ready to try" (gallery).
-  - **Ingredients** competes with "parts" rather than helping. The builder says "Ingredients (parts)", then "My ingredients", then "Your own parts, made from a 3D file… or added from an ingredient file (.json)", then "Add an ingredient". That's two names for one thing in four lines. A newcomer has to learn both, and the plain word does all the explaining.
-  - **Cooking** and **Taste test** appear nowhere in the UI. The plan's table (`MILESTONES.md:80-86`) lists five words, but the product uses three.
-  - **Brain** isn't a kitchen word, but it's the one a newcomer meets most after "parts": "Give it a brain (trained policy)" sits at the bottom of the builder, next to the beginner's parts.
-- **What better looks like:** keep **Recipe** and **Offerings**, the two that carry meaning the plain word doesn't ("a link that holds everything" and "a curated shelf"). On beginner screens, say **Parts** ("Parts", "My parts", "Add a part"), and keep "ingredient" only as the name of the file format and the A9 editor, where it marks "made by someone, checked by us". Either give **Taste test** a real home (the head-to-head comparison it describes doesn't exist yet) or take it out of the table, so the plan matches the product. Move "Give it a brain" under an "Advanced" fold, as ground rule 1 asks for policy I/O.
+**2. #228's cost cap matches the phone, with room to spare** (no issue).
+- I bundled the app's own `forward()`, `rollout()` and `trialOnHumanoid()` into a page on the built site's origin, with no app changes, and ran it at 390×844 with 4× CPU throttle.
 
-**2. The receiver's first sentence is about version control** (filed #229, `sev:medium`).
-- A friend's link opens with: **"Remixed from “Hauler”**: you're editing your own copy; that link won't change. To get a link to your copy, use Share recipe (the share button at the top)." That's `src/ui/share.ts:470-471`. On the phone the bar takes about 165 px above the world.
-- The receiver hasn't edited anything. #79/#101 replaced this greeting for Offerings ("says what the visitor picked"), but a friend's link, the heart of the share loop, still gets it.
-- **Better:** the name, then what you can do ("A robot someone shared with you. Drive it with the arrow pad, or open Build to make it yours"). Say "your own copy" after the first change, and keep "Remixed from" for links that have a parent.
+| What ran (headless, 4× throttle) | Brain work / s (#228) | Speed |
+|---|---|---|
+| Brain alone: mjlab-sized G1 (99→512→256→128→29, elu) | 11.6 M | 1.15 ms per thought = **190 M multiply-adds/s** (#228 assumes 150 M) |
+| Rover + A5 line follower | 0.05 M | 17× real time |
+| Rover + a brain just under the cap (4→680→680→2) | 24.4 M | 3.7× real time |
+| Rover + a brain just over the cap | 27.3 M | refused before step 1, with #228's fixed sentence |
+| G1 humanoid, no-op brain | 0.16 M | 8.1× real time |
+| G1 + mjlab-sized brain | 11.6 M | **4.6× real time** |
+| G1 + a brain just under the cap (99→630→630→29) | 24.9 M | 2.6× real time |
 
-**3. The line sensor answers in millimetres** (filed #230, `sev:low`).
-- On the Line track with the Sensor bot, a beginner program that prints both probes every 0.2 s reads 0.0086 m standing still. Driving straight at 0.3 it swings **0.0060–0.0111** (both probes together, in a ~2 s sawtooth: the chassis pitches). Over the line it reads **0.0031**. At full speed the bounce (0.0024–0.0115) is bigger than the whole on/off gap.
-- The builder's own words are "the height in metres above whatever is below each one". The example works only because it compares the two probes with a hard-coded `0.002` (`src/control/examples.ts:70`). And the code hint names `robot.read("distance")` but not the line probes.
-- **Better:** add a reading that answers the question ("does the left probe see the line?"), use it in the example, the Blocks starter and the builder text, and keep the raw height for anyone who wants it. That's additive, so claims and golden data don't move.
+- **What it means:** the cap's "a sixth of a core" holds (24.4 M ÷ 190 M ≈ 13%). The A7 showcase isn't blocked by the phone: a real mjlab G1 brain plus physics uses about 22% of a throttled core before rendering. A7's blocker is still a walking brain (#75), not compute. 12-02 C got the same answer for a Go1 on stairs.
+- **Better:** put these numbers into `src/policy/cost.ts`'s comment and the A7 notes, so nobody spends a spike re-asking "will a humanoid run on a phone?". The G1 runs were short (the random brains fall at about 1.4 s), so a real walking brain's contact load is still unmeasured.
 
-**4. Smaller things a newcomer trips on** (report only; some already filed).
-- The robot picker is labelled **"Scene"** and holds "Hello rover", "Robot arm", "Pole on a cart", "Sensor playground", "Reaching arm" and "My robot: Hauler". The other picker is "Environment", with a "Challenges…" placeholder, while the welcome says "Take on a challenge". So one idea has three names (environment / challenge / world), and "Playground" is both a world and part of a demo scene's name ("Sensor playground"). **Better:** two pickers named **Robot** and **Challenge**, with the demo scenes moved behind "More…" (#123).
-- At 390 px the robot picker cuts the robot's name to "My robot: H". On the receiver's page that's the sender's chosen name.
-- **Open file** sits on the first screen beside the two pickers. It opens MuJoCo `.xml`/`.mjz`/`.stl` files, an expert action in the newcomer's main row.
-- **Delight:** the Offerings gallery reads well at phone width: a big picture, a plain title, one sentence, and tags like "Comes with a program" / "Drive it yourself".
+**3. The factory is busy, but not on the newcomer** (owner decision, top change 2).
+- From 11-30 to now, 15 PRs merged, all `daily/core-fix-*`, and 0 milestone PRs. 11 of the 15 harden against hostile links: #53, #84, #33, #174, #60, #70, #203, #187, #209, #104 and #158. Each one was right, and QA and I filed most of them. But the queue those two layers feed is the one that gets drained.
+- The last `daily/ux-*` merge was #142 on 11-29. Open issues: 34 `lane:ux` (16 medium) against 20 `lane:core` (3 medium). The oldest newcomer faults are 3 weeks old: #139 (your robot is gone after a reload), #150 (the pad can't be driven by a screen reader), #161 (Back leaves the site), #171 (you can't say "wait 2 s").
+- **Why it matters:** the mission is a newcomer on a cheap phone. Since 11-30 nothing they can see or do has improved. Every metric in the table above is flat, and the hostile-link surface was already the best-defended part of the product (12-07 B: 20,000 mutated links, 0 throws).
+- **What better looks like:** the same fallback rule for both lanes. Also, until alpha ships, rank by "a newcomer hits this" before "a link could do this". I'll follow that myself: from this run on, I file `sev:low` security findings that need a raw LAN client or a hand-crafted link only when they break a stated guarantee. Otherwise they go in this report.
 
-**Screenshots checked:** welcome, builder, builder with sensor, code panel, after Run, share dialog, receiver page (bar and goal tip both visible, nothing overlapping), Offerings, Line track. All fit at 390×844 with nothing cut off except the picker text noted above.
+**4. Novelty check** (web, standard search).
+- **New since 12-04:** MuJoCo WASM Play (browser viewer whose "reproducible links" are model and option URL parameters), World Labs' MuJoCo-GS-Web (MuJoCo WASM physics inside a Gaussian-splat world, which is directly relevant to B2 "capture a site"), and mjswan/muwanx (policy to static page, pip install).
+- **Ranking sites:** NVIDIA RoboLab, RoboDojo and RoboArena rank policies on their own hardware or servers.
+- **Where Paya is ahead:** the receiver re-runs the claim on their own phone and gets the same number. **Where it's behind:** the others have a public URL and real users. Paya has neither until the exit test runs and the post-alpha "public home" decision is made (12-07 C). **Watch:** MuJoCo-GS-Web makes "a captured real place you can drive in" a demo, not a research question, so B2 may be cheaper than its draft assumes.
 
-**Not covered this run:** a screen reader on the receiver page (the bar's text isn't focused for a friend's link, unlike an Offering's: folded into #229), WebKit (can't be installed here), and Slow 4G (12-08 C has it).
+**Not covered this run:** a real WebKit page run (the browser download is blocked here), a walking brain's contact cost on the G1, and a re-measure of the Slow 4G first visit.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-09 22 PT (C, `a8edd87`): nineteenth product/architecture run, on how much phone is left and what the build machine spends it on. JavaScriptCore (Bun) reproduces every golden output, trace hash and the line-follower claim bit-for-bit, which retires the engine half of 12-07's "riskiest assumption" (a real WebKit page run is still owner/QA). Benchmarked #228's cost cap with the app's own runners at 4× throttle: 190 M multiply-adds/s (the code assumes 150 M), a brain at the cap takes about 13% of a core, an over-cap brain is refused before step 1, and the G1 humanoid with an mjlab-sized brain runs at 4.6× real time. A7 is blocked by a brain, not by the phone. Since 11-30, all 15 merges are core-lane fixes (11 hostile-link hardening) and 0 milestones. The experience lane hasn't merged since 11-29 and holds 34 open issues (16 medium): proposed the same fallback rule for both lanes, or moving #139, #171 and #212 to core (owner). Novelty: MuJoCo WASM Play, MuJoCo-GS-Web and policy leaderboards share scenes or rank on servers. None checks on the viewer's device. No issues filed (no new fault). Metrics: 1.73 s interactive, 3.32 s moving, RTF 1.00, 0 off-site requests. Scores flat; quality has up-pressure.
+- 2026-12-09 14 PT (B, `f1590ab`): nineteenth security run, on the one part of Paya Sim that isn't static: the server on the owner's laptop that phones load it from (#225 added code to it). `vite preview` held against path traversal (`..`, `%2e%2e`, `..%2f`, `//`, NUL), Host-header rebinding (403) and 1,200 abandoned downloads (0 handles left). But #225's `q=` regex is quadratic: a 15.8 KB `Accept-Encoding` takes 280 ms of the single thread, and 20 looping requests make a normal visitor's engine download take 11.4 s instead of 9 ms: filed #234 (`sev:low`, security). The dev server, CLAUDE.md's other hosting path, exits on one `GET …/tools/..` (`EISDIR`, unhandled) and serves `src/`, `CLAUDE.md` and `docs/` to the whole Wi-Fi: filed #233 (`sev:low`, security). Both need a raw HTTP client on the LAN, not a browser. `npm audit`: the same 1 high (#159). #33 is closed. Metrics: 1.57 s interactive, 3.04 s moving, RTF 1.00, 0 off-site requests. Scores flat.
 - 2026-12-09 06 PT (A, `f1590ab`): nineteenth newcomer run, on the kitchen words and the share loop from the receiver's side. Build → Run → Share is 5 taps, and the link opens cleanly in a fresh context. Of the five planned kitchen words, Recipe and Offerings work (each defined in place), Ingredients competes with "parts" in the same four lines of the builder, and Cooking and Taste test never appear. "Brain (trained policy)" is the de facto sixth word, at the bottom of the beginner builder. Filed #229 (`sev:medium`): a friend's link greets the receiver with "Remixed from …: you're editing your own copy; that link won't change" before any edit, the wording #101 fixed for Offerings. Filed #230 (`sev:low`): the line sensor reads height in metres, and on vs off the line differ by about 5 mm, about the robot's own bounce (0.0060–0.0111 driving straight), so "if the probe sees the line" can't be written without a magic number. Metrics: 2.05 s interactive, 3.74 s moving, RTF 1.00, 0 off-site requests. Scores flat.
 - 2026-12-08 22 PT (C, `2b3659b`): eighteenth product/architecture run, on how long "verified" lasts. A Node spike loaded MuJoCo 3.17.0 (pinned) and 4.1.0 (npm latest) side by side in one process and stepped the app's own compiled scenes with the same controls. The two engines coexist fine, and 4.1's WASM is 46% smaller (1.43 vs 2.27 MB brotli). But the trajectory hashes differ within 0.1 s in all 3 scenes, and in the Maze the rover ends 5.5 cm away after 10 s. `compareEngine()` (`src/share/version.ts:106`) can only say "results may differ", so the planned post-alpha upgrade (ground rule 6) would turn every checked link into one that can't be checked. Proposed: keep every engine a claim names checkable (lazy-load its WASM, freeze world generations), decided before alpha ships. #225 holds: first visit 11.2 → 2.5 MB, Slow 4G ready in 17.0 s (was 57.8), but the screen still shows no welcome while it loads (evidence added to #221). No issues filed (no new fault). Metrics: 2.53 s interactive, 4.54 s moving (slower host: a raw-bytes control run on the same machine gave the same times), RTF 1.00. Scores flat.
 - 2026-12-08 14 PT (B, `b1ec6b6`): eighteenth security run, on the two surfaces no B run had measured: a long session and #215's reach. A 25-minute drive soak at 390×844 with 4× throttle is flat: RSS settled at 204–206 MB after 3 minutes, heap 8.4–9.7 MB, listeners 157, RTF 1.00 in every window, 0 errors. #187's spoof part ("✓ Verified on this device") shows nowhere: not in the Remix bar, builder, Share, Code, Describe the scene, any label or any live region. The CSP, input caps, Hugging-Face-only part downloads, `noopener` and no-referrer all hold, and there's no `innerHTML` in `src`. The one gap a meta CSP can't close is framing (`frame-ancestors`), which belongs in the public-home decision. `npm audit` is unchanged (#159). QA had already filed #220's bypass (#223). No issues filed (no new faults). Metrics: 1.37 s interactive, 2.70 s moving, RTF 1.00. Scores flat; security has up-pressure, held by #174 and #223.
@@ -113,5 +116,3 @@ Still standing:
 - 2026-12-03 22 PT (C, `c16c2e2`): thirteenth product/architecture run, on the machine that builds Paya Sim. From 11-30 to 12-03 there were 0 milestone PRs and 0 experience-lane merges. The experience lane may only fix `sev:high` issues, its milestones are done or blocked on the owner, and its last run ended in 31 s, while 11 medium `lane:ux` issues (5 a11y) wait. Proposed a one-line fallback rule (owner decision). `daily/ux-fix-144` holds 4 commits with no PR. `main()` is a 1,768-line closure touched by 12 of 17 builder PRs: proposed per-feature controllers. The e2e suite is mostly role-driven (1,521 locators vs 369 hooks), but defaults to desktop and has no Back or reload specs. No issues filed (none were concrete faults). Metrics: 2.44 s interactive, 4.78 s moving (new script), RTF 1.00. Scores flat.
 - 2026-12-03 14 PT (B, `f14a965`): thirteenth security run, attacking #164 (memory budget) and #169 (allow-list) from inside a link program. The network and storage boundaries hold: 0 listener hits from `import()`, and the global is down to 12 keys. But the memory counters only see binary buffers: `new Array` kept per tick (447-char link) **crashes the page in 10 s**, and Python does the same through `from js import Array`. Added both to QA's #174 rather than filing a duplicate. A program can also replace `String.prototype.slice` to switch off the worker's log cap, holding the sim at RTF 0.19 while the UI says "running": filed #177 (`sev:low`, security). Proposed: a metered interpreter (QuickJS-WASM) for #34, #174, #175 and #177 together. Metrics: 1.73 s interactive, 3.46 s moving, RTF 1.00. Scores flat.
 - 2026-12-03 06 PT (A, `f14a965`): thirteenth newcomer run, on what a beginner sees when their program goes wrong (19 mistakes in JavaScript and Python at 390×844, 4× throttle). The messages themselves are good, but on a phone the error box lands 375 px below the screen (446 px at 360×640), so Run looks like it did nothing: filed #170 (`sev:medium`, a11y). There's no way to wait: `time.sleep(2)` is told it has an endless loop, `time.sleep(0.3)` crawls the sim at 6% saying "Running", a step-by-step sequence silently keeps only its last move, and Blocks has no wait block: filed #171 (`sev:medium`), evidence on #34. `function Loop()` says "Running" forever while nothing moves: filed #172 (`sev:low`). #169 spot-checked: a program sees no `navigator.storage`, `indexedDB` or `caches`. Metrics: 1.54 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
-- 2026-12-02 22 PT (C, `a652c2b`): twelfth product/architecture run, on the owner's new beta draft (PR #167: capture a site's edge case, share it as a scenario, verify the fix on a phone; worked example a quadruped on stairs). Spiked B0's phone question in an hour: a Menagerie Go1 on 5×17 cm stairs with a 187-sample height map and a 286k-weight MLP runs at **2.3× real time** at 4× throttle (5.5× with heights computed from the stair spec), 11 MB heap, so an 8-seed 10 s claim checks in about 35 s. Phone speed is not the risk. The real risks: no open policy climbs 17 cm in MuJoCo (mjlab's Go1 task matches the contract but its stairs stop at 10 cm and ships no weights), B5's browser encryption has no `crypto.subtle` on the owner's LAN HTTP hosting (confirmed), and nobody at a deployment site has been asked. No issues filed. Metrics: 1.96 s interactive, 4.14 s moving, RTF 0.99 (HUD 1.00). Scores flat.
-- 2026-12-02 14 PT (B, `fa0f0e9`): twelfth security run, on the program sandbox and what a link can leave behind. The network boundary holds: a local listener on another port got 0 hits from JSON/JS `import()`, `pyodide_js.loadPackage(url)` and `compileStreaming`. A 1.1 KB link carrying 9,980 Blockly blocks renders in 3.4 s at 4× throttle, and the page stays responsive. The zip reader holds (inflate stops at the declared size, names are path-checked). But **#33 was closed by accident**: PR #52's description said "asks to close #33", and GitHub took that as a closing keyword. It still reproduces: a 904-character link writes 200 MB to OPFS in 1.2 s, invisibly and lasting, and a different link opened later reads the same device ID. Reopened #33 with the repro. `npm audit`: the same 1 high (#159). Metrics: 1.84 s interactive, 3.18 s moving, HUD RTF 1.00. Scores flat.
