@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-09, 22 PT · `main` at `a8edd87` · focus **C: product, architecture and novelty** (nineteenth C run).
+**This run:** 2026-12-10, 06 PT · `main` at `845f7f4` · focus **A: experience as a newcomer** (twentieth A run).
 
-- **New on `main` since the last C run (12-08 22 PT, `2b3659b`):** #225 (the site is served compressed) and #228 (a brain too costly for a phone is refused before it runs, #158). No milestone PR has merged since 11-30.
-- **Angle this run (no earlier run covered it):** **Two questions: how much phone is left, and what the build machine is spending it on.** First, two measurements: does a checked result reproduce on Safari's JavaScript engine (named the riskiest untested assumption on 12-07), and does #228's brain-cost cap match what a throttled phone actually does, including for the A7 humanoid? Then, which work the two lanes have actually been doing since 11-30.
+- **New on `main` since the last A run (12-09 06 PT, `f1590ab`):** #228 (a brain too costly for a phone is refused before it runs) and #237 (`npm audit` is back to 0: `ws` bumped, plus a lockfile test). No experience-lane merge since 11-29, so nothing a newcomer sees has changed.
+- **Angle this run (no earlier A run covered it end to end):** **the whole newcomer journey without a mouse or a finger.** Two cases: a keyboard-only person on a cheap laptop (1366×768), and a screen-reader person on a phone (390×844, 4× throttle), with what a screen reader would hear captured from the live regions. The journey: welcome → build → drive → take the first challenge → program → win → share.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | The new browser MuJoCo tools (MuJoCo WASM Play's parameter links, World Labs' MuJoCo-GS-Web, mjswan) share *scenes*. Leaderboards (NVIDIA RoboLab, RoboDojo, RoboArena) rank *policies* on their own servers. None checks a result on the viewer's own device. Still unique, still unproven with people. |
-| Quality | 6 | → (up-pressure) | Two things the plan rests on now have evidence: claims reproduce bit-for-bit in JavaScriptCore, and #228's cost model is within 25% of the measured speed. Held at 6 by 54 open issues (19 medium), 34 of them in a lane that hasn't merged in 11 days. |
-| Usefulness | 7 | → | Taps to moving: still 2. Nothing a newcomer can do has changed since 11-30. |
-| Accessibility | 7 | → | Not re-tested (C run). The 5 medium `lane:ux` a11y issues (#150, #153, #170, #201, #214) are all still open. |
-| Security | 6 | → | #228 closes the last "a link pins a core for 5 minutes" path (#158), and the cap can't be bypassed by an over-cap brain (refused before step 1, measured). Held by #174 (Python memory) and #223. |
+| Novelty | 7 | → | Nothing new to compare this run (A focus). Still the only sim where the receiver checks a result on their own device (12-09 C). |
+| Quality | 6 | → | `npm audit` is 0 (#237) and there were 0 page errors in 6 scripted journeys. Held at 6 because the experience lane's backlog keeps growing (now 35 open `lane:ux` issues). |
+| Usefulness | 7 | → | Taps to moving: still 2. On a phone, the first challenge is won by a tapped example in 28.2 s, and the win is announced. A win still has no next step (12-06 A). |
+| Accessibility | 7 | → (down-pressure) | Keyboard-only, the builder is very good: 14 keys and about 6 s to build Scout with a line sensor, with every change announced. But a screen-reader user on a phone still can't drive (#150: 0.0000 m from 5 double-taps). A Windows keyboard user can't load the example that wins the first challenge (#151). The welcome drops focus to the page body (#238, new). #150 and #151 are 11 days old. |
+| Security | 6 | → | Not re-tested (A run). #237 clears the one `npm audit` finding (#159). Held by #174 (Python memory) and #223. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-10 (A, 06 PT) | 845f7f4 | 2.29 s | 3.78 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 36 (lite mode) |
 | 2026-12-09 (C, 22 PT) | a8edd87 | 1.73 s | 3.32 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 42 (lite mode) |
 | 2026-12-09 (B, 14 PT) | f1590ab | 1.57 s | 3.04 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 36 (lite mode) |
 | 2026-12-09 (A, 06 PT) | f1590ab | 2.05 s | 3.74 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 34 (lite mode) |
@@ -30,12 +31,10 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-07 (C, 22 PT) | 8eaf8b6 | 2.06 s‖ | 3.75 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 37 (lite mode) |
 | 2026-12-07 (B, 14 PT) | ec2286d | 2.15 s‖ | 3.88 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 31 (lite mode) |
 | 2026-12-07 (A, 06 PT) | 1110905 | 2.54 s‖ | 4.43 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 30 (lite mode) |
-| 2026-12-06 (C, 22 PT) | 1110905 | 2.34 s‖ | 3.99 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 32 (lite mode) |
-
-- §, ‖: times move with the host (the 12-08 C host was about 2× slower). The ‖ rows are earlier hosts, measured with the same method.
-- **Transfer:** brotli is what Chromium gets on localhost. A phone gets gzip from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB, 12-08 C). 0 off-site requests this run (4 of 4 loads).
+- §, ‖: times move with the host (the 12-08 C host was about 2× slower). The ‖ rows are earlier hosts, measured with the same method. This run's times are within the usual host-to-host spread, and the app code is the same as on 12-09 (#237 only touched the lockfile and a test).
+- **Transfer:** brotli is what Chromium gets on localhost. A phone gets gzip from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB, 12-08 C). 0 off-site requests this run.
 - **Slow 4G first visit (gzip path):** 17.0 s to ready (12-08 C). Not re-measured this run.
-- I checked the metrics screenshot (tour step 2, Scout driving toward the flag). Nothing overlaps.
+- I checked the metrics screenshot (the welcome card over the moving rover, 390×844). Nothing overlaps.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
@@ -45,56 +44,64 @@ Playwright's Chromium headless shell, `--use-gl=swiftshader`, a new browser per 
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Run the alpha exit test this week, on the rover brain** (carried; **owner**, about an hour).
-   - This run took one more risk off the list. On Safari's JavaScript engine (JavaScriptCore, via Bun), every golden output, every trace hash and the line follower's claim (12.25975, `80a9132d…`) match Node bit-for-bit. What's left is still owner-only: the Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20), and the iPhone run itself.
-2. **Point the build machine at the newcomer** (new framing of a carried item; **owner decision**, one line in `MILESTONES.md`).
-   - Since 11-30, all 15 merges came from the core lane, and 11 of the 15 defend against hostile links. The experience lane hasn't merged since 11-29 and holds 34 open issues (16 medium, 5 of them a11y).
-   - Either give the experience lane the core lane's fallback rule ("no milestone and no `sev:high` → fix the oldest medium in your lane"), or move the newcomer issues that are pure logic to the core lane. Candidates: #139 (a built robot is lost on reload: serialization and storage), #171 (no way to wait: the controller sandbox), #212 (the tour starts the clock: goal logic).
-3. **Greet the person who opens a link, not the person who made it** (carried; #229, `lane:ux`, small).
+   - Unchanged since 12-07 C. The engine half of the WebKit risk is retired (12-09 C). What's left is owner-only: the Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20), and the iPhone run itself.
+2. **Point the build machine at the newcomer** (carried; **owner decision**, one line in `MILESTONES.md`).
+   - Since 12-09 C, one more core-lane fix (#237) has merged and 0 experience-lane fixes. The core lane has used its fallback rule twice in a row on things no newcomer sees. Meanwhile the three oldest newcomer a11y faults are 11 days old, and each is about a one-line fix: #150 (handle `click` on the pad), #151 (don't reset the Examples picker), #238 (choose where focus goes after the welcome).
+   - Give the experience lane the same fallback rule ("no milestone and no `sev:high` → fix the oldest medium in your lane"). Its first three runs would clear this run's findings.
+3. **Make "a screen-reader user can drive and win" a tested journey, not a set of issues** (new; `lane:ux`, about a day after #150).
+   - `tests/e2e/a11y.spec.ts` runs axe, which can't see any of these three faults: axe passes on every screen today. Add one spec that plays the journey the way assistive technology does. Only `click()` on the pad, only the keyboard in pickers, and `activeElement` checked after every choice. The finish: "Lap complete!" is announced in a live region. That spec would have caught #150, #151 and #238, and would stop them coming back.
 
 Still standing:
+- **Greet the person who opens a link, not the person who made it** (#229, `lane:ux`, small).
 - **Show the welcome while the engine loads** (#221, `lane:ux`). A newcomer's first 17 s on Slow 4G show a blank pane.
-- **Make `build && preview` the only way to host for other devices** (owner, plus #233 and #234, from 12-09 B).
+- **Make `build && preview` the only way to host for other devices** (owner, plus #233 and #234).
 - **Decide, before alpha ships, that a checked link stays checkable after an engine upgrade** (owner, 12-08 C).
 - **Close the last way a link can take the tab down: decide Python's runtime** (owner, #174, waiting since 12-05).
 
-## Deep dive: how much phone is left, and what the factory spends it on
+## Deep dive: the newcomer journey without a mouse or a finger
 
-**1. A checked result reproduces on Safari's engine** (no issue, good news).
-- The exit test runs on an iPhone, and every iPhone browser is WebKit. Playwright's WebKit can't be downloaded in this sandbox, so I ran the repo's own `scripts/policy-crosscheck.ts` under Bun, which uses JavaScriptCore. Result: both fixture formats (safetensors and ONNX) give the same 5 outputs and 3 rollout hashes as the golden data, and the line-follower claim matches exactly.
-- That's the design working. MuJoCo is WASM with no imported `Math`, the brain uses Paya's own `fmath` polynomials, and scene geometry is rounded before it reaches MJCF (`src/policy/rollout.ts:1-17`, `src/robot/humanoid.ts:432`).
-- **Not covered:** the page in a real WebKit (UI, `fetch`, `crypto.subtle` on HTTP, the 5-minute check budget on iOS). That's still the owner's iPhone run, or QA's WebKit pass where it has one.
+All journeys ran on `845f7f4` with 0 page errors. Screen-reader output is everything that appeared in a visible `aria-live`, `status` or `alert` region (the HUD's `aria-live="off"` ticker is correctly left out).
 
-**2. #228's cost cap matches the phone, with room to spare** (no issue).
-- I bundled the app's own `forward()`, `rollout()` and `trialOnHumanoid()` into a page on the built site's origin, with no app changes, and ran it at 390×844 with 4× CPU throttle.
+**1. Keyboard-only on a laptop: the builder is a model for the rest of the app** (no issue).
 
-| What ran (headless, 4× throttle) | Brain work / s (#228) | Speed |
+| Step | Keys | Heard |
 |---|---|---|
-| Brain alone: mjlab-sized G1 (99→512→256→128→29, elu) | 11.6 M | 1.15 ms per thought = **190 M multiply-adds/s** (#228 assumes 150 M) |
-| Rover + A5 line follower | 0.05 M | 17× real time |
-| Rover + a brain just under the cap (4→680→680→2) | 24.4 M | 3.7× real time |
-| Rover + a brain just over the cap | 27.3 M | refused before step 1, with #228's fixed sentence |
-| G1 humanoid, no-op brain | 0.16 M | 8.1× real time |
-| G1 + mjlab-sized brain | 11.6 M | **4.6× real time** |
-| G1 + a brain just under the cap (99→630→630→29) | 24.9 M | 2.6× real time |
+| Welcome → Build your own | 2 | focus on the first template |
+| Pick Scout | 1 | "Started from Scout." |
+| Tab to the line sensor, Space | 10 | "Line sensor added." |
+| Esc (closes, focus back on Build) | 1 | — |
+| Hold ↑ for 1.5 s | 1 | "Stopped. Moved 1.4 m forward." |
+| Share recipe (from Run) | 10 | "Making the link…", "Link copied. Paste it anywhere to share your recipe." |
 
-- **What it means:** the cap's "a sixth of a core" holds (24.4 M ÷ 190 M ≈ 13%). The A7 showcase isn't blocked by the phone: a real mjlab G1 brain plus physics uses about 22% of a throttled core before rendering. A7's blocker is still a walking brain (#75), not compute. 12-02 C got the same answer for a Go1 on stairs.
-- **Better:** put these numbers into `src/policy/cost.ts`'s comment and the A7 notes, so nobody spends a spike re-asking "will a humanoid run on a phone?". The G1 runs were short (the random brains fall at about 1.4 s), so a real walking brain's contact load is still unmeasured.
+- The welcome traps Tab correctly. Focus rings are a 3 px solid outline on every stop. Radios are grouped (one Tab stop per part type), and drive keys are ignored inside form controls (`src/app/drive.ts:39`).
+- **One rough edge:** "Build your own" opens with the robot set to **Hauler**, but focus (and its ring, which looks like a selection) is on **Scout**. Templates have no pressed state, so neither eyes nor ears can tell which one is current. **Better:** mark the current template `aria-pressed="true"` and focus that one (`src/main.ts:1085`).
 
-**3. The factory is busy, but not on the newcomer** (owner decision, top change 2).
-- From 11-30 to now, 15 PRs merged, all `daily/core-fix-*`, and 0 milestone PRs. 11 of the 15 harden against hostile links: #53, #84, #33, #174, #60, #70, #203, #187, #209, #104 and #158. Each one was right, and QA and I filed most of them. But the queue those two layers feed is the one that gets drained.
-- The last `daily/ux-*` merge was #142 on 11-29. Open issues: 34 `lane:ux` (16 medium) against 20 `lane:core` (3 medium). The oldest newcomer faults are 3 weeks old: #139 (your robot is gone after a reload), #150 (the pad can't be driven by a screen reader), #161 (Back leaves the site), #171 (you can't say "wait 2 s").
-- **Why it matters:** the mission is a newcomer on a cheap phone. Since 11-30 nothing they can see or do has improved. Every metric in the table above is flat, and the hostile-link surface was already the best-defended part of the product (12-07 B: 20,000 mutated links, 0 throws).
-- **What better looks like:** the same fallback rule for both lanes. Also, until alpha ships, rank by "a newcomer hits this" before "a link could do this". I'll follow that myself: from this run on, I file `sev:low` security findings that need a raw LAN client or a hand-crafted link only when they break a stated guarantee. Otherwise they go in this report.
+**2. The first challenge by keyboard: the winning example can't be reached** (#151, still open, evidence added).
+- **Take on a challenge** puts a newcomer on the Line track with Sensor bot. The track can't be won by hand, so the newcomer needs the "Follow a line" example.
+- Arrowing through the Examples picker loads "Drive in a square" each time and resets the picker to "Choose an example…" (`src/ui/codePanel.ts:95`). The rover then goes "Off the track!". Only typing `f` reaches the right example.
+- On Windows Chrome, Edge and Firefox (the cheap-laptop case, and NVDA's), ArrowDown on a closed picker commits straight away, so this is a dead end there. It works on macOS, where arrows open the list.
 
-**4. Novelty check** (web, standard search).
-- **New since 12-04:** MuJoCo WASM Play (browser viewer whose "reproducible links" are model and option URL parameters), World Labs' MuJoCo-GS-Web (MuJoCo WASM physics inside a Gaussian-splat world, which is directly relevant to B2 "capture a site"), and mjswan/muwanx (policy to static page, pip install).
-- **Ranking sites:** NVIDIA RoboLab, RoboDojo and RoboArena rank policies on their own hardware or servers.
-- **Where Paya is ahead:** the receiver re-runs the claim on their own phone and gets the same number. **Where it's behind:** the others have a public URL and real users. Paya has neither until the exit test runs and the post-alpha "public home" decision is made (12-07 C). **Watch:** MuJoCo-GS-Web makes "a captured real place you can drive in" a demo, not a research question, so B2 may be cheaper than its draft assumes.
+**3. The welcome drops focus to the page body** (filed #238, `sev:low`, a11y).
+- After **Take on a challenge** or **Skip**, `document.activeElement` is `BODY`. A screen reader starts reading again from the top bar, and the next Tab starts there.
+- Cause: `Welcome.show()` remembers `<body>` as the place to return to on a first visit (`src/ui/firstRun.ts:168,181`). Build your own and the tour handle focus themselves, so the bug only shows on these two choices.
 
-**Not covered this run:** a real WebKit page run (the browser download is blocked here), a walking brain's contact cost on the G1, and a re-measure of the Slow 4G first visit.
+**4. A screen-reader user on a phone: can win, can't drive** (#150, still open, evidence added).
+- **Programming works by ear.** Tap the challenge, tap Code, pick "Follow a line", tap Run. They hear: "Line track. Follow the line for one full lap. You have 1:30." → "Loaded the "Follow a line" example. Press Run to try it." → "Running on Sensor bot." → 32 s later, "Lap complete! Time: 28.2 s.". There's nothing chatty in between. That's a good screen-reader experience.
+- **Driving doesn't.** Five assistive-technology activations of Forward (the `click()` that TalkBack and VoiceOver double-tap send) move the rover 0.0000 m. The pad listens only to pointer events (`src/app/drive.ts:74-81`). The welcome's first and most-tapped choice, "Drive a robot", is the one thing a blind newcomer can't do.
+- **Better:** the pad also takes `click`, as a 250 ms nudge. Then "Stopped. Moved 0.2 m forward." tells them what happened, and that message already exists.
+
+**5. Small things seen on the way** (in this report only, not filed).
+- After the win, the hint still says "Your program is driving" while the banner says "Lap complete!" (screenshot at 390×844).
+- On a phone, the sticky Restart/Stop bar sits over the editor's 4th line. The code shows through below it.
+- Reduced motion is handled: `main.ts:431` turns off camera damping and `tokens.css:111` turns off transitions. Nothing to fix.
+
+**Why it matters for the mission.** "Anyone with a link" includes people who can't see the screen or can't use a pointer. The app has done the hard part: labelled 3D view, live goal text, Describe the scene, announced builder changes and an announced win. What's left are three small handler bugs. Each one blocks a whole journey, and the axe gate can't see any of them (top change 3).
+
+**Not covered this run:** a real TalkBack or VoiceOver session (the sandbox has no assistive technology, so live regions and `click()` stand in for it), Blocks by switch access, and Windows' own `<select>` behaviour (inferred from the platform's documented behaviour; reproduced in Linux Chromium, which behaves the same).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-10 06 PT (A, `845f7f4`): twentieth newcomer run, on the whole journey without a mouse or a finger (keyboard-only at 1366×768, and what a screen reader hears at 390×844 with 4× throttle). Keyboard-only, the builder is excellent: Build your own → Scout → line sensor → Esc takes 14 keys and about 6 s, every change is announced, and Share copies and announces the link in 10 more keys. By ear on a phone, the first challenge can be won: "Running on Sensor bot." → "Lap complete! Time: 28.2 s.", with no chatter. But three handler bugs each block a whole journey, and axe sees none of them. The pad still ignores assistive-technology taps (#150, 0.0000 m, evidence added). Arrowing through Examples can only ever load "Drive in a square" (#151, evidence added). The welcome's Challenge and Skip choices drop focus to `<body>`: filed #238 (`sev:low`, a11y). Proposed an e2e spec that plays the journey the way assistive technology does. Metrics: 2.29 s interactive, 3.78 s moving, RTF 1.00, 0 off-site requests. Scores flat; accessibility has down-pressure.
 - 2026-12-09 22 PT (C, `a8edd87`): nineteenth product/architecture run, on how much phone is left and what the build machine spends it on. JavaScriptCore (Bun) reproduces every golden output, trace hash and the line-follower claim bit-for-bit, which retires the engine half of 12-07's "riskiest assumption" (a real WebKit page run is still owner/QA). Benchmarked #228's cost cap with the app's own runners at 4× throttle: 190 M multiply-adds/s (the code assumes 150 M), a brain at the cap takes about 13% of a core, an over-cap brain is refused before step 1, and the G1 humanoid with an mjlab-sized brain runs at 4.6× real time. A7 is blocked by a brain, not by the phone. Since 11-30, all 15 merges are core-lane fixes (11 hostile-link hardening) and 0 milestones. The experience lane hasn't merged since 11-29 and holds 34 open issues (16 medium): proposed the same fallback rule for both lanes, or moving #139, #171 and #212 to core (owner). Novelty: MuJoCo WASM Play, MuJoCo-GS-Web and policy leaderboards share scenes or rank on servers. None checks on the viewer's device. No issues filed (no new fault). Metrics: 1.73 s interactive, 3.32 s moving, RTF 1.00, 0 off-site requests. Scores flat; quality has up-pressure.
 - 2026-12-09 14 PT (B, `f1590ab`): nineteenth security run, on the one part of Paya Sim that isn't static: the server on the owner's laptop that phones load it from (#225 added code to it). `vite preview` held against path traversal (`..`, `%2e%2e`, `..%2f`, `//`, NUL), Host-header rebinding (403) and 1,200 abandoned downloads (0 handles left). But #225's `q=` regex is quadratic: a 15.8 KB `Accept-Encoding` takes 280 ms of the single thread, and 20 looping requests make a normal visitor's engine download take 11.4 s instead of 9 ms: filed #234 (`sev:low`, security). The dev server, CLAUDE.md's other hosting path, exits on one `GET …/tools/..` (`EISDIR`, unhandled) and serves `src/`, `CLAUDE.md` and `docs/` to the whole Wi-Fi: filed #233 (`sev:low`, security). Both need a raw HTTP client on the LAN, not a browser. `npm audit`: the same 1 high (#159). #33 is closed. Metrics: 1.57 s interactive, 3.04 s moving, RTF 1.00, 0 off-site requests. Scores flat.
 - 2026-12-09 06 PT (A, `f1590ab`): nineteenth newcomer run, on the kitchen words and the share loop from the receiver's side. Build → Run → Share is 5 taps, and the link opens cleanly in a fresh context. Of the five planned kitchen words, Recipe and Offerings work (each defined in place), Ingredients competes with "parts" in the same four lines of the builder, and Cooking and Taste test never appear. "Brain (trained policy)" is the de facto sixth word, at the bottom of the beginner builder. Filed #229 (`sev:medium`): a friend's link greets the receiver with "Remixed from …: you're editing your own copy; that link won't change" before any edit, the wording #101 fixed for Offerings. Filed #230 (`sev:low`): the line sensor reads height in metres, and on vs off the line differ by about 5 mm, about the robot's own bounce (0.0060–0.0111 driving straight), so "if the probe sees the line" can't be written without a magic number. Metrics: 2.05 s interactive, 3.74 s moving, RTF 1.00, 0 off-site requests. Scores flat.
@@ -115,4 +122,3 @@ Still standing:
 - 2026-12-04 06 PT (A, `1f69180`): fourteenth newcomer run, on two paths no earlier run covered: Windows High Contrast (forced colours) and writing a first Blocks program by touch on a phone. Forced colours is mostly good: text, focus rings, the pad and the 3D view stay readable in light and dark. But the open panel and the chosen Blocks/Code side look like everything else (bold text only): filed #182 (`sev:low`, a11y). In Blocks, the starter's right-wheel number sits under the scrollbar, so "make it turn" works on one wheel only. The sensor and time blocks start below the flyout's edge, number fields bring up the letter keyboard, and Run says "Running on hello.": filed #183 (`sev:low`). Blocks by keyboard and screen reader is good (Blockly 12 tree and labels). The core lane fixed #41 (critic, medium) on its own fallback rule; the experience lane still has no merge since 11-29. Metrics: 1.54 s interactive, 3.05 s moving, RTF 1.00. Scores flat.
 - 2026-12-03 22 PT (C, `c16c2e2`): thirteenth product/architecture run, on the machine that builds Paya Sim. From 11-30 to 12-03 there were 0 milestone PRs and 0 experience-lane merges. The experience lane may only fix `sev:high` issues, its milestones are done or blocked on the owner, and its last run ended in 31 s, while 11 medium `lane:ux` issues (5 a11y) wait. Proposed a one-line fallback rule (owner decision). `daily/ux-fix-144` holds 4 commits with no PR. `main()` is a 1,768-line closure touched by 12 of 17 builder PRs: proposed per-feature controllers. The e2e suite is mostly role-driven (1,521 locators vs 369 hooks), but defaults to desktop and has no Back or reload specs. No issues filed (none were concrete faults). Metrics: 2.44 s interactive, 4.78 s moving (new script), RTF 1.00. Scores flat.
 - 2026-12-03 14 PT (B, `f14a965`): thirteenth security run, attacking #164 (memory budget) and #169 (allow-list) from inside a link program. The network and storage boundaries hold: 0 listener hits from `import()`, and the global is down to 12 keys. But the memory counters only see binary buffers: `new Array` kept per tick (447-char link) **crashes the page in 10 s**, and Python does the same through `from js import Array`. Added both to QA's #174 rather than filing a duplicate. A program can also replace `String.prototype.slice` to switch off the worker's log cap, holding the sim at RTF 0.19 while the UI says "running": filed #177 (`sev:low`, security). Proposed: a metered interpreter (QuickJS-WASM) for #34, #174, #175 and #177 together. Metrics: 1.73 s interactive, 3.46 s moving, RTF 1.00. Scores flat.
-- 2026-12-03 06 PT (A, `f14a965`): thirteenth newcomer run, on what a beginner sees when their program goes wrong (19 mistakes in JavaScript and Python at 390×844, 4× throttle). The messages themselves are good, but on a phone the error box lands 375 px below the screen (446 px at 360×640), so Run looks like it did nothing: filed #170 (`sev:medium`, a11y). There's no way to wait: `time.sleep(2)` is told it has an endless loop, `time.sleep(0.3)` crawls the sim at 6% saying "Running", a step-by-step sequence silently keeps only its last move, and Blocks has no wait block: filed #171 (`sev:medium`), evidence on #34. `function Loop()` says "Running" forever while nothing moves: filed #172 (`sev:low`). #169 spot-checked: a program sees no `navigator.storage`, `indexedDB` or `caches`. Metrics: 1.54 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
