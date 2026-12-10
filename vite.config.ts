@@ -1,11 +1,12 @@
 import { defineConfig } from "vitest/config";
-import { createReadStream, existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { cspMetaTag } from "./src/app/csp.ts";
 import { compressedMiddleware, precompressDir } from "./scripts/compressed-lib.ts";
+import { lanExposureWarning, pyodideDevMiddleware, toolsDevMiddleware } from "./scripts/dev-serve-lib.ts";
 
 /** Oldest browsers we support: iOS/macOS Safari 15, and Chromium/Firefox of the same era. */
 export const BUILD_TARGET = ["es2021", "safari15", "chrome90", "edge90", "firefox90"];
@@ -21,15 +22,6 @@ export const BUILD_TARGET = ["es2021", "safari15", "chrome90", "edge90", "firefo
 /** What loadPyodide() fetches: the loader, the runtime, the standard library and the package index. */
 export const PYODIDE_FILES = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"];
 
-const TYPES: Record<string, string> = {
-  js: "text/javascript",
-  mjs: "text/javascript",
-  wasm: "application/wasm",
-  zip: "application/zip",
-  json: "application/json",
-  md: "text/markdown; charset=utf-8",
-};
-
 function pyodideDir(): string {
   const require = createRequire(import.meta.url);
   return dirname(require.resolve("pyodide/package.json"));
@@ -43,15 +35,7 @@ export function pyodidePlugin(): Plugin {
       base = config.base;
     },
     configureServer(server) {
-      const dir = pyodideDir();
-      const prefix = `${base}pyodide/`;
-      server.middlewares.use((req, res, next) => {
-        const path = (req.url ?? "").split("?")[0]!;
-        const name = path.startsWith(prefix) ? path.slice(prefix.length) : "";
-        if (!PYODIDE_FILES.includes(name)) return next();
-        res.setHeader("Content-Type", TYPES[name.split(".").pop()!] ?? "application/octet-stream");
-        createReadStream(join(dir, name)).pipe(res);
-      });
+      server.middlewares.use(pyodideDevMiddleware(pyodideDir(), base, PYODIDE_FILES));
     },
     generateBundle() {
       const dir = pyodideDir();
@@ -67,7 +51,7 @@ export function pyodidePlugin(): Plugin {
  * vite.tools.config.ts and served from there by `vite preview`. The dev
  * server serves the last build's copy, or a plain 404 that says how to make
  * one, instead of answering with the app's page (which a download would
- * otherwise save as "the checker").
+ * otherwise save as "the checker"). See scripts/dev-serve-lib.ts (#233).
  */
 export function toolsDevPlugin(): Plugin {
   let base = "/";
@@ -77,22 +61,11 @@ export function toolsDevPlugin(): Plugin {
       base = config.base;
     },
     configureServer(server) {
-      const prefix = `${base}tools/`;
       const dir = fileURLToPath(new URL("./dist/tools/", import.meta.url));
-      server.middlewares.use((req, res, next) => {
-        const path = (req.url ?? "").split("?")[0]!;
-        if (!path.startsWith(prefix)) return next();
-        const name = path.slice(prefix.length);
-        const file = join(dir, name);
-        if (/^[\w.-]+$/.test(name) && existsSync(file)) {
-          res.setHeader("Content-Type", TYPES[name.split(".").pop()!] ?? "text/plain; charset=utf-8");
-          createReadStream(file).pipe(res);
-          return;
-        }
-        res.statusCode = 404;
-        res.setHeader("Content-Type", "text/plain; charset=utf-8");
-        res.end("No such file in tools/. If the ingredient checker hasn't been built yet, run npm run build (or serve the site with npm run build && npm run preview -- --host).\n");
-      });
+      server.middlewares.use(toolsDevMiddleware(dir, base));
+      // #233: `--host` opens the dev server, and the source it serves, to the whole Wi-Fi.
+      const warning = lanExposureWarning(server.config.server.host);
+      if (warning) server.config.logger.warn(`\n  ${warning}\n`);
     },
   };
 }
