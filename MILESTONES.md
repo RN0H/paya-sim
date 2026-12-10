@@ -2347,3 +2347,18 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     only known from the file; ≤ 8 MB by `POLICY_LIMITS`); a `controlHz`
     above the physics rate is still run at the physics rate without saying
     so; "Didn't finish" after a timeout still doesn't name a cause.
+- 2026-12-09 (fix #159, share & policy lane): `npm audit` is back to 0. No
+  milestone box was open in this lane that an agent can finish (A6 box 2
+  waits on the owner's "on open" vs "on tap" call; A7 waits on a walking
+  brain) and no `sev:high` issue was open, so this fixes the oldest open
+  `lane:core` security issue.
+  - `npm audit fix`: a lockfile-only bump of `ws` 8.22.1 → 8.23.2
+    (GHSA-37g9-w4hg-h9qr), which comes in through pyodide's Node path only
+    (pyodide maps `ws` to `false` in the browser). pyodide and the pinned
+    `@mujoco/mujoco` 3.17.0 are untouched.
+  - Tests: `tests/unit/dependencyFloor.test.ts` checks the lockfile, with
+    no network: every installed `ws` is at or above the patched version, and
+    the engine is pinned at exactly 3.17.0.
+  - Left: `npm audit` itself needs the network, so it isn't in
+    `npm run check`; a CI step would catch the next advisory on the day it
+    appears (owner, `.github/workflows/`).
