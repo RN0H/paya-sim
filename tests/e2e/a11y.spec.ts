@@ -767,6 +767,39 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
+// #205: "Check it on this device" for a brain whose website redirects (not Hugging Face): refused, naming the cause.
+for (const scheme of ["light", "dark"] as const) {
+  for (const [size, device] of [["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ["desktop", {}]] as const) {
+    test.describe(`a brain download that redirects, ${size}, ${scheme}`, () => {
+      test.use({ ...device, colorScheme: scheme });
+      test(`a brain website that redirects passes the accessibility check (${size}, ${scheme})`, async ({ page }) => {
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+        page.on("dialog", (d) => void d.accept());
+        const fetched: string[] = [];
+        await page.route(/^https?:\/\/(?!localhost)/, (route) => {
+          fetched.push(route.request().url());
+          return route.fulfill({ status: 302, headers: { location: "https://cdn.brains.example/policy.safetensors", "access-control-allow-origin": "*" } });
+        });
+        const recipe = v2Recipe();
+        recipe.policy = { ...recipe.policy!, weights: { ...recipe.policy!.weights, url: "https://brains.example/line/policy.safetensors" } };
+        recipe.result = JSON.parse(readFileSync(policyFile("claim.json"), "utf8"));
+        delete recipe.ingredients;
+        await open(page, `./#s=${await encodeShare(recipe)}`);
+        const remix = page.getByRole("region", { name: "Remix" });
+        const check = remix.getByRole("button", { name: "Check it on this device" });
+        if (size === "phone") await check.tap();
+        else await check.click();
+        await expect(remix.getByRole("status")).toContainText("tried to send us to a different address", { timeout: 60_000 });
+        await audit(page, "a brain download that redirects");
+        await page.screenshot({ path: `${SHOTS}/a11y-brain-redirect-${size}-${scheme}.png` });
+        expect(fetched.every((u) => u === "https://brains.example/line/policy.safetensors")).toBe(true);
+        expect(errors).toEqual([]);
+      });
+    });
+  }
+}
+
 // #104: a recipe whose claim no check could match (its world has no score), with Details open.
 for (const scheme of ["light", "dark"] as const) {
   for (const [size, device] of [["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ["desktop", {}]] as const) {

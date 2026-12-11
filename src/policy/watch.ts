@@ -5,9 +5,8 @@
  * policy runner until someone taps "Watch it drive itself". Browser only.
  */
 import type { PolicyRef, WeightFormat } from "../share/link";
-import { ioDownloadError, MAX_IO_BYTES, readIoFile, type BrainAddress, type IoFile } from "./attach";
-import { downloadCapped, fetchPolicyWeights, type FetchLike } from "./fetch";
-import { POLICY_LIMITS } from "./limits";
+import { downloadBrainAddress, readIoFile, type BrainAddress, type IoFile } from "./attach";
+import { fetchPolicyWeights, type FetchLike } from "./fetch";
 import type { Mlp } from "./mlp";
 import { parsePolicyInWorker } from "./parse";
 
@@ -33,14 +32,9 @@ export type BrainFiles = { ok: true; bytes: Uint8Array; format: WeightFormat; ml
  * worker. Never rejects.
  */
 export async function loadBrainFromAddress(addr: BrainAddress, signal?: AbortSignal): Promise<BrainFiles> {
-  const fetcher = ((url, init) => fetch(url, init)) as FetchLike;
-  const [weights, io] = await Promise.all([
-    downloadCapped(addr.weightsUrl, fetcher, POLICY_LIMITS.maxFileBytes, signal),
-    downloadCapped(addr.ioUrl, fetcher, MAX_IO_BYTES, signal),
-  ]);
-  if (!weights.ok) return weights;
-  if (!io.ok) return { ok: false, error: ioDownloadError(io.error, signal?.aborted ?? false) };
-  return readBrainFiles(weights.bytes, addr.format, addr.weightsUrl, io.bytes);
+  const got = await downloadBrainAddress(addr, ((url, init) => fetch(url, init)) as FetchLike, signal);
+  if (!got.ok) return got;
+  return readBrainFiles(got.weights, addr.format, addr.weightsUrl, got.io);
 }
 
 /** Read a brain from its bytes and its io.json's (picked files or downloads). Never rejects. */
