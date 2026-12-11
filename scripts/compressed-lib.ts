@@ -57,6 +57,30 @@ export function shouldPrecompress(name: string, size: number): boolean {
 }
 
 /**
+ * RFC 9110's `qvalue`: 0 to 1 with at most three decimals. No two parts can
+ * match the same characters, so a check costs time linear in its length,
+ * and anything longer than "0.000" is refused before the regex runs (#234:
+ * the old `[0-9]*\.?[0-9]+` backtracked quadratically on a long run of
+ * digits, so one 16 KB header held the server's only thread for 0.3 s).
+ */
+const QVALUE = /^(?:0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)$/;
+const QVALUE_MAX_LENGTH = 5;
+
+/** The weight a `q=` parameter gives, or 0 when it isn't a valid qvalue. */
+export function parseQValue(raw: string): number {
+  // Strip RFC 9110's optional whitespace (space and tab only) with plain index
+  // walks: a regex like `[ \t]+$` would retry from every start, quadratic again.
+  let start = 0;
+  let end = raw.length;
+  while (start < end && (raw[start] === " " || raw[start] === "\t")) start++;
+  while (end > start && (raw[end - 1] === " " || raw[end - 1] === "\t")) end--;
+  if (end - start > QVALUE_MAX_LENGTH) return 0;
+  const text = raw.slice(start, end);
+  if (!QVALUE.test(text)) return 0;
+  return Number(text);
+}
+
+/**
  * The best encoding the request accepts, by `Accept-Encoding` q-values
  * (RFC 9110 §12.5.3). Brotli wins a tie. `*` covers encodings not named.
  * Null means send the file as it is.
@@ -72,7 +96,7 @@ export function pickEncoding(header: string | string[] | undefined): Encoding | 
     for (const p of params) {
       const m = /^\s*q\s*=(.*)$/i.exec(p);
       // A malformed weight counts as "not acceptable".
-      if (m) value = /^\s*[0-9]*\.?[0-9]+\s*$/.test(m[1]!) ? Number(m[1]) : 0;
+      if (m) value = parseQValue(m[1]!);
     }
     if (!Number.isFinite(value) || value < 0 || value > 1) value = 0;
     // The first mention of a name counts; repeats are ignored.
