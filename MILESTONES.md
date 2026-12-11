@@ -2362,3 +2362,21 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - Left: `npm audit` itself needs the network, so it isn't in
     `npm run check`; a CI step would catch the next advisory on the day it
     appears (owner, `.github/workflows/`).
+- 2026-12-10 (fix #233, share & policy lane): one request can no longer
+  stop `npm run dev -- --host`. No milestone box was open in this lane that
+  an agent can finish (A6 box 2 waits on the owner's "on open" vs "on tap"
+  call; A7 waits on a walking brain) and no `sev:high` issue was open, so
+  this fixes the oldest open `lane:core` security issue.
+  - The dev server's own file routes (`tools/`, `pyodide/`) moved to
+    `scripts/dev-serve-lib.ts`. A name must be one segment not starting
+    with a dot (so not `.`, `..` or a hidden file); only regular files are
+    served (no folders, no symlinks); every read stream has an error
+    handler, so a bad request gets a 404 instead of ending the process.
+  - `npm run dev -- --host` now prints that it serves the project's source
+    to the network, and names `npm run build && npm run preview -- --host`
+    for phones.
+  - Tests: `tests/unit/devServe.test.ts` (the issue's `tools/..` request,
+    folders, symlinks, encoded paths, 50 bad requests in a row, downloads
+    dropped halfway, Pyodide files that can't be read, the warning).
+  - Left: making preview the only documented way to host for other devices
+    is the owner's call (`CLAUDE.md`). #234 (preview's `q=` regex) is next.
