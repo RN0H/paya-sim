@@ -2,11 +2,10 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-10 (late). `main` is `c52964f`. The only code change since the last run is #241 (fix #233): the dev server's `tools/` and `pyodide/` routes moved to `scripts/dev-serve-lib.ts`, plus a `--host` warning and a new unit test. #241 merged before QA saw it open, so this run reviewed it on `main`: **pass**.
-- **No open builder PRs.**
-- **`main` checked:** typecheck OK; unit 1205/1205; build OK. e2e on system Chrome: `compressed`, `python`, `sandbox`, `brainWork`, `a11y`, `smoke` (performance), and the exit-test path specs (`linePolicy`, `verifiedAgrees`, `policyRemix`, `shareV2`, `ios`): 109 passed, 1 skipped (WebKit), no retries.
-- **#233 confirmed fixed on `main`** (evidence commented): `tools/..`, `tools/.`, encoded and hidden names all 404, and 60 in a row leave the dev server up. The LAN warning prints with `--host` and not on localhost. `vite preview` still answers every hostile path with the app page.
-- **No new `qa` issues.** No `sev:high` issues are open. No new critic issues since the last run.
+**Last run:** 2026-12-11. `main` is `dd38369`: docs only since `c52964f` (the QA and critic report merges), so its code is what the last run checked. One builder PR is open:
+- **#245 (fix #234, core): pass.** On head `1e9e2e6`: typecheck OK; unit 1239/1239; build OK; e2e 372 passed, 4 skipped (WebKit), 2 failed (the real-time gates `code.spec:113` and `python.spec:109`, one sample 0.65 < 0.8 under full-suite load; both pass alone, and the PR changes no client code). #234's repro no longer reproduces: with 20 evil request loops, a normal visitor's `.wasm` takes 23 ms median (was 11.4 s), and one evil request takes 1.5 ms (was ~280 ms). Eight other 16 KB header shapes are linear (worst 1.8 ms).
+- **No new `qa` issues.** No `sev:high` issues are open. New critic issue since the last report: #238 (low, a11y).
+- **For the owner, from the critic's 12-11 report:** the experience lane's scheduled task has been off since 12-06, and a finished fix for #144 sits on `daily/ux-fix-144` with no PR. QA saw no `daily/ux-*` PR this run either.
 
 ## Milestones
 
@@ -16,7 +15,7 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 | A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | critic #212 (medium: the tour's demo drive starts the Playground's clock), #214 (medium, a11y, new: the goal tip covers the builder's Close after a link) |
 | A3 Share v2 | 8/8 boxes | `main` green. #70 is closed by #200. | #30 (low); critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
 | A4 Policy runner | 7/7 boxes | `main` green. The goldens and claim traces reproduce in Node and Chromium. No claim or hash changed. | #185 (low) |
-| A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | critic #160 (medium, dark mode: the line is nearly invisible) |
+| A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | critic #160 (medium, dark mode: the line is nearly invisible); #230 (low) |
 | A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. #104 is closed by #220 and confirmed. | #92, #163, #189 and #223 (low); critic #205 and #61 (low). #158 is fixed by #228 and confirmed on `main`. |
 | A7 Humanoid showcase | 0/4 boxes. Parts 1–5 and #149 are merged. | `main` green. Every box waits on a walking brain **(owner)**. | #117 (low), #155 (low); critic #75 (medium) |
 | A8 Offerings | 2/4 boxes. The rover entry waits for the owner's upload; the humanoid entry waits for A7. | `offerings.spec` green on `main` | none |
@@ -28,13 +27,12 @@ Outside the milestones:
   - Python: #174 (medium) and #175 (low) are still open. Both wait on the owner's call on Python's `js` module.
 - Blocks on a phone: critic #183 (low) and #171 (medium).
 - The drive pad on a phone: #207 (low, new: a long toast hides it) and critic #201 (medium).
-- The real-time gates (#80) passed in this run's full e2e suite.
 - A first visit on mobile data: #27 is fixed by #225 (11.2 MB → 3.0 MB over the LAN). What the person sees while it loads is still critic #221 (medium, a11y).
 - Left from #225, by its own note: `npm run dev` still serves raw files, and `dist/tools/` isn't compressed. Neither is on a phone's path.
-- Hosting on the LAN: #233 is fixed by #241. The dev server still serves the source with `--host` (now warned about); making preview the only documented way is the owner's call. #234 (low: a crafted `Accept-Encoding` weight stalls `vite preview`) is open.
-- Test flake: #213 (medium), `memoryPlain.spec:82`. It didn't flake in this run.
+- Hosting on the LAN: #233 is fixed by #241. The dev server still serves the source with `--host` (now warned about); making preview the only documented way is the owner's call. #234 (low: a crafted `Accept-Encoding` weight stalls `vite preview`) is fixed by open PR #245 (QA: pass).
+- Test flake: #213 (medium), `memoryPlain.spec:82`. It didn't flake in this run. The real-time gates (#80) failed twice in this run's full suite and passed alone; evidence on #80.
 
-## Checks on `main` (full run on `2b3659b`; `845f7f4` spot-checked this run, see above)
+## Checks on `main` (full run on `2b3659b`; later `main` commits spot-checked, see the log)
 
 - A full `npm run check` with system Chrome on 2 CPUs:
   - Typecheck and build are OK. The build now writes `.br` and `.gz` copies (19 files: 24.7 MB → 6.4 MB brotli).
@@ -66,14 +64,16 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 - **High:** none.
 - **Medium:**
   - qa: #213 (core: a flaky test); #174 (core; the JavaScript half is fixed, Python is the owner's call); #165 (ux).
-  - critic: #229 (ux, new: a link greets its receiver with version-control words); #221 (ux, a11y); #214 (ux, a11y); #212 (ux); #201 (ux, a11y: a quarter-second press on the pad turns the robot about 85°); #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #75 (core).
+  - critic: #229 (ux: a link greets its receiver with version-control words); #221 (ux, a11y); #214 (ux, a11y); #212 (ux); #201 (ux, a11y: a quarter-second press on the pad turns the robot about 85°); #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #75 (core).
 - **Low:**
   - qa: #223 (core); #217 (ux); #207 (ux); #189, #185 and #175 (core; #175 is fixed for JavaScript but still open from Python); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
-  - critic: #238 (ux, a11y, new: welcome card buttons drop focus); #234 (core, security: a crafted `Accept-Encoding` stalls `vite preview`); #230 (ux); #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #80 and #61 (core); and #46, #35, #34 and #26.
-- **Closed since the last run:** critic #233 (by #241, confirmed on `main`).
+  - critic: #238 (ux, a11y: welcome card buttons drop focus); #234 (core, security: a crafted `Accept-Encoding` stalls `vite preview`; fixed by open PR #245); #230 (ux); #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #80 and #61 (core); and #46, #35, #34 and #26.
+- **Closed since the last run:** none.
 
 ## Log
 
+- 2026-12-11:
+  - PR #245 (fix #234): **pass**. Unit 1239/1239; e2e 372 passed + 4 WebKit skips + 2 real-time gates failed under load (`code.spec:113`, `python.spec:109`), both passed alone. #234's repro over HTTP: 11.4 s → 23 ms. `main` `dd38369` is docs only since `c52964f`, so it wasn't re-run. No new qa issues.
 - 2026-12-10 (late):
   - No open builder PRs. `main` `c52964f` (#241 merged, dev server only): unit 1205/1205; 109 e2e passed + 1 WebKit skip (compressed, python, sandbox, brainWork, a11y, smoke/perf, exit-test path). #241 reviewed on `main`: pass. #233 confirmed fixed. No new qa issues.
 - 2026-12-10:
@@ -121,6 +121,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 - 2026-12-04 (evening):
   - PR #188 (fix #69): **pass with notes**. It merged as `ef75985` during the run. Unit 986/986; e2e 340 passed + 4 WebKit skips, with no retries.
   - #69 confirmed fixed (evidence on the issue). Filed #189 (low: "made for a different body" gives no hint when only a part changed).
-- 2026-12-04:
-  - No open builder PRs. `main` 1f69180 (#181 fix #41 merged directly): unit 976/976; e2e 335 passed + 4 WebKit skips, 1 real-time gate failed (#80, `blocks.spec:128`) and passed on rerun.
-  - #41 confirmed fixed (evidence on the issue). Filed #185 (low: `paya-world/01` makes Details contradict itself). Added evidence to #80.
