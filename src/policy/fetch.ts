@@ -38,7 +38,7 @@ export const REDIRECT_REFUSED =
   "The website with this robot's brain file tried to send us to a different address, so we didn't follow it. Ask whoever shared the recipe for a new link.";
 /** #205: the same redirect, met when the sharer adds the address ("Give it a brain"): links couldn't include it. */
 export const ADDRESS_REDIRECTS =
-  "This address sends the brain file from somewhere else, so links can't include it. Use the address it ends up at, or put the brain on Hugging Face.";
+  "This address passes the brain file on from another address, so links can't include it. Use the address it ends up at, or put the brain on Hugging Face.";
 export const notFound = (status: number) => `We couldn't download this robot's brain file (the server answered ${status}).`;
 
 /**
@@ -160,9 +160,10 @@ export async function downloadCapped(url: string, fetcher: FetchLike, max: numbe
   try {
     // No cookies or credentials: a shared link must not act as the person who opened it.
     // No referrer: the weights host doesn't learn which page (or LAN address) asked.
-    // Redirects are followed (Hugging Face sends files from its CDN); one to a
-    // private address can't be spotted here, but its answer is unreadable
-    // without CORS and would fail the fingerprint check anyway.
+    // `redirect` is "follow" only for Hugging Face (it sends files from its
+    // CDN; `brainRedirect`) and for io.json at "Give it a brain". A followed
+    // redirect to a private address can't be spotted here, but its answer is
+    // unreadable without CORS and would fail the fingerprint check anyway.
     const res = await fetcher(url, { signal, credentials: "omit", redirect, referrerPolicy: "no-referrer", cache: "default" });
     if (!res.ok) return { ok: false, error: notFound(res.status) };
     bytes = await readCapped(res, max);
@@ -181,7 +182,9 @@ export async function downloadCapped(url: string, fetcher: FetchLike, max: numbe
  * #205: true when `url` answers with a redirect. Asks the same address with
  * `redirect: "manual"`, so nothing is sent to wherever it points. Browsers
  * answer an "opaqueredirect" with no body; other fetches give the 3xx itself.
- * Never throws.
+ * Known limit: browsers check CORS on the 3xx first, so a redirect without
+ * `Access-Control-Allow-Origin` still reads as a network failure (for the
+ * sharer and the receiver alike, as before). Never throws.
  */
 async function answersWithRedirect(url: string, fetcher: FetchLike, signal?: AbortSignal): Promise<boolean> {
   try {
