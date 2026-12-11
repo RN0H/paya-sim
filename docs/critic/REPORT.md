@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-10, 14 PT · `main` at `845f7f4` (later `b1fe541`: docs only) · focus **B: attack the system** (twentieth B run).
+**This run:** 2026-12-10, 22 PT · `main` at `c52964f` · focus **C: product, architecture and novelty** (twentieth C run).
 
-- **New on `main` since the last B run (12-09 14 PT, `f1590ab`):** #228 (a brain too costly for a phone is refused before it runs) and #237 (`ws` bump, `npm audit` back to 0). The 12-09 C run benchmarked #228's numbers. No run has yet attacked it from a hostile link.
-- **Angle this run:** **can a link get a brain past #228's cost cap, or make a brain the cap lets in hurt the phone anyway?** Every path that runs a brain was checked against the cap. The cost model was tested against real timings for the shapes it handles worst, in Node and in the built site at 390×844 with 4× throttle. Then the worst check a link can ask for was run. Also: `npm audit`, licences, the CSP.
+- **New on `main` since the last C run (12-09 22 PT, `a8edd87`):** #237 (`ws` bump, `npm audit` 0) and #241 (fix #233: one request can no longer stop `npm run dev`). Both are core-lane fixes picked by the fallback rule. Still no experience-lane merge since 11-29 (35 open `lane:ux` issues, 18 `lane:core`).
+- **Angle this run:** **beta's own "riskiest assumption", B0: can a phone verify a stair-climbing quadruped?** No run had touched beta. `MILESTONES.md` says to do B0 first, before building anything else. It isn't in a lane, so no builder may start it, but its three questions can be answered cheaply from outside the app. I ran its first two boxes as a throwaway spike, using the app's own `Sim`, `forward()` and cost model, outside the repo. No app code was changed.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → | Not re-assessed (B run). Still the only sim where the receiver checks a result on their own device (12-09 C). |
-| Quality | 6 | → | 0 page errors in 6 hostile-brain runs, and #228 ships with the unit and e2e tests that back its claims. Held at 6: 35 open `lane:ux` issues, and still no experience-lane merge since 11-29. |
-| Usefulness | 7 | → | Not re-tested (B run). Taps to moving: still 2. |
-| Accessibility | 7 | → (down-pressure) | Not re-tested (B run). #150, #151 and #238 are still open (12-10 A). |
-| Security | 6 | → (up-pressure) | #228 holds everywhere I attacked it (below), and `npm audit` is 0 (#237). Held at 6 by #174 (a Python link can still crash the tab) and #223. It moves to 7 when #174 closes. |
+| Novelty | 7 | → (up-pressure) | Beta's loop ("check a stair policy on the phone you're standing on the stairs with") works on today's engine: 8 seeds × 10 s verified in 29.5 s at 4× throttle, bit-for-bit across Node and Chromium (below). Held at 7 until a real policy runs. |
+| Quality | 6 | → | `fmath` was the right call: the only Node-vs-Chromium mismatch in 10 configurations came from my harness's own `Math.tanh`. Held by 35 open `lane:ux` issues and no experience-lane merge since 11-29. |
+| Usefulness | 7 | → | Not re-tested (C run). Taps to moving: still 2. |
+| Accessibility | 7 | → (down-pressure) | Not re-tested (C run). #150, #151 and #238 are still open (12-10 A). |
+| Security | 6 | → (up-pressure) | #233 is closed by #241. Held at 6 by #174 (Python can still crash the tab) and #223. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-10 (C, 22 PT) | c52964f | 1.60 s | 2.99 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 42 (lite mode) |
 | 2026-12-10 (B, 14 PT) | 845f7f4 | 1.81 s | 3.50 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 34 (lite mode) |
 | 2026-12-10 (A, 06 PT) | 845f7f4 | 2.29 s | 3.78 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 36 (lite mode) |
 | 2026-12-09 (C, 22 PT) | a8edd87 | 1.73 s | 3.32 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 42 (lite mode) |
@@ -30,11 +31,10 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-08 (B, 14 PT) | b1ec6b6 | 1.37 s‖ | 2.70 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 52 (lite mode) |
 | 2026-12-08 (A, 06 PT) | b1ec6b6 | 1.58 s‖ | 2.92 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 46 (lite mode) |
 | 2026-12-07 (C, 22 PT) | 8eaf8b6 | 2.06 s‖ | 3.75 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 37 (lite mode) |
-| 2026-12-07 (B, 14 PT) | ec2286d | 2.15 s‖ | 3.88 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 31 (lite mode) |
-- §, ‖: times move with the host (the 12-08 C host was about 2× slower). The ‖ rows are earlier hosts, measured with the same method. This run's times are within the usual host-to-host spread. The app code hasn't changed since 12-09 C (`a8edd87`).
+- §, ‖: times move with the host (the 12-08 C host was about 2× slower). The ‖ rows are earlier hosts, measured with the same method. This run's times are within the usual host-to-host spread. The only app-side change since 12-09 C is the dev server (#241), which the built site doesn't use.
 - **Transfer:** brotli is what Chromium gets on localhost. A phone gets gzip from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB, 12-08 C). 0 off-site requests this run.
 - **Slow 4G first visit (gzip path):** 17.0 s to ready (12-08 C). Not re-measured this run.
-- I checked the metrics screenshot and the three hostile-brain screenshots (390×844). Nothing overlaps, and the Remix bar reads correctly.
+- I checked the metrics screenshot (390×844, tour step 2). Nothing overlaps.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
@@ -44,68 +44,65 @@ Playwright's Chromium headless shell, `--use-gl=swiftshader`, a new browser per 
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Run the alpha exit test this week, on the rover brain** (carried; **owner**, about an hour).
-   - Unchanged since 12-07 C. The engine half of the WebKit risk is retired (12-09 C). What's left is owner-only: the Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20), and the iPhone run itself.
+   - Unchanged since 12-07 C. Owner-only steps remain: the Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20, and still named by #241's progress note as what blocks the core lane), and the iPhone run.
 2. **Point the build machine at the newcomer** (carried; **owner decision**, one line in `MILESTONES.md`).
-   - Since 12-09 C, one more core-lane fix (#237) has merged and 0 experience-lane fixes. The core lane has used its fallback rule twice in a row on things no newcomer sees. Meanwhile the three oldest newcomer a11y faults are 11 days old, and each is about a one-line fix: #150 (handle `click` on the pad), #151 (don't reset the Examples picker), #238 (choose where focus goes after the welcome).
-   - Give the experience lane the same fallback rule ("no milestone and no `sev:high` → fix the oldest medium in your lane"). Its first three runs would clear this run's findings.
-3. **Make "a screen-reader user can drive and win" a tested journey, not a set of issues** (carried from 12-10 A; `lane:ux`, about a day after #150).
-   - `tests/e2e/a11y.spec.ts` runs axe, which can't see any of these three faults: axe passes on every screen today. Add one spec that plays the journey the way assistive technology does. Only `click()` on the pad, only the keyboard in pickers, and `activeElement` checked after every choice. The finish: "Lap complete!" is announced in a live region. That spec would have caught #150, #151 and #238, and would stop them coming back.
+   - Since 12-09 C, two more core-lane fixes have merged (#237, #241), both chosen by the core fallback rule, and 0 experience-lane fixes. #150, #151 and #238 are each about a one-line newcomer fix and are 11, 11 and 1 days old.
+   - Give the experience lane the same rule ("no milestone and no `sev:high` → fix the oldest medium in your lane").
+3. **Rewrite B0 and A7 around "a brain we can train", not "a brain we can find"** (new; **owner**, edit the draft before beta is scheduled).
+   - This run's spike shows B0's phone question is answered: yes, with about 3× headroom (below). The blocker is box 3, an open stair policy in a shape the A4 runner loads. A quick search found papers (PGTT, MuJoCo/MJX on a Go2 with a height map) but no released MLP weights. A7 has been blocked on a walking brain for the same reason since 12-07.
+   - Better: add a box "train it ourselves" with MuJoCo Playground's Go1/Go2 rough-terrain recipes (MuJoCo physics, an MLP, Apache-2.0), on the owner's or a cloud GPU, exported through the existing safetensors path. A5 proved this route for the rover. Then "find an open policy" becomes a bonus, not the gate.
 
 Still standing:
+- **Make "a screen-reader user can drive and win" a tested journey** (12-10 A; `lane:ux`). One spec that only `click()`s the pad, uses only the keyboard in pickers and checks focus would have caught #150, #151 and #238.
 - **Greet the person who opens a link, not the person who made it** (#229, `lane:ux`, small).
 - **Show the welcome while the engine loads** (#221, `lane:ux`). A newcomer's first 17 s on Slow 4G show a blank pane.
-- **Make `build && preview` the only way to host for other devices** (owner, plus #233 and #234).
+- **Make `build && preview` the only way to host for other devices** (owner, `CLAUDE.md`). #241 now prints a warning; #234 is still open.
 - **Decide, before alpha ships, that a checked link stays checkable after an engine upgrade** (owner, 12-08 C).
 - **Close the last way a link can take the tab down: decide Python's runtime** (owner, #174, waiting since 12-05).
 
-## Deep dive: can a link get past #228's brain cost cap?
+## Deep dive: is beta's riskiest assumption (B0) true?
 
-**Threat.** A brain arrives by link from someone the receiver doesn't know. Before #228, a brain that stayed inside every single limit could still ask for about 500 M multiply-adds per robot second, enough to stall Watch and hold "Check it on this device" for 5 minutes. #228 caps the product (`MAX_BRAIN_WORK_PER_SECOND` = 25 M, `src/policy/cost.ts:24`). An attacker wins if they find a path that skips the cap, a shape the cap undercounts, or a cap-legal brain that still makes the phone fail. All runs below used `845f7f4`, the built site at 390×844 with 4× CPU throttle and SwiftShader, and Hugging Face mocked by the script. There were 0 page errors, and the only off-site request was the mocked brain download.
+**Set-up.** Menagerie's `unitree_go2` (BSD-3), with its collision shapes only (as `humanoid.ts` does for the G1), position servos around its `home` pose, and `implicitfast`. B0's stairs: 5 steps, 17 cm rise, 28 cm run, with the robot spawned on step 2 so its feet rest on two steps. A height map of 187 downward rays (17 × 11, legged_gym's size). A dummy brain of a published stair policy's size: 235 → 512 → 256 → 128 → 12, ELU, 50 Hz. That is 15.0 M work/s on `src/policy/cost.ts`, inside the 25 M cap. Runs used `c52964f`'s `Sim`, `forward()` and `brainWorkProblem`, bundled outside the repo. Chromium runs used a 390×844 touch context with 4× CPU throttle and SwiftShader.
 
-**1. Every path that runs a brain checks the cap** (by reading the code; no issue).
-- A link brain reaches the network through only two places, `PolicyDriver` and `forward()`. Watch (`live.ts:84`), Check and Time its laps (both through `rollout.ts:115`) and Give it a brain (`attach.ts:212`) all call `brainWorkProblem` first.
-- The one other driver, `humanoidTrial.ts:48`, runs a fixed brain shape behind a test hook. No link reaches it.
-- `controlHz` is checked in `parseState` (`link.ts:548`: finite, > 0, at most the maximum). That rules out the one bypass the formula allows: at `controlHz` → 0, `thoughtsPerSecond` would be 0 and any brain would pass.
+**1. The phone can verify it, with about 3× headroom.**
 
-**2. The cost model holds for the shapes it handles worst** (Node, this host).
+| Run (10 s of robot time) | Node | Chromium, 4× throttle |
+|---|---|---|
+| Go2 on flat ground, no rays, no brain | 45.6× real time | 12.3× |
+| Flat, 187 rays + brain | 16.1× | 3.9× |
+| **On the stairs, 187 rays + brain** | 11.3× | **2.7×** |
+| **B0's check: 8 seeds × 10 s on the stairs** | 7.0 s | **29.5 s** (5-minute limit) |
 
-| Brain (cap-admitted at the highest rate) | Thoughts/s | Counted work/s | ms per thought | ns per counted unit |
-|---|---|---|---|---|
-| 32→128→128→2 tanh, every step | 500 | 18.1 M | 0.034 | 0.94 |
-| 2048→488→2 linear (1.0 M weights, 8 MB float64) | 23.8 | 23.9 M | 1.32 | 1.31 |
-| 480→2048→2 tanh (wide activation layer) | 21.7 | 24.1 M | 1.07 | 0.96 |
-| 12 × 288 relu (the most layers allowed) | 26.3 | 24.7 M | 0.99 | 1.05 |
+- There were 0 silent resets in any run, the robot stayed up, and the JS heap was 16 MB after all runs. B0's box 2 ("real-time factor, time to verify, memory") is answered for Chromium. WebKit and a real phone are still to do.
+- The brain is cheap: 0.87 s of the 3.7 s per 10 s on the stairs. **The rays cost more than the brain**: about 1.0 s per 10 s in Chromium, more than the rest of the robot's physics (0.8 s).
 
-- No shape costs more than 1.31 ns per counted unit, which is the figure `cost.ts:37` assumes. The memory-bound 8 MB matrix is the slowest, as expected.
-- This host has an 8 MB L2 cache. A phone's L2 is about 1 MB, so the 1 M-weight case could be 2–3× slower per unit there. That still fits inside the cap's 6× margin (`PHONE_WORK_PER_SECOND` / cap).
+**2. The height map fits today's brain contract, if it's one sensor.**
+- 187 separate rangefinders would be 187 `sensor:` parts, but `MAX_OBSERVATION_PARTS` is 64 (`src/share/link.ts:148`).
+- MuJoCo 3.17 already has the fix: a rangefinder on a camera with `resolution="17 11"` gives one 187-number sensor. That is one part, well under `MAX_IO_NUMBERS` (1,024), and it compiles and runs in the pinned engine. It costs about the same as 187 separate rays (Node: 15.9× vs 16.1× with the brain).
+- **What better looks like (B4, later):** say in B4 that a height map is one camera rangefinder, so no one raises the 64-part limit for it.
 
-**3. A cap-sized brain in Watch keeps real time on the throttled phone.**
+**3. MuJoCo computes the rays 10 times more often than the brain reads them.**
+- Sensors run on every physics step (500 Hz), and the brain reads at 50 Hz, so 90% of the ray work is thrown away. In Node, the rays alone take the robot from 58.6× to 22.0× real time. The 3.17 `interval` attribute compiles but saved nothing here (19.0×).
+- **Better (B4, when it's in a lane):** cast the height map at the control tick with `mj_multiRay` (it's in the 3.17 bindings), as an observation source like `heightmap:<camera>`. That would buy back most of that ray time, which phones slower than 4× throttle will need. This is also why B0 box 2 should measure with rays, not just with the brain.
 
-| Shared brain (Line track, Sensor bot) | RTF over 20 s | fps (median) | Thoughts in 20 s |
-|---|---|---|---|
-| The A5 line-follower fixture (50 Hz) | 1.00 | 43 | 1,017 |
-| 4→160→160→2 tanh at 500 Hz (22.9 M/s) | 1.00 | 37 | 10,208 |
-| 4→2048→480→2 tanh at 20 Hz (995 k weights, 3.98 MB file, 22.9 M/s) | 1.00 | 29 | 409 |
+**4. Determinism holds on stairs, and `fmath` earns its keep.**
+- 10 configurations (flat or stairs × site rays, camera rays or none × with or without the brain) hashed identically in Node 22 (V8 12.4) and Chromium 158 over 10 s.
+- The one mismatch I hit came from my own harness: `Math.tanh` on the brain's output. Its last digits differed between the two V8 versions, and on the stairs that grew to a 7.5 × 10⁻¹⁵ m height difference within 10 s. That is exactly why `src/policy/fmath.ts` exists.
+- **A trap for B1, written down now:** B1's "variations" (random spawn yaw, step heights) will want `Math.sin`, `Math.cos` and `Math.atan2`. Today these appear only on rounded or zero-yaw paths (`src/robot/compile.ts:170`, `src/robot/mount.ts`). B1 should require `fmath` plus rounding for anything that shapes a claimed scene, with a cross-engine test like the golden traces.
 
-- The worst case costs about a third of the frames, but it stays above the 24 fps lite-mode line, and the physics doesn't fall behind.
+**5. The real risk is the brain, not the phone (again).**
+- B0 box 3 asks for an open stair policy the runner can load. A quick search (standard mode) found PGTT (MuJoCo/MJX, Go2, height map) and Isaac Lab Go2 stair papers. None confirmed released weights in a loadable MLP form. HIMLoco has released code but no clear checkpoint.
+- This is A7's story again: since 12-07 C, the humanoid has been "blocked by a brain, not by the phone". Twice the plan has assumed someone else's weights would appear. Top-3 item 3 proposes the fix: train it ourselves with MuJoCo Playground, the way A5 did for the rover.
 
-**4. The worst check a link can ask for finishes in 31 s, not 5 minutes.**
-- The link: the 8-seed standard claim with a zero-weight brain and `offset: [0, 0]`, so the robot sits still. Each seed then runs to the Line track's full 90 s, 720 robot-seconds in all, which is the longest standard claim.
-- A tiny brain finished in **8.7 s**. The cap-sized 4→2048→480→2 brain finished in **31.0 s**. The 5-minute limit leaves about 10× headroom on this host.
-- Both gave the honest "Couldn't verify on this device: it ran differently from what was claimed." The unit test (`tests/unit/brainWork.test.ts:105`) counts only the brain's time, not physics or the per-step SHA-256. Physics and hashing measured 8.7 s here, so leaving them out is fine for now.
-- **Better (small, `lane:core`, not filed: there's no fault yet):** add physics and hashing to that bound, so a later world with a longer time limit or more seeds can't quietly break it.
+**Cheapest next test (owner, about a day of GPU time):** train MuJoCo Playground's Go1 rough-terrain joystick policy and export the MLP with the A5 path. Run it in this spike's harness on the B0 stairs. If it climbs, both A7's and B0's "find a brain" boxes have a route that doesn't depend on luck.
 
-**5. Supply chain and headers.**
-- `npm audit`: 0 of every severity (#237 holds).
-- Production licences are all permissive (MIT, Apache-2.0, BSD-2/3, ISC, MIT-0, CC0, BlueOak, plus Pyodide's MPL-2.0). The new BSD, ISC and CC0 entries come from Blockly 13 listing `jsdom` as a dependency. None of that code is in `dist/`: the only match is an error-message string in `blocksEditor-*.js`.
-- The CSP is unchanged. `'unsafe-eval'` stays for older Safari's WebAssembly (`src/app/csp.ts:14`), and `connect-src https:` is wide by design, with the host allow-list (#169) enforced in code. `frame-ancestors` still needs real headers (12-08 B), so that belongs with the public-home decision.
+**Not covered this run:** WebKit timings (JSC matched bit-for-bit on 12-09 C for the rover), a real phone's cache, rendering the quadruped (the app's renderer would draw it as capsules and boxes), and per-step hashing on top of the 29.5 s check (the rover measured physics plus hashing at about 12 ms per robot-second on 12-10 B).
 
-**Verdict.** #228 is a sound fix: no bypass, no undercounted shape, and its worst case has an order of magnitude of headroom. On the brain path, the open risk has moved from "a link can burn the phone" to "a check can be gamed" (#223). The page can still be taken down only through Python (#174, which needs an owner decision).
-
-**Not covered this run:** a real phone's cache (point 2 is an estimate), WebKit's speed for the `fmath` activations (JSC matched bit-for-bit on 12-09 C, but its speed wasn't measured), and ONNX files built to make parsing slow (the parse runs in a worker with a 20 s limit; last attacked 11-2x, before the log window).
+Sources: [PGTT (arXiv 2510.18348)](https://arxiv.org/html/2510.18348), [Isaac Lab Go2 stairs (arXiv 2602.03087)](https://arxiv.org/abs/2602.03087), [HIMLoco](https://github.com/OpenRobotLab/HIMLoco), [MuJoCo Menagerie `unitree_go2`](https://github.com/google-deepmind/mujoco_menagerie/tree/main/unitree_go2).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-10 22 PT (C, `c52964f`): twentieth product/architecture run, on beta's riskiest assumption (B0: can a phone verify a stair-climbing quadruped?), spiked outside the app with its own `Sim`, `forward()` and cost model. Menagerie's Go2 on B0's stairs, with a 187-ray height map and a 235→512→256→128→12 ELU brain at 50 Hz (15 M work/s, under the cap), runs at 2.7× real time at 390×844 with 4× throttle. An 8-seed × 10 s check takes 29.5 s, with 0 resets and a 16 MB heap. Bit-for-bit across Node and Chromium in 10 configurations; the one mismatch was my harness's `Math.tanh`, which is why `fmath` exists (B1 variations must use it). The rays cost more than the brain and run 10× more often than read: proposed casting them at the control tick. As one camera rangefinder, the height map fits the 64-part I/O limit. The blocker is box 3, an open stair brain. Proposed training one with MuJoCo Playground, for A7 too. No issues filed (no fault on `main`). Metrics: 1.60 s interactive, 2.99 s moving, RTF 1.00, 0 off-site requests. Scores flat; novelty has up-pressure.
 - 2026-12-10 14 PT (B, `845f7f4`): twentieth security run, attacking #228's brain cost cap from hostile links. There is no bypass: every path that runs a link's brain (Watch, Check, Time its laps, Give it a brain) checks the cap first, and `controlHz` → 0, the formula's one loophole, is already refused by `parseState`. The cost model holds for the shapes it handles worst: at most 1.31 ns per counted unit in Node, including a memory-bound 1 M-weight layer. At 390×844 with 4× throttle, a cap-sized 995 k-weight brain watched over 20 s keeps RTF 1.00 at 29 fps (the fixture: 43). The worst check a link can ask for (8 seeds × 90 s, robot sitting still) finishes in 31.0 s against a 300 s limit. `npm audit` is 0. Licences are permissive (Blockly 13's `jsdom` dependencies aren't bundled). No issues filed (no new fault). Metrics: 1.81 s interactive, 3.50 s moving, RTF 1.00, 0 off-site requests. Scores flat; security has up-pressure, held by #174.
 - 2026-12-10 06 PT (A, `845f7f4`): twentieth newcomer run, on the whole journey without a mouse or a finger (keyboard-only at 1366×768, and what a screen reader hears at 390×844 with 4× throttle). Keyboard-only, the builder is excellent: Build your own → Scout → line sensor → Esc takes 14 keys and about 6 s, every change is announced, and Share copies and announces the link in 10 more keys. By ear on a phone, the first challenge can be won: "Running on Sensor bot." → "Lap complete! Time: 28.2 s.", with no chatter. But three handler bugs each block a whole journey, and axe sees none of them. The pad still ignores assistive-technology taps (#150, 0.0000 m, evidence added). Arrowing through Examples can only ever load "Drive in a square" (#151, evidence added). The welcome's Challenge and Skip choices drop focus to `<body>`: filed #238 (`sev:low`, a11y). Proposed an e2e spec that plays the journey the way assistive technology does. Metrics: 2.29 s interactive, 3.78 s moving, RTF 1.00, 0 off-site requests. Scores flat; accessibility has down-pressure.
 - 2026-12-09 22 PT (C, `a8edd87`): nineteenth product/architecture run, on how much phone is left and what the build machine spends it on. JavaScriptCore (Bun) reproduces every golden output, trace hash and the line-follower claim bit-for-bit, which retires the engine half of 12-07's "riskiest assumption" (a real WebKit page run is still owner/QA). Benchmarked #228's cost cap with the app's own runners at 4× throttle: 190 M multiply-adds/s (the code assumes 150 M), a brain at the cap takes about 13% of a core, an over-cap brain is refused before step 1, and the G1 humanoid with an mjlab-sized brain runs at 4.6× real time. A7 is blocked by a brain, not by the phone. Since 11-30, all 15 merges are core-lane fixes (11 hostile-link hardening) and 0 milestones. The experience lane hasn't merged since 11-29 and holds 34 open issues (16 medium): proposed the same fallback rule for both lanes, or moving #139, #171 and #212 to core (owner). Novelty: MuJoCo WASM Play, MuJoCo-GS-Web and policy leaderboards share scenes or rank on servers. None checks on the viewer's device. No issues filed (no new fault). Metrics: 1.73 s interactive, 3.32 s moving, RTF 1.00, 0 off-site requests. Scores flat; quality has up-pressure.
@@ -126,4 +123,3 @@ Still standing:
 - 2026-12-04 22 PT (C, `f8a5740`): fourteenth product/architecture run, on who a newcomer is really choosing between. VEXcode VR and Open Roberta Lab lead on lessons and real robots, but have no checked results, and VEX's class sharing needs a paid licence (its Share link isn't on Android). mjswan now makes "policy to static page" a pip install. Paya Sim's checked result is unique, but only a trained brain can carry one (`main.ts:1539`), and newcomers make programs. Programs already run in lockstep: a "Follow a line" link gives the identical trace hash at 1× and 4× throttle, while one `Math.random()` gives three different runs. Proposed: program claims (a seeded worker plus QuickJS or fmath) as the classroom's taste test, park A7, and a one-hour test of whether "verified" means anything to a newcomer. No issues filed (no concrete faults). Metrics: 1.61 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
 - 2026-12-04 14 PT (B, `974b6ab`): fourteenth security run, on parts: what a recipe's shared ingredient can do to the physics and to the words on screen, plus a builder-churn soak. The physics holds: a 2 m × 1 µm, 50 kg sliver passes the checker, but on the rover it drives at RTF 1.00 with no instability, and a 2 m, 50 kg hinge is refused as touching the ground. 150 part-on/off + world switches: WASM plateaus at 62 MB after 50 and stays flat, heap back to 9.7 MB after GC, nodes 813. But a shared part's own name skips #157's filter: a 739-character link whose Hugging Face part is called "✓ Verified on this device" shows exactly that, bold with a check mark, under the Remix bar: filed #187 (`sev:low`, security). `npm audit`: the same 1 high (#159). Licences: Apache-2.0, MIT, MPL-2.0 only. Metrics: 1.72 s interactive, 3.37 s moving, RTF 1.00. Scores flat.
 - 2026-12-04 06 PT (A, `1f69180`): fourteenth newcomer run, on two paths no earlier run covered: Windows High Contrast (forced colours) and writing a first Blocks program by touch on a phone. Forced colours is mostly good: text, focus rings, the pad and the 3D view stay readable in light and dark. But the open panel and the chosen Blocks/Code side look like everything else (bold text only): filed #182 (`sev:low`, a11y). In Blocks, the starter's right-wheel number sits under the scrollbar, so "make it turn" works on one wheel only. The sensor and time blocks start below the flyout's edge, number fields bring up the letter keyboard, and Run says "Running on hello.": filed #183 (`sev:low`). Blocks by keyboard and screen reader is good (Blockly 12 tree and labels). The core lane fixed #41 (critic, medium) on its own fallback rule; the experience lane still has no merge since 11-29. Metrics: 1.54 s interactive, 3.05 s moving, RTF 1.00. Scores flat.
-- 2026-12-03 22 PT (C, `c16c2e2`): thirteenth product/architecture run, on the machine that builds Paya Sim. From 11-30 to 12-03 there were 0 milestone PRs and 0 experience-lane merges. The experience lane may only fix `sev:high` issues, its milestones are done or blocked on the owner, and its last run ended in 31 s, while 11 medium `lane:ux` issues (5 a11y) wait. Proposed a one-line fallback rule (owner decision). `daily/ux-fix-144` holds 4 commits with no PR. `main()` is a 1,768-line closure touched by 12 of 17 builder PRs: proposed per-feature controllers. The e2e suite is mostly role-driven (1,521 locators vs 369 hooks), but defaults to desktop and has no Back or reload specs. No issues filed (none were concrete faults). Metrics: 2.44 s interactive, 4.78 s moving (new script), RTF 1.00. Scores flat.
