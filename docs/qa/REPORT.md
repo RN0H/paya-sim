@@ -2,12 +2,11 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-10. `main` is `845f7f4`. The only code change since the last run is #237 (fix #159): a lockfile-only bump of `ws` 8.22.1 → 8.23.2, plus a new unit test. #237 merged before QA saw it open, so this run reviewed it on `main`: **pass**.
+**Last run:** 2026-12-10 (late). `main` is `c52964f`. The only code change since the last run is #241 (fix #233): the dev server's `tools/` and `pyodide/` routes moved to `scripts/dev-serve-lib.ts`, plus a `--host` warning and a new unit test. #241 merged before QA saw it open, so this run reviewed it on `main`: **pass**.
 - **No open builder PRs.**
-- **`main` checked:** `npm audit` 0 vulnerabilities; typecheck OK; unit 1172/1172; build OK. e2e on system Chrome: `python`, `sandbox`, `brainWork`, `a11y`, `smoke` (performance), and the exit-test path specs (`linePolicy`, `verifiedAgrees`, `policyRemix`, `shareV2`, `ios`): 107 passed, 1 skipped (WebKit), no retries.
-- **#159 confirmed fixed on `main`** (closed by #237; evidence commented).
-- **No new `qa` issues.** No `sev:high` issues are open.
-- **New critic issues since the last run:** #238 (low, ux, a11y: the welcome card's buttons drop focus to the page body).
+- **`main` checked:** typecheck OK; unit 1205/1205; build OK. e2e on system Chrome: `compressed`, `python`, `sandbox`, `brainWork`, `a11y`, `smoke` (performance), and the exit-test path specs (`linePolicy`, `verifiedAgrees`, `policyRemix`, `shareV2`, `ios`): 109 passed, 1 skipped (WebKit), no retries.
+- **#233 confirmed fixed on `main`** (evidence commented): `tools/..`, `tools/.`, encoded and hidden names all 404, and 60 in a row leave the dev server up. The LAN warning prints with `--host` and not on localhost. `vite preview` still answers every hostile path with the app page.
+- **No new `qa` issues.** No `sev:high` issues are open. No new critic issues since the last run.
 
 ## Milestones
 
@@ -32,6 +31,7 @@ Outside the milestones:
 - The real-time gates (#80) passed in this run's full e2e suite.
 - A first visit on mobile data: #27 is fixed by #225 (11.2 MB → 3.0 MB over the LAN). What the person sees while it loads is still critic #221 (medium, a11y).
 - Left from #225, by its own note: `npm run dev` still serves raw files, and `dist/tools/` isn't compressed. Neither is on a phone's path.
+- Hosting on the LAN: #233 is fixed by #241. The dev server still serves the source with `--host` (now warned about); making preview the only documented way is the owner's call. #234 (low: a crafted `Accept-Encoding` weight stalls `vite preview`) is open.
 - Test flake: #213 (medium), `memoryPlain.spec:82`. It didn't flake in this run.
 
 ## Checks on `main` (full run on `2b3659b`; `845f7f4` spot-checked this run, see above)
@@ -42,7 +42,7 @@ Outside the milestones:
   - e2e: 371 passed and 4 skipped (WebKit), in 34 minutes, with no failures. The axe checks, the new `compressed.spec`, the performance test and the real-time gates all passed.
 - **Determinism:** the goldens reproduce in Node and Chromium.
 - **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0` (now also checked by `tests/unit/dependencyFloor.test.ts`). There's no WebGPU, and the network is mocked. `npm audit` is 0 again since #237; it needs the network, so it isn't in `npm run check`.
-  - Since `b1ec6b6`, `tests/` only gained two new files (`compressed.test.ts`, `compressed.spec.ts`). Nothing was weakened.
+  - Since `b1ec6b6`, `tests/` only gained new files (`compressed.test.ts`, `compressed.spec.ts`, and `devServe.test.ts` in #241). Nothing was weakened.
 - **WebKit is still unavailable.** `npx playwright install webkit` fails in this sandbox, so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
@@ -69,11 +69,13 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - critic: #229 (ux, new: a link greets its receiver with version-control words); #221 (ux, a11y); #214 (ux, a11y); #212 (ux); #201 (ux, a11y: a quarter-second press on the pad turns the robot about 85°); #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #75 (core).
 - **Low:**
   - qa: #223 (core); #217 (ux); #207 (ux); #189, #185 and #175 (core; #175 is fixed for JavaScript but still open from Python); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
-  - critic: #238 (ux, a11y, new: welcome card buttons drop focus); #233 and #234 (core, security: the `--host` dev/preview server on the LAN); #230 (ux); #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #80 and #61 (core); and #46, #35, #34 and #26.
-- **Closed since the last run:** critic #159 (by #237, confirmed on `main`).
+  - critic: #238 (ux, a11y, new: welcome card buttons drop focus); #234 (core, security: a crafted `Accept-Encoding` stalls `vite preview`); #230 (ux); #205 (core); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #80 and #61 (core); and #46, #35, #34 and #26.
+- **Closed since the last run:** critic #233 (by #241, confirmed on `main`).
 
 ## Log
 
+- 2026-12-10 (late):
+  - No open builder PRs. `main` `c52964f` (#241 merged, dev server only): unit 1205/1205; 109 e2e passed + 1 WebKit skip (compressed, python, sandbox, brainWork, a11y, smoke/perf, exit-test path). #241 reviewed on `main`: pass. #233 confirmed fixed. No new qa issues.
 - 2026-12-10:
   - No open builder PRs. `main` `845f7f4` (#237 merged, lockfile only): `npm audit` 0; unit 1172/1172; 107 e2e passed + 1 WebKit skip (python, sandbox, brainWork, a11y, smoke/perf, exit-test path). #237 reviewed on `main`: pass. #159 confirmed fixed. No new qa issues.
 - 2026-12-09 (evening):
@@ -122,6 +124,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 - 2026-12-04:
   - No open builder PRs. `main` 1f69180 (#181 fix #41 merged directly): unit 976/976; e2e 335 passed + 4 WebKit skips, 1 real-time gate failed (#80, `blocks.spec:128`) and passed on rerun.
   - #41 confirmed fixed (evidence on the issue). Filed #185 (low: `paya-world/01` makes Details contradict itself). Added evidence to #80.
-- 2026-12-03 (evening):
-  - No open builder PRs. `main` c16c2e2 (#178 fix #116 merged, tests only): fully green. Unit 953/953; e2e 334 passed + 4 WebKit skips; axe green in a second run too.
-  - #116 confirmed fixed (evidence on the issue). No new issues.
