@@ -2380,3 +2380,19 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     dropped halfway, Pyodide files that can't be read, the warning).
   - Left: making preview the only documented way to host for other devices
     is the owner's call (`CLAUDE.md`). #234 (preview's `q=` regex) is next.
+- 2026-12-10 (fix #234, share & policy lane): one crafted `Accept-Encoding`
+  header can no longer stall `vite preview` for everyone. No milestone box
+  was open in this lane that an agent can finish (A6 box 2 waits on the
+  owner's "on open" vs "on tap" call; A7 waits on a walking brain) and no
+  `sev:high` issue was open, so this fixes the oldest open `lane:core`
+  security issue.
+  - `parseQValue()` (`scripts/compressed-lib.ts`): RFC 9110's `qvalue`
+    grammar (0 to 1, at most three decimals), space/tab trimmed by index
+    walks, anything over 5 characters refused before the regex runs. The
+    issue's 16 KB weight now costs ~0.01 ms instead of ~0.3 s. Weights the
+    RFC doesn't allow (`.5`, `0.1234`) now count as "not acceptable", as
+    other malformed weights already did; real browsers' headers pick the
+    same encoding as before.
+  - Tests: `tests/unit/compressed.test.ts` (qvalue cases, six 16 KB header
+    shapes timed, and the issue's request over HTTP followed by a normal
+    visitor).

@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { IMMUTABLE, MIN_COMPRESS_BYTES, compressedMiddleware, fileForPath, pickEncoding, precompressDir, shouldPrecompress } from "../../scripts/compressed-lib";
+import { IMMUTABLE, MIN_COMPRESS_BYTES, compressedMiddleware, fileForPath, parseQValue, pickEncoding, precompressDir, shouldPrecompress } from "../../scripts/compressed-lib";
 
 describe("pickEncoding", () => {
   it.each([
@@ -37,6 +37,54 @@ describe("pickEncoding", () => {
 
   it("joins repeated headers", () => {
     expect(pickEncoding(["deflate", "gzip"])).toBe("gzip");
+  });
+});
+
+describe("q-values (#234)", () => {
+  it.each([
+    ["0", 0],
+    ["1", 1],
+    ["0.5", 0.5],
+    ["0.123", 0.123],
+    ["1.000", 1],
+    [" 0.8 ", 0.8],
+    ["\t0.8\t", 0.8],
+    ["0.", 0],
+    ["1.", 1],
+  ] as const)("RFC 9110 qvalue %j → %j", (raw, want) => {
+    expect(parseQValue(raw)).toBe(want);
+  });
+
+  it.each(["", " ", ".5", "0.1234", "1.001", "2", "01", "00.5", "-0", "1e0", "0x1", "\u00a00.5", "0.5\u2028", "Infinity", "NaN", "0.5x", "1".repeat(20)])(
+    "refuses %j as a weight",
+    (raw) => {
+      expect(parseQValue(raw)).toBe(0);
+    },
+  );
+
+  it("a refused weight makes that encoding unacceptable", () => {
+    expect(pickEncoding("br;q=0.1234, gzip;q=0.5")).toBe("gzip");
+    expect(pickEncoding("br;q=.5, gzip")).toBe("gzip");
+    expect(pickEncoding(`gzip;q=${"1".repeat(30)}`)).toBe(null);
+  });
+
+  // The issue's request: a run of digits filling Node's 16 KB header limit.
+  // The old check took ~0.3 s on one of these; a linear one takes well under
+  // a millisecond. The bound is loose so a slow CI machine can't flake it.
+  it.each([
+    ["digits then a letter", `gzip;q=${"1".repeat(15_800)}x`],
+    ["digits", `gzip;q=${"1".repeat(15_800)}`],
+    ["a dot then digits", `gzip;q=0.${"1".repeat(15_800)}x`],
+    ["spaces then a letter", `gzip;q=${" ".repeat(15_800)}x`],
+    ["spaces before q", `gzip;${" ".repeat(15_800)}x`],
+    ["many short parts", "br;q=0.5,".repeat(1_700)],
+  ])("a 16 KB header (%s) is parsed in linear time", (_name, header) => {
+    pickEncoding(header); // warm up
+    const runs = 20;
+    const start = performance.now();
+    for (let i = 0; i < runs; i++) pickEncoding(header);
+    const perCall = (performance.now() - start) / runs;
+    expect(perCall).toBeLessThan(10);
   });
 });
 
@@ -160,6 +208,16 @@ describe("precompressDir + compressedMiddleware", () => {
     expect(r.headers["content-type"]).toMatch(/^text\/javascript/);
     expect(r.headers["cache-control"]).toBe("no-cache");
     expect(gunzipSync(r.body).equals(js)).toBe(true);
+  });
+
+  it("answers the #234 request fast, and a normal visitor right after it", async () => {
+    const evil = `gzip;q=${"1".repeat(15_800)}x`;
+    const start = performance.now();
+    const r = await get("/pai-sim/assets/mujoco-abc.wasm", { "accept-encoding": `${evil}, br` });
+    expect(performance.now() - start).toBeLessThan(150);
+    expect(r.headers["content-encoding"]).toBe("br");
+    const normal = await get("/pai-sim/assets/mujoco-abc.wasm", { "accept-encoding": "gzip, deflate, br" });
+    expect(normal.headers["content-encoding"]).toBe("br");
   });
 
   it("adds Vite's preview.headers to compressed answers", async () => {
