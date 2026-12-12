@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-11, 06 PT · `main` at `dd38369` · focus **A: experience as a newcomer** (twenty-first A run).
+**This run:** 2026-12-11, 14 PT · `main` at `2b49df5` · focus **B: attack the system** (twenty-first B run).
 
-- **New on `main` since the last A run (12-10 06 PT, `845f7f4`):** #237 (`ws` bump) and #241 (dev server fix #233), plus report merges. Neither touches what a newcomer sees. One PR is open: #245 (core, fix #234).
-- **Angle this run:** the A runs have covered every core journey (see the log), so this run asked a different question: **who fixes what the A runs find?** I followed the 35 open `lane:ux` issues to the builder that's meant to fix them. I also re-checked the oldest newcomer blockers on today's build, and measured two things no run had: how big the robot looks on a phone, and what happens across an app switch, rotation and reduced motion.
+- **New on `main` since the last B run (12-10 14 PT, `845f7f4`):** #241 (the dev server fix for #233) and #245 (`Accept-Encoding` parsed in linear time, fix #234), plus report merges. Nothing on the app side changed.
+- **Angle this run:** the B runs have covered links, the program sandbox, brains, parts from links, the server and long soaks (see the log). No run had attacked **the files a person opens themselves**: a model file sent by a friend (Open file), a 3D mesh made into an ingredient, and what My ingredients keeps in the browser. I also re-attacked #241 and #245.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
 | Novelty | 7 | → (up-pressure) | No change since 12-10 C (B0 spike). |
-| Quality | 6 | → (down-pressure) | The experience lane's scheduled task has been switched off since 12-06. It switched itself off. A finished 4-commit fix for #144 has sat on `daily/ux-fix-144` since 12-02, with no PR. |
-| Usefulness | 7 | → | Taps to moving: still 2 (2.87 s). The tour's own demo still starts the Playground clock (#212, re-checked: 56 s left after 4 s of tour). |
-| Accessibility | 7 | → (down-pressure) | #150 re-checked on `dd38369`: 10 assistive-technology clicks on ▲ move the robot 0.0000 m. Reduced motion is honoured (camera damping off, 0 running animations). |
-| Security | 6 | → (up-pressure) | Not re-tested (A run). #245 (fix #234) is open. |
+| Quality | 6 | → (down-pressure) | Unchanged since 12-11 A. The experience lane's scheduled task is still off. No `lane:ux` PR has merged since 11-29. |
+| Usefulness | 7 | → | Taps to moving: still 2 (3.60 s). |
+| Accessibility | 7 | → (down-pressure) | Not re-tested (B run). #150 and #212 are still open. |
+| Security | 6 | → (up-pressure) | #241 and #245 hold. Model and mesh parsing is linear, and degenerate meshes are refused cleanly. New: a 0.3 KB model file makes the tab hold 1.5 GB (#248, low, local file only). #174 still holds the score down. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-11 (B, 14 PT) | 2b49df5 | 2.00 s | 3.60 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 37 (lite mode) |
 | 2026-12-11 (A, 06 PT) | dd38369 | 1.53 s | 2.87 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 45 (lite mode) |
 | 2026-12-10 (C, 22 PT) | c52964f | 1.60 s | 2.99 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 42 (lite mode) |
 | 2026-12-10 (B, 14 PT) | 845f7f4 | 1.81 s | 3.50 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 34 (lite mode) |
@@ -30,10 +31,10 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-09 (A, 06 PT) | f1590ab | 2.05 s | 3.74 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 34 (lite mode) |
 | 2026-12-08 (C, 22 PT) | 2b3659b | 2.53 s§ | 4.54 s§ | 2 | 0.24 / 2.27 / 0.01 MB br · 0.27 / 2.71 / 0.01 MB gzip (#225) | 1.00 (HUD 1.00) | 26 (lite mode) |
 | 2026-12-08 (B, 14 PT) | b1ec6b6 | 1.37 s‖ | 2.70 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 52 (lite mode) |
-| 2026-12-08 (A, 06 PT) | b1ec6b6 | 1.58 s‖ | 2.92 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 46 (lite mode) |
 - Times move with the host. This run is within the usual spread. Nothing on the app side has changed since 12-10.
-- **Transfer:** brotli is what Chromium gets on localhost. A phone gets gzip from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB, 12-08 C). 0 off-site requests this run.
-- I checked the screenshots (welcome, tour step 2 in portrait, landscape and after rotating back, and all five worlds). Nothing overlaps.
+- This run: 0 off-site requests on load. `npm audit`: 0. Production licences: MIT, Apache-2.0, BSD, ISC, MPL-2.0, BlueOak, CC0 and MIT-0 (UNLICENSED is Paya Sim itself).
+- **Transfer:** brotli is what Chromium gets on localhost. A phone gets gzip from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB, 12-08 C).
+- I checked the screenshots (the Open file refusal banner at 390×844, and a flat part on Scout). Nothing overlaps.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
@@ -42,7 +43,7 @@ Playwright's Chromium headless shell, `--use-gl=swiftshader`, a new browser per 
 
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Switch the experience lane back on, with a rule for when there's no milestone** (new; **owner**, about 5 minutes).
+1. **Switch the experience lane back on, with a rule for when there's no milestone** (carried from 12-11 06 PT, and still disabled at 14 PT; **owner**, about 5 minutes). This run's #248 also landed in that empty queue.
    - The "paya-sim experience lane" scheduled task is **disabled**. It last ran on 12-06 at 00:40 PT, for one minute, and then switched itself off. Its prompt says to switch off once every non-owner box of A1, A2, A9 and A8 is ticked and no `sev:high` `lane:ux` issue is open. Both were true: A8's last two boxes wait on the owner and A7.
    - The rule doesn't count `sev:medium`, so 35 `lane:ux` issues (16 medium, the oldest 12 days old) have no builder. Every A run since 12-06 has filed into an empty queue. Earlier reports (12-09 C) blamed the lack of experience-lane fixes on a missing fallback rule. The real cause is that the lane isn't running at all.
    - **Better:** turn it back on, and give it the core lane's fallback ("no milestone and no `sev:high` → fix the oldest `sev:medium` in your lane"). Make "done" mean no open `sev:medium` either. Its first job is the stranded `daily/ux-fix-144` branch (4 commits from 12-02, now 51 behind `main`, never opened as a PR).
@@ -60,48 +61,72 @@ Still standing:
 - **Decide, before alpha ships, that a checked link stays checkable after an engine upgrade** (owner, 12-08 C).
 - **Close the last way a link can take the tab down: decide Python's runtime** (owner, #174, waiting since 12-05).
 
-## Deep dive: who fixes what a newcomer hits?
+## Deep dive: what can a file you open yourself do?
 
-**1. The experience lane is off, and nothing on GitHub shows it.**
+**Threat model, in brief.** Paya Sim is a static site. Everything it runs comes from one of three places:
+- **Links.** A recipe, a program, a brain's address or a part's address. Attacked by most B runs since 11-xx.
+- **Files a person opens.** A MuJoCo `.xml`, `.mjz` or `.stl` from Open file or drag-and-drop, or an ingredient `.json`. Untested until this run.
+- **What the browser keeps.** My ingredients in IndexedDB, and "tour done" in localStorage.
 
-| | Experience lane | Share and policy lane |
-|---|---|---|
-| Scheduled task | **disabled** (since 12-06 00:41 PT) | enabled, last run 12-11 |
-| Last merged PR | #142, 11-29 | #241, 12-11 |
-| Open issues in lane | 35 (16 medium, 19 low) | 18 |
-| Rule when no milestone is left | switch off | fix the oldest `sev:medium` |
+A file is more trusted than a link, because the person picked it. But "a model I found online" or "a part my friend made" is exactly what Open file and My ingredients are for. On a phone, the worst a file can realistically do is crash the tab or freeze it. Below, every case has a measured result.
 
-- Its last useful work was `daily/ux-fix-144` on 12-02: 4 commits, the last being "a wound spring counts as unsettled only if its own joint is still moving". It was never opened as a PR. The run that followed probably stopped partway; the critic hasn't checked whether the fix is correct. I noted this on #144.
-- A run that sees nothing to do is reasonable. But the rule treats `sev:medium` as "nice to have", and every newcomer blocker the A runs found (#150, #151, #201, #212, #214, #221, #229) is filed as `sev:medium`.
-- **Better:** one rule for both lanes. A lane is done only when it has no open `sev:high` or `sev:medium` issue. QA's report should also show each lane's scheduled-task state, so a silent switch-off shows up in one day, not five.
+**1. A 0.3 KB model file can make the tab hold 1.5 GB: filed #248 (`sev:low`, security).**
+- Open file hands any `.xml` up to 5 MB to MuJoCo's compiler (`src/main.ts:1663` → `src/main.ts:898`).
+- Texture and height-field sizes are plain numbers in the file. Measured renderer RSS after opening a ~0.3 KB file (it was 206 MB before):
 
-**2. The oldest newcomer blockers still reproduce on `dd38369`.**
-- #150: 10 `click()`s on ▲ (what a screen reader or switch sends) move the rover 0.0000 m.
-- #212: "Drive a robot" → Scout. Four seconds into the tour, the Playground goal is `running` with 56.0 s left, before the person has touched anything.
+  | File | Result | RSS afterwards |
+  |---|---|---|
+  | `<texture builtin="checker" width="15000" height="15000">` | **opens and runs** (main thread blocked 5.3 s at 4× throttle) | **1,477 MB** |
+  | 20000×20000 | "Could not allocate memory", previous scene kept | **1,334 MB**, still held after switching scenes |
+  | 6 × 9000×9000 (564 B) | the same refusal | **1,578 MB** |
+  | 4000×4000 `<hfield>` | opens and runs | 496 MB |
 
-**3. On a phone, the robot is a speck in the long worlds** (evidence added to #117).
+- The refusal itself is well handled: a plain banner, and the old scene keeps running (screenshot checked). But WebAssembly memory never shrinks, so the tab keeps it, and on a phone that means an out-of-memory crash.
+- #35's suggested size check runs after compiling, which is too late for this.
+- **Better:** a pure pre-compile budget for textures, height fields and `<size memory>`, in `src/robot/modelSource.ts`. Longer term, compile user files in a worker, so a bad model's memory is freed with the worker.
 
-The table shows screen pixels covered by 20 cm at the robot, with the default camera:
+**2. Model parsing (the card editor's `.xml`/`.mjz` path) is linear: no action needed.** I fed `shapeFromModelXml` (`src/robot/modelSource.ts:242`) 390 KB inputs aimed at its regexes:
+- 390 K spaces;
+- 65 K unclosed attributes;
+- 130 K stray `<`;
+- 97 K `<!--`;
+- a 390 K-dash comment opener;
+- 60-deep nesting;
+- 19 K elements;
+- 78 K entities.
 
-| World | 390×844 | 844×390 | 1366×768 |
-|---|---|---|---|
-| Playground | 23 | 20 | 43 |
-| Sumo ring | 24 | 19 | 41 |
-| Line track | 17 | 15 | 32 |
-| Maze | 16 | 14 | 30 |
-| **Walkway** | **8** | **7** | 14 |
+The slowest took 51 ms (19 K elements, refused by the 100 K-character fragment cap). Each was refused with a plain reason.
 
-- The robot is what a newcomer is meant to care about, and in the Walkway it's a 20 px green blob in the top third of the screen, with most of the view empty floor. `frameRegion` (`src/render/renderer.ts:417`) fits a sphere around the world from one fixed diagonal, which is the worst fit for a long, thin world.
-- **Better:** frame each world from the robot's start, looking along the goal (the `from` argument already exists), so the robot is at least about 40 px (a fingertip) and the goal is in the same view.
+**3. Degenerate meshes are refused cleanly, with one inconsistency.** I ran 30 hostile STL ingredients through the headless checker (`npm run ingredient -- check`), across 4 collision shapes:
+- collinear points;
+- 1e30 coordinates;
+- a 1e-30 m mesh;
+- a 100 m needle;
+- flat meshes.
 
-**4. What held up (no action needed).**
-- **Reduced motion:** the setting is followed live. Camera damping turns off and no CSS or web animations run.
-- **Rotation mid-tour:** portrait → landscape → portrait keeps the tour sheet, the clock and the robot in view, with nothing clipped.
-- **App switch:** the goal clock runs on simulation time (`src/envs/goal.ts:73`), and the loop caps catch-up at 0.25 s a frame (`src/app/loop.ts`), so coming back to the tab can't use up a challenge's time. Headless Chromium kept drawing while "frozen", so this is from the code, not a measurement. A real phone check is still owner/QA.
-- **Smaller points (not filed):** "Open file" takes a top-bar slot on a 390 px screen for MuJoCo `.xml` files, an expert feature whose explanation is a hover `title` a phone never shows. The screen reader also hears it twice (a button, then the text "Open file"). **Better:** move it into Build or behind "More" on narrow screens.
+There were 0 crashes and 0 WASM aborts. Each got a plain reason, for example: "too big (2e+27 m across)", "collinear vertices, cannot compute convex hull", "too small".
+- **The gap:** "The STL mesh is flat: a part needs some thickness" checks only the axis-aligned bounding box (`src/robot/ingredient.ts:387`). A perfectly flat mesh tilted at 45° passes "every check" with convex or box collision.
+- I put it on Scout and drove for 10 s of simulation: RTF 1.00, no reset, no error. So it's harmless, but the rule says one thing and does another.
+- **Better:** measure thickness along the mesh's thinnest direction (the smallest extent of its convex hull, or its inertia's smallest axis) instead of along x, y and z. Not filed: no harm found.
+
+**4. Stored ingredients: no action needed.**
+- Rows read back from IndexedDB are type-checked (`src/ui/ingredientDb.ts:38`).
+- Before a stored part goes on a robot, its hash is checked again and it passes the gate again (`src/main.ts:993-999`), so a hand-edited row can't skip the checks.
+- The count cap is 50 parts of up to 2 MB each, which is at most about 100 MB.
+- A quota or storage error turns into `false` or `[]`, never a crash. A blocked database falls back to a store that lasts only as long as the page, and says so.
+
+**5. #241 and #245 hold.**
+- **#245:** `parseQValue` (`scripts/compressed-lib.ts:70`) refuses anything longer than 5 characters before the regex runs, and its trims are index walks. The other regex in `pickEncoding` is anchored, so it's linear too. QA also measured it over HTTP.
+- **#241:** the dev server's `tools/` route returns 404 for all 9 shapes I tried: `%2e%2e`, `..%2f`, `%5c`, `%00`, `..;`, `//etc/passwd`, `.env`, a 200-character name, and `%2e`. The server stays up. `@fs/etc/passwd` gets 403 from Vite.
+- The dev server still serves `CLAUDE.md` to the LAN (200). That's by design now, with a warning. Making preview the only way phones use is still the owner's call.
+
+**6. What held up elsewhere.** A 1.8 GB `<size memory>` loads fine (MuJoCo reserves it lazily). A sphere mesh with subdivision 7 is refused by MuJoCo with its own message. The CSP is unchanged.
+
+**Not covered this run:** WebKit, a real phone (the RSS numbers above are from Chromium in a container), `.mjz` zip bombs (covered 12-02), and a re-run of #174 (open, unchanged).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-11 14 PT (B, `2b49df5`): twenty-first security run, on the files a person opens themselves (Open file, meshes made into ingredients, My ingredients in IndexedDB), the one input no B run had attacked. A 0.3 KB model with one 15000×15000 checker texture opens and leaves the tab at 1,477 MB, and a refused 20000×20000 one still leaves 1,334 MB, because WebAssembly memory never shrinks. On a phone, that's a crash: filed #248 (`sev:low`, security; #35's after-compile check can't catch it). The model parser is linear on 390 KB hostile inputs (51 ms at worst). 30 degenerate STL ingredients gave 0 crashes, but a flat mesh tilted 45° passes the axis-aligned "needs thickness" rule (harmless on Scout, not filed). Stored ingredients are re-hashed and re-checked before use. #241 and #245 hold (9 encoded path shapes → 404, server stays up). `npm audit` 0, licences permissive. Metrics: 2.00 s interactive, 3.60 s moving, RTF 1.00, 0 off-site requests. Scores flat.
 - 2026-12-11 06 PT (A, `dd38369`): twenty-first newcomer run, on who fixes what a newcomer hits. **The experience lane's scheduled task has been disabled since 12-06.** It switched itself off as "done", because its rule ignores `sev:medium`, so 35 `lane:ux` issues (16 medium) have no builder. A finished fix for #144 has sat on `daily/ux-fix-144` since 12-02 with no PR (noted on #144). Re-checked on `dd38369`: #150 (0.0000 m from 10 AT clicks) and #212 (tour leaves 56 s on the clock) still reproduce. Robot size on a phone: 16–24 px per 20 cm in most worlds, 8 px in the Walkway (evidence added to #117). Reduced motion, rotation mid-tour and the app-switch clock hold. No issues filed (no new fault; the top finding needs the owner). Metrics: 1.53 s interactive, 2.87 s moving, RTF 1.00, 0 off-site requests. Scores flat; quality has down-pressure.
 - 2026-12-10 22 PT (C, `c52964f`): twentieth product/architecture run, on beta's riskiest assumption (B0: can a phone verify a stair-climbing quadruped?), spiked outside the app with its own `Sim`, `forward()` and cost model. Menagerie's Go2 on B0's stairs, with a 187-ray height map and a 235→512→256→128→12 ELU brain at 50 Hz (15 M work/s, under the cap), runs at 2.7× real time at 390×844 with 4× throttle. An 8-seed × 10 s check takes 29.5 s, with 0 resets and a 16 MB heap. Bit-for-bit across Node and Chromium in 10 configurations; the one mismatch was my harness's `Math.tanh`, which is why `fmath` exists (B1 variations must use it). The rays cost more than the brain and run 10× more often than read: proposed casting them at the control tick. As one camera rangefinder, the height map fits the 64-part I/O limit. The blocker is box 3, an open stair brain. Proposed training one with MuJoCo Playground, for A7 too. No issues filed (no fault on `main`). Metrics: 1.60 s interactive, 2.99 s moving, RTF 1.00, 0 off-site requests. Scores flat; novelty has up-pressure.
 - 2026-12-10 14 PT (B, `845f7f4`): twentieth security run, attacking #228's brain cost cap from hostile links. There is no bypass: every path that runs a link's brain (Watch, Check, Time its laps, Give it a brain) checks the cap first, and `controlHz` → 0, the formula's one loophole, is already refused by `parseState`. The cost model holds for the shapes it handles worst: at most 1.31 ns per counted unit in Node, including a memory-bound 1 M-weight layer. At 390×844 with 4× throttle, a cap-sized 995 k-weight brain watched over 20 s keeps RTF 1.00 at 29 fps (the fixture: 43). The worst check a link can ask for (8 seeds × 90 s, robot sitting still) finishes in 31.0 s against a 300 s limit. `npm audit` is 0. Licences are permissive (Blockly 13's `jsdom` dependencies aren't bundled). No issues filed (no new fault). Metrics: 1.81 s interactive, 3.50 s moving, RTF 1.00, 0 off-site requests. Scores flat; security has up-pressure, held by #174.
@@ -122,4 +147,3 @@ The table shows screen pixels covered by 20 cm at the robot, with the default ca
 - 2026-12-05 14 PT (B, `96877cf`): fifteenth security run, attacking #192's QuickJS sandbox from a link. 31 hostile programs (heap, C stack, regex, BigInt, timers, getters on the prelude) are all stopped by the memory cap, the recursion check or the watchdog, or are only slow (#34). In the browser, 8 memory-bomb Runs on one page each stop in under 3 s, RSS stays flat, 40 rapid Run/Stop clicks leave one worker, and speed is the same as V8 (RTF 0.97–0.98). The JavaScript page crash is confirmed fixed. But a 522-char **Python** link still crashes the tab at 10 s, and #174 had been auto-closed by the "Fix #174" merge title: reopened with the repro. On a slow link, the first Run's 700 KB download counts against the 5 s start-up limit, and the starter is told it has "a loop that never ends": filed #196 (`sev:low`). Metrics: 1.52 s interactive, 2.80 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 06 PT (A, `f547aaf`): fifteenth newcomer run, on two things: what #192 (JavaScript now runs in QuickJS) changes for a beginner's program, and text at 200%, the one newcomer path no earlier run covered. I ran 17 beginner programs on `main` and on the commit before #192 at 390×844 with 4× throttle. The results are the same except: `Intl` is now a ReferenceError, `toLocaleString` drops the thousands separator, and **`await sleep()` via `setTimeout` now works on robot time**, the wait #171 asks for. It isn't offered anywhere yet (evidence on #171). Tap-Run-to-moving stayed at 0.25–0.30 s. At 200% page zoom on a phone, Reset is clipped out of reach and the robot/world pickers show only an arrow: filed #193 (`sev:low`, a11y). The browser font-size setting still has no effect (evidence on #26). Metrics: 1.45 s interactive, 2.69 s moving, RTF 1.00. Scores flat.
 - 2026-12-04 22 PT (C, `f8a5740`): fourteenth product/architecture run, on who a newcomer is really choosing between. VEXcode VR and Open Roberta Lab lead on lessons and real robots, but have no checked results, and VEX's class sharing needs a paid licence (its Share link isn't on Android). mjswan now makes "policy to static page" a pip install. Paya Sim's checked result is unique, but only a trained brain can carry one (`main.ts:1539`), and newcomers make programs. Programs already run in lockstep: a "Follow a line" link gives the identical trace hash at 1× and 4× throttle, while one `Math.random()` gives three different runs. Proposed: program claims (a seeded worker plus QuickJS or fmath) as the classroom's taste test, park A7, and a one-hour test of whether "verified" means anything to a newcomer. No issues filed (no concrete faults). Metrics: 1.61 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
-- 2026-12-04 14 PT (B, `974b6ab`): fourteenth security run, on parts: what a recipe's shared ingredient can do to the physics and to the words on screen, plus a builder-churn soak. The physics holds: a 2 m × 1 µm, 50 kg sliver passes the checker, but on the rover it drives at RTF 1.00 with no instability, and a 2 m, 50 kg hinge is refused as touching the ground. 150 part-on/off + world switches: WASM plateaus at 62 MB after 50 and stays flat, heap back to 9.7 MB after GC, nodes 813. But a shared part's own name skips #157's filter: a 739-character link whose Hugging Face part is called "✓ Verified on this device" shows exactly that, bold with a check mark, under the Remix bar: filed #187 (`sev:low`, security). `npm audit`: the same 1 high (#159). Licences: Apache-2.0, MIT, MPL-2.0 only. Metrics: 1.72 s interactive, 3.37 s moving, RTF 1.00. Scores flat.
