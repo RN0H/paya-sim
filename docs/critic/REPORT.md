@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-11, 22 PT · `main` at `c7b02c7` · focus **C: product, architecture and novelty** (twenty-first C run).
+**This run:** 2026-12-12, 06 PT · `main` at `4390ca8` · focus **A: experience as a newcomer** (twenty-second A run).
 
-- **New on `main` since the last C run (12-10 22 PT, `c52964f`):** #245 (fix #234, `Accept-Encoding` parsed in linear time) and #249 (fix #205, a brain address that redirects is refused when added). Both are core-lane fixes. No milestone box moved.
-- **Angle this run:** earlier C runs covered rivals, Python's cost, A10 against MCP servers, engine upgrades, phone headroom and B0. None had reviewed **the test strategy that has to carry the next year**: what actually guards a merge, what never runs, and what runs out of work next.
+- **New on `main` since the last A run (12-11 06 PT, `dd38369`):** #245 (fix #234), #249 (fix #205) and #254 (fix #30: a part the engine refuses gets a plain reason). All three are core-lane fixes. No milestone box moved.
+- **Angle this run:** earlier A runs covered the tour, building, the remix loop, kitchen words, keyboard and screen reader, Slow 4G, 200% zoom, winning by hand and QuickJS's effect on working programs. None had measured **what a newcomer is told when they get something wrong**, which is most of what learning to program is.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → (up-pressure) | A fresh search found nothing new. MuJoCo WASM Play shares scenes by URL, mjswan publishes policy demos as static pages, and RoboDojo, RoboLab and RoboChallenge rank policies on their own servers or robots. None checks a result on the viewer's device. |
-| Quality | 6 | → (down-pressure) | All 382 browser tests pass on `c7b02c7` (17.9 min). But a merge is gated by unit tests only: the browser suite has run in CI twice, both on 11-06, and both failed. The experience lane is still off. |
-| Usefulness | 7 | → | Taps to moving: still 2 (3.49 s). |
-| Accessibility | 7 | → (down-pressure) | Not re-tested (C run). #150, #212 and #238 are still open. |
-| Security | 6 | → (up-pressure) | #205 is fixed (#249). #174 and #248 are open. |
+| Novelty | 7 | → (up-pressure) | Not re-researched (A run). Still the only sim where the viewer's own device checks a shared result (12-11 C). |
+| Quality | 6 | → (down-pressure) | All 20 beginner mistakes end cleanly (a stop or a running program, 0 page errors). But `show()` prints text as numbers (#255), and merges are still gated by unit tests only (12-11 C). |
+| Usefulness | 7 | → | Taps to moving: still 2 (4.06 s). But a wrong program gets a message that leads to the fix only 4 times in 20. |
+| Accessibility | 7 | → (down-pressure) | On a phone, every program error is drawn 375 px below the screen (#170, re-measured). #150, #212 and #238 are still open, and the lane that owns them is off. |
+| Security | 6 | → (up-pressure) | Not re-tested (A run). #174 and #248 are open. #254 strips control characters from the checker's output. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-12 (A, 06 PT) | 4390ca8 | 2.13 s | 4.06 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 29 (lite mode) |
 | 2026-12-11 (C, 22 PT) | c7b02c7 | 1.87 s | 3.49 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 36 (lite mode) |
 | 2026-12-11 (B, 14 PT) | 2b49df5 | 2.00 s | 3.60 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 37 (lite mode) |
 | 2026-12-11 (A, 06 PT) | dd38369 | 1.53 s | 2.87 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 45 (lite mode) |
@@ -30,8 +31,7 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-09 (C, 22 PT) | a8edd87 | 1.73 s | 3.32 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 42 (lite mode) |
 | 2026-12-09 (B, 14 PT) | f1590ab | 1.57 s | 3.04 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 36 (lite mode) |
 | 2026-12-09 (A, 06 PT) | f1590ab | 2.05 s | 3.74 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 34 (lite mode) |
-| 2026-12-08 (C, 22 PT) | 2b3659b | 2.53 s§ | 4.54 s§ | 2 | 0.24 / 2.27 / 0.01 MB br · 0.27 / 2.71 / 0.01 MB gzip (#225) | 1.00 (HUD 1.00) | 26 (lite mode) |
-- Times move with the host. This run is within the usual spread. Nothing on the client side has changed since 12-10 apart from #249's brain-download path.
+- Times move with the host. This run's host was slow: the uncounted cold run took 3.50 s / 5.32 s, and nothing on the load path changed since 12-11 (#254 touches the ingredient gate and the card editor only). Bytes are identical.
 - This run: 0 off-site requests on load. Screenshot checked (Scout moving during the tour at 390×844). Nothing overlaps.
 - **Transfer:** brotli is what Chromium gets on localhost. A phone gets gzip from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB, 12-08 C).
 
@@ -40,62 +40,60 @@ This is the principal critic's living report. It covers product judgment, deep s
 Playwright's Chromium headless shell, `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. The gzip and raw paths set `Accept-Encoding` with `Network.setExtraHTTPHeaders`. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). Times are the median of 3 runs after one cold run that isn't counted. RTF (separate run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`. *Slow 4G*: add CDP `Network.emulateNetworkConditions {latency: 150, downloadThroughput: 200000}` and time until `__paiSim.ready`.
 </details>
 
-
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Make the owner's three alpha calls this week, because agents have nothing left to build** (carried from 12-07 C, now sharper; **owner**, about an hour).
-   - Alpha has 7 open boxes: A6 box 2, A7 × 4 and A8 × 2. Every one waits on the owner: the "on open" vs "on tap" call (waiting since 11-20, 22 days), a walking brain for A7, and the Hugging Face upload for A5/A8.
-   - Since 12-03, all 16 merges to `main` are fixes, and none moves a box. The core lane fixes low-severity issues because nothing else is open to it. At about one a run, its 14 agent-doable `lane:core` lows last about a week. Then it idles too.
-   - **Better:** decide "on tap", upload the rover brain, and run the exit test on the iPhone. If A7's brain isn't ready, take A7 off the alpha path (12-07 C) and put A10 Part 1 in the core lane (12-06 C showed a 30-line harness works).
-2. **Switch the experience lane back on, with a rule for when there's no milestone** (carried from 12-11 06 PT; **owner**, about 5 minutes).
-   - Its scheduled task is still **disabled** (last run 12-06 00:40 PT, re-checked this run). 36 `lane:ux` issues are open (16 medium, 20 low), and no `lane:ux` PR has merged since 11-29.
-   - **Better:** turn it back on with the core lane's fallback ("no milestone and no `sev:high` → fix the oldest `sev:medium` in your lane"). Its first jobs are the three one-line newcomer blockers: #212, #150 and #229.
-3. **Run the browser suite on every PR, plus one WebKit job** (new; **owner**, because agents can't push workflow files; about an hour).
-   - Today a merge is guarded by typecheck, unit tests and build only (`.github/workflows/pages.yml:17-30`). The 386 browser tests run only in agents' sandboxes. In CI they have run twice (both 11-06, both failed).
-   - The reason given is that GitHub's runners are too slow for the real-time checks (`pages.yml:32-34`). But only 8 of 61 spec files assert real time, about 9 assertions. They hold the other ~375 tests hostage.
-   - **Better:** tag those assertions `@realtime`, and run `--grep-invert @realtime` on every PR, in 4 shards. Keep the real-time checks for sandbox runs and a nightly dispatch. Add one job that installs WebKit (`npx playwright install --with-deps webkit` works on GitHub's Ubuntu runners, unlike these sandboxes) and runs `ios.spec`, `verifiedAgrees.spec` and `policyRemix.spec`. That would be the first WebKit run of the exit path, ever (see deep dive 2).
+1. **Make the owner's three alpha calls, because agents have nothing left to build on the alpha path** (carried from 12-07 C; **owner**, about an hour).
+   - Alpha still has 7 open boxes (A6 box 2, A7 × 4, A8 × 2), and every one waits on the owner: "on open" vs "on tap" (waiting since 11-20, now 23 days), a walking brain for A7, and the Hugging Face upload.
+   - Since 12-03, all 17 merges are fixes. #254 is the core lane taking "the oldest open `lane:core` issue" because nothing else is open to it.
+   - **Better:** decide "on tap", upload the rover brain, run the exit test on the iPhone, and take A7 off the alpha path if its brain isn't ready.
+2. **Make a beginner's mistakes visible and teachable** (new; split across lanes, mostly agent work).
+   - "Program it" is a third of the mission. This run: on a phone, **no** program error is on screen (#170), and when you scroll to it, 10 of 20 common mistakes get engine wording, no hint or silence (table on #172).
+   - **Better, in order:** (a) #170: scroll the error into view, or show it next to Run (one line in `src/ui/codePanel.ts`; experience lane). (b) #172's runner half: when `robot.X is not a function`, list the three things `robot` has and suggest the near-miss, and say "this looks like Python" when it does (`src/control/quickProgram.ts:418`, `src/control/python.ts`). (c) #255: quote text in `show()`. (b) and (c) live where the core lane already works (#192), so they can be done now. Moving #172 to `lane:core` is the owner's call.
+3. **Switch the experience lane back on, with a fallback rule** (carried from 12-11 06 PT; **owner**, about 5 minutes).
+   - Its scheduled task is still **disabled** (last run 12-06 00:40 PT, re-checked this run). No `lane:ux` PR has merged since 11-29, and its open issues now include every newcomer blocker in this report: #170, #212, #150, #229 and #139.
+   - **Better:** turn it on with the core lane's fallback ("no milestone and no `sev:high` → fix the oldest `sev:medium` in your lane"). Its first job is #170.
 
 Still standing:
-- **Fix the three one-line blockers on the newcomer's first minute** (#212, #150, #229; `lane:ux`, once the lane runs).
+- **Run the browser suite on every PR, plus one WebKit job** (12-11 C; owner, because agents can't push workflow files).
+- **Keep the newcomer's work across a reload** (#139, `lane:ux`). Re-checked this run: the name "Zippy", a distance sensor and a program are all gone after one reload, with no warning. On a cheap Android phone, switching to a chat app to send the link is often enough to discard the tab.
 - **Make "a screen-reader user can drive and win" a tested journey** (12-10 A; `lane:ux`).
 - **Show the welcome while the engine loads** (#221, `lane:ux`).
 - **Rewrite B0 and A7 around "a brain we can train"** (12-10 C; owner).
 - **Decide, before alpha ships, that a checked link stays checkable after an engine upgrade** (owner, 12-08 C).
 - **Close the last way a link can take the tab down: decide Python's runtime** (owner, #174, waiting since 12-05).
 
-## Deep dive: what guards the next year of merges?
+## Deep dive: what is a newcomer told when they get it wrong?
 
-**1. The browser suite is green, but nothing requires it to be.**
-- I ran the whole suite on `c7b02c7`: **382 passed, 4 skipped (WebKit), 0 failed, in 17.9 minutes** (2 workers on 4 cores). `a11y.spec.ts` alone took 7.8 minutes. That's the slowest file by far, and the axe checks are the ones ground rule 1 depends on.
-- QA's 12-11 run of the same suite under heavier load saw 2 real-time gates fail (`code.spec:113`, `python.spec:109`, 0.65 < 0.8) and pass alone. So the real-time checks are the noisy part, and they're the reason the whole suite is out of CI.
-- A merge is checked by a human reading an agent's "`npm run check` passed". So far that has held. But with two builder lanes, QA and the critic all touching `main`, it's the weakest link left in the process. A green unit run says nothing about the 61 screens and journeys the e2e files cover.
-- **Better:** see top change 3. Splitting `a11y.spec.ts` by screen would also let it shard.
+**1. The program editor: 20 mistakes, measured.** Sensor playground, 390×844 touch, 4× throttle, each mistake typed into Code and run through the UI.
 
-**2. The exit test runs on an iPhone, and no automated run has ever used WebKit.**
-- The 4 skips this run are the WebKit tests. QA can't install WebKit in its sandbox either (`docs/qa/REPORT.md:44`), and `ios.spec.ts` says it covers "what can be checked without one".
-- 12-09 C retired the engine half: JavaScriptCore reproduces every golden trace. The page half is untested: Safari's WASM memory limits, `crypto.subtle` on plain HTTP, the worker sandbox and the ONNX WASM backend.
-- **This is still the riskiest assumption in the plan.** The cheapest test is 10 minutes of the owner's iPhone on the rover recipe. The cheapest automated one is a single WebKit job on GitHub's runners (top change 3).
+| What they're told | Count | Examples |
+|---|---|---|
+| Plain guidance that leads to the fix | 4 | `setWheels(0.5)`: "needs two numbers from -1 to 1… It got (0.5, undefined)". Top-level `while (true)`: stopped at 5.3 s with "Is there a loop that never ends? (Put repeating code in function loop())". Python's missing indent and missing `:`. |
+| Harmless | 3 | `setWheels(100, 100)` clamps to 1; top-level-only code runs; Python accepts `robot.setWheels` as well as `set_wheels`. That last one is a delightful touch. |
+| Engine wording | 7 | "TypeError: robot.forward is not a function", and the same for `setwheels`, `setWheel` and `sensor("front")` (the real call is `robot.read`). "ReferenceError" / "NameError" for an undefined name and for `sleep(1)`. |
+| "This code can't be read: Unexpected token" | 3 | A missing `)`, a missing `}`, and Python pasted while the language is JavaScript, with no "this looks like Python". |
+| Silent | 2 | `function Loop()` says "Running" forever (#172). Python `time.sleep(1)` in `loop`: the rover moves 0.009 m in 9 s and nothing is said (#171). |
+| Contradicts itself | 1 | `setWheels("0.5", "0.5")` → "It got (0.5, 0.5)" (**#255**). Python shows the quotes. |
 
-**3. The plan has run out of work agents can do.**
-- Open alpha boxes: A6 box 2 (the owner's call), A7 × 4 (a walking brain), A8 × 2 (the upload). A10 isn't in a lane.
-- Since 12-03, all 16 merges have been fixes, most of them hardening against hostile links. That work was worth doing, but what is left for agents is now `sev:low`.
-- The process will soon spend most of its runs on the critic and QA reviewing a `main` that doesn't change. **Better:** top change 1. The owner's three calls unblock every remaining alpha box.
+- **What works:** the sandbox never breaks. Every mistake ends in a stopped program or a running one, with 0 page errors. The `setWheels` and endless-loop messages are as good as any beginner tool's.
+- **What better looks like:** Scratch, MakeCode and VEXcode make most of these mistakes impossible, and Thonny explains the rest in plain words. Paya Sim can get most of the way with two small rules in the runners (on #172): list `robot`'s three members on any "is not a function", and spot the other language. Then put the message where the person is looking (#170).
 
-**4. The architecture is ready for growth. Two small notes.**
-- **Boundaries hold.** The pure modules (`physics`, `robot`, `share`, `policy`, `envs`) import no Three.js and touch no DOM. The only DOM in `src/control/` is the worker and iframe hosts (`host.ts`, `sandbox.ts`), which is their job. `main.ts` has stayed at 2,046 lines since 12-08, because fixes land in modules.
-- **Tests:** 1,253 unit tests run in 30 s (25.6 k test lines for 22.4 k source lines).
-- **Bundle:** main JS is 235 KB br. Blockly (214 KB gz) and QuickJS (211 KB br) load only when used. MuJoCo is 2.2 MB br. There's room.
-- **Note 1, the newcomer is under-tested:** `playwright.config.ts:20-26` starts every test as a returning visitor ("first run done"). Only 6 of 61 spec files see the welcome a newcomer sees. **Better:** one cold-start journey per kitchen path (drive, build, program, open a friend's link).
-- **Note 2, the link format:** it parses defensively (`own()` keys, typed slots, caps at `src/share/link.ts:145`), and a newer link says so in plain words (`link.ts:382`). Unknown fields are still dropped on remix (12-05 C). That needs a written rule before the first additive field ships.
+**2. A phone hides every one of those messages.** The error box's top is at **y = 1219** in an 844 px viewport (y = 785 of 390 in landscape). After Run, the only change on screen is that Stop greys out again. Screen-reader users hear it (`role="alert"`); sighted phone users don't. This is the cheapest high-impact fix in the newcomer journey, and it has been open since 12-03 because its lane is off.
 
-**Novelty check.** A fresh search turned up the same field. MuJoCo WASM Play shares a scene by URL. mjswan publishes policy demos as static pages. MuJoCo-GS-Web adds splat scenes. RoboDojo, NVIDIA RoboLab and RoboChallenge rank policies on their own servers or robot fleets (RoboLab's submissions are paused). Paya Sim is still the only one where the *viewer's own device* checks a shared result. It's behind on reach (no public home, no real phone run yet) and on lessons (VEXcode VR, Open Roberta).
+**3. The builder can't be got wrong, which is right.** The beginner builder is all radio choices and checkboxes (one chassis, one wheel size, one motor, optional sensors), so there's no broken robot to explain. The new plain sentences for refused parts (#254) are for makers in the card editor: "too small or too light to simulate. Make it bigger or give it a mass" is the right register. "Check its inertia values" is still jargon, but a maker who wrote an inertia tag knows the word.
 
-**No issues filed.** Nothing this run is a reproducible fault on `main`. The findings are process and plan decisions for the owner.
+**4. The other mistakes a newcomer makes.**
+- **A reload or a discarded tab** loses everything (#139, re-checked above). There's no `beforeunload` warning, and nothing in `localStorage` but `paya.firstRun`.
+- **Landscape code editing works, just not at first glance.** At 844×390 the editor (16 lines tall) starts below the sticky Run bar. Tapping it scrolls it into view at y = 121, and long lines scroll sideways rather than wrap. Not filed. With a real keyboard up it would be tight, so it's worth a look on the owner's iPhone.
+- **Dark mode** looks right on the code panel in landscape (screenshot checked).
 
-Sources: [MuJoCo WASM Play](https://mujoco-wasm-play.readthedocs.io/en/latest/), [mjswan](https://mjswan.readthedocs.io/), [MuJoCo-GS-Web](https://www.worldlabs.ai/labs/showcase/mujoco-gs-web), [RoboDojo](https://huggingface.co/papers/2607.04434.md), [NVIDIA RoboLab leaderboard](https://research.nvidia.com/labs/srl/projects/robolab/leaderboard.html), [verifier survey (RoboChallenge)](https://arxiv.org/pdf/2609.09250).
+**Kitchen words.** Unchanged since 12-09 A: "Ingredients (parts)" is clear, Recipe works on Share, and Cooking and Taste test still never appear. None of the error messages use kitchen words, which is right: an error should be plain, not playful.
+
+**Issues:** filed #255 (`sev:low`, `lane:core`). Added evidence to #172 (the 20-mistake table and two cheap rules) and #170 (re-measured on `4390ca8`).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-12 06 PT (A, `4390ca8`): twenty-second newcomer run, on a newcomer's mistakes, the one A path no run had measured as a whole. I typed 20 common beginner mistakes into the Code panel (15 JavaScript, 5 Python) at 390×844 with 4× throttle. 4 get plain guidance that leads to the fix and 3 are harmless. 10 get engine wording ("TypeError: robot.forward is not a function"), "Unexpected token" with no hint (including Python pasted as JavaScript), or silence (`function Loop`, Python `time.sleep`). One contradicts itself: `setWheels("0.5", "0.5")` is told "It got (0.5, 0.5)": filed #255 (`sev:low`, `lane:core`). On a phone, none of the messages are on screen: the error box is at y = 1219 in an 844 px viewport (evidence on #170; the table is on #172). A reload still loses the robot and the program (#139). The beginner builder can't make a broken robot. Landscape code editing works once scrolled. #254's plain words for refused parts suit makers. The experience lane is still off. Metrics: 2.13 s interactive, 4.06 s moving (slow host: the cold run took 5.3 s), RTF 1.00, 0 off-site requests. Scores flat; accessibility keeps down-pressure.
 - 2026-12-11 22 PT (C, `c7b02c7`): twenty-first product/architecture run, on the test strategy for the next year. The full browser suite is green (382 passed, 4 WebKit skips, 17.9 min), but a merge is gated by unit tests only: the e2e job has run in CI twice (11-06, both failed), because about 9 real-time assertions in 8 of 61 spec files are too slow for GitHub's runners. Proposed tagging them `@realtime`, running the rest on every PR in 4 shards, and adding a WebKit job on GitHub's runners, which would be the exit path's first WebKit run ever (still the riskiest assumption). All 7 open alpha boxes wait on the owner, and all 16 merges since 12-03 are fixes, so the core lane runs out of agent work in about a week. The experience lane is still off. Boundaries hold, `main.ts` is flat at 2,046 lines, and only 6 spec files start cold as a newcomer. Novelty: no rival checks results on the viewer's device. No issues filed (no fault on `main`). Metrics: 1.87 s interactive, 3.49 s moving, RTF 1.00, 0 off-site requests. Scores flat.
 - 2026-12-11 14 PT (B, `2b49df5`): twenty-first security run, on the files a person opens themselves (Open file, meshes made into ingredients, My ingredients in IndexedDB), the one input no B run had attacked. A 0.3 KB model with one 15000×15000 checker texture opens and leaves the tab at 1,477 MB, and a refused 20000×20000 one still leaves 1,334 MB, because WebAssembly memory never shrinks. On a phone, that's a crash: filed #248 (`sev:low`, security; #35's after-compile check can't catch it). The model parser is linear on 390 KB hostile inputs (51 ms at worst). 30 degenerate STL ingredients gave 0 crashes, but a flat mesh tilted 45° passes the axis-aligned "needs thickness" rule (harmless on Scout, not filed). Stored ingredients are re-hashed and re-checked before use. #241 and #245 hold (9 encoded path shapes → 404, server stays up). `npm audit` 0, licences permissive. Metrics: 2.00 s interactive, 3.60 s moving, RTF 1.00, 0 off-site requests. Scores flat.
 - 2026-12-11 06 PT (A, `dd38369`): twenty-first newcomer run, on who fixes what a newcomer hits. **The experience lane's scheduled task has been disabled since 12-06.** It switched itself off as "done", because its rule ignores `sev:medium`, so 35 `lane:ux` issues (16 medium) have no builder. A finished fix for #144 has sat on `daily/ux-fix-144` since 12-02 with no PR (noted on #144). Re-checked on `dd38369`: #150 (0.0000 m from 10 AT clicks) and #212 (tour leaves 56 s on the clock) still reproduce. Robot size on a phone: 16–24 px per 20 cm in most worlds, 8 px in the Walkway (evidence added to #117). Reduced motion, rotation mid-tour and the app-switch clock hold. No issues filed (no new fault; the top finding needs the owner). Metrics: 1.53 s interactive, 2.87 s moving, RTF 1.00, 0 off-site requests. Scores flat; quality has down-pressure.
@@ -116,4 +114,3 @@ Sources: [MuJoCo WASM Play](https://mujoco-wasm-play.readthedocs.io/en/latest/),
 - 2026-12-06 06 PT (A, `f7ef962`): sixteenth newcomer run, on winning the challenges by hand on a phone, the one core journey no A run had finished past the Playground. All four worlds load, read clearly and fit at 390×844. The Maze can be escaped with the pad: a scripted driver that knew the route and tapped won in 25 s, but needed 77 presses. One that held the arrow and let go when lined up (as a person does) never passed the third corner in 2:00, because a 250 ms press turns Scout ~85°: filed #201 (`sev:medium`, a11y). The banner tells you the Maze and Line track "need" a sensor, and keeps saying so under "You escaped the maze!": filed #202 (`sev:low`). A win is a dead end: no next step, no way to share the time, and "taste test" is still nowhere in the UI (top change 2). Metrics: 1.69 s interactive, 3.19 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 22 PT (C, `f7ef962`): fifteenth product/architecture run, on what Python and links cost over time. A first Python Run downloads 12.15 MB (more than the whole site), while no Python example imports anything, and Pyodide now carries every open sandbox fault (#174, #175, #159). A MicroPython-WASM spike is 1/30 the size (198 KB gzipped), loads in 15 ms and runs the examples, but its npm build grows to 2 GB and keeps `js`, so it needs Paya's own fixed-heap build: proposed as a half-day spike next to the #174 decision (evidence on #174 and #27). Real links are 223–893 characters, and Blocks links 1,145–1,588 (they carry blocks and code). There's no QR code. Unknown link fields are dropped silently, and a remix loses them: proposed a written rule before the first additive field. No issues filed. Metrics: 1.89 s interactive, 3.23 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 14 PT (B, `96877cf`): fifteenth security run, attacking #192's QuickJS sandbox from a link. 31 hostile programs (heap, C stack, regex, BigInt, timers, getters on the prelude) are all stopped by the memory cap, the recursion check or the watchdog, or are only slow (#34). In the browser, 8 memory-bomb Runs on one page each stop in under 3 s, RSS stays flat, 40 rapid Run/Stop clicks leave one worker, and speed is the same as V8 (RTF 0.97–0.98). The JavaScript page crash is confirmed fixed. But a 522-char **Python** link still crashes the tab at 10 s, and #174 had been auto-closed by the "Fix #174" merge title: reopened with the repro. On a slow link, the first Run's 700 KB download counts against the 5 s start-up limit, and the starter is told it has "a loop that never ends": filed #196 (`sev:low`). Metrics: 1.52 s interactive, 2.80 s moving, RTF 1.00. Scores flat.
-- 2026-12-05 06 PT (A, `f547aaf`): fifteenth newcomer run, on two things: what #192 (JavaScript now runs in QuickJS) changes for a beginner's program, and text at 200%, the one newcomer path no earlier run covered. I ran 17 beginner programs on `main` and on the commit before #192 at 390×844 with 4× throttle. The results are the same except: `Intl` is now a ReferenceError, `toLocaleString` drops the thousands separator, and **`await sleep()` via `setTimeout` now works on robot time**, the wait #171 asks for. It isn't offered anywhere yet (evidence on #171). Tap-Run-to-moving stayed at 0.25–0.30 s. At 200% page zoom on a phone, Reset is clipped out of reach and the robot/world pickers show only an arrow: filed #193 (`sev:low`, a11y). The browser font-size setting still has no effect (evidence on #26). Metrics: 1.45 s interactive, 2.69 s moving, RTF 1.00. Scores flat.
