@@ -20,7 +20,7 @@ import type { RobotSpec } from "../robot/spec";
 import { hashRobotSpec, sha256Hex } from "../share/hash";
 import { MAX_LICENSE_CHARS, MAX_URL_CHARS, parsePolicyIO, type PolicyIO, type PolicyRef, type WeightFormat } from "../share/link";
 import { brainWorkProblem } from "./cost";
-import { HUGGING_FACE_HOSTS, weightsUrlProblem } from "./fetch";
+import { ADDRESS_REDIRECTS, brainRedirect, downloadCapped, HUGGING_FACE_HOSTS, REDIRECT_REFUSED, weightsUrlProblem, type FetchLike } from "./fetch";
 import { POLICY_LIMITS, TOO_BIG } from "./limits";
 import { isPickleName, PICKLE_REFUSED } from "./load";
 import { inputSize, outputSize, type Mlp } from "./mlp";
@@ -119,6 +119,27 @@ export function brainAddress(input: string): Got<BrainAddress> {
 export function ioDownloadError(downloadError: string, aborted: boolean): string {
   if (aborted) return downloadError;
   return downloadError === TOO_BIG ? IO_TOO_BIG : NO_IO_FILE;
+}
+
+/**
+ * "Give it a brain": download the weights and the io.json beside them, each
+ * size-capped. The weights follow the same redirect rule a receiver's
+ * download does (`brainRedirect`, #205), so an address that would only work
+ * for the sharer is refused here, in words that say why. io.json never goes
+ * in a link, so it may follow redirects. Never rejects.
+ */
+export async function downloadBrainAddress(
+  addr: BrainAddress,
+  fetcher: FetchLike,
+  signal?: AbortSignal,
+): Promise<{ ok: true; weights: Uint8Array; io: Uint8Array } | { ok: false; error: string }> {
+  const [weights, io] = await Promise.all([
+    downloadCapped(addr.weightsUrl, fetcher, POLICY_LIMITS.maxFileBytes, signal, brainRedirect(addr.weightsUrl)),
+    downloadCapped(addr.ioUrl, fetcher, MAX_IO_BYTES, signal),
+  ]);
+  if (!weights.ok) return { ok: false, error: weights.error === REDIRECT_REFUSED ? ADDRESS_REDIRECTS : weights.error };
+  if (!io.ok) return { ok: false, error: ioDownloadError(io.error, signal?.aborted ?? false) };
+  return { ok: true, weights: weights.bytes, io: io.bytes };
 }
 
 /** What a brain's `io.json` says: the contract, and the license if it names one. */

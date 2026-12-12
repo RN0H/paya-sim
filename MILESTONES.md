@@ -2396,3 +2396,26 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - Tests: `tests/unit/compressed.test.ts` (qvalue cases, six 16 KB header
     shapes timed, and the issue's request over HTTP followed by a normal
     visitor).
+- 2026-12-11 (fix #205, share & policy lane): a brain address that
+  redirects gets the same answer for the sharer and every receiver. No
+  milestone box was open in this lane that an agent can finish (A6 box 2
+  waits on the owner's "on open" vs "on tap" call; A7 waits on a walking
+  brain), no `sev:high` issue was open, and the `sev:medium` ones wait on the
+  owner (#75, #174's Python half, #213), so this fixes the oldest open
+  `lane:core` critic issue that an agent can finish without the owner.
+  - One rule (`brainRedirect()`, `src/policy/fetch.ts`, pure): only Hugging
+    Face may send a brain download on. "Give it a brain" now downloads the
+    weights with it too (`downloadBrainAddress()`, `src/policy/attach.ts`);
+    io.json never goes in a link and may still follow.
+  - A refused redirect looks like a network error to the page, so the same
+    address is asked once more with `redirect: "manual"` (never followed,
+    nothing sent to where it points). The sharer sees "This address passes
+    the brain file on from another address, so links can't include it…" at
+    Add brain; receivers' Watch and Check say the website "tried to send us
+    to a different address… Ask whoever shared the recipe for a new link"
+    instead of "Check your connection".
+  - Tests: `tests/unit/brainRedirect.test.ts`,
+    `tests/e2e/brainRedirect.spec.ts` (phone, light and dark: attach,
+    Watch, Check; axe), a step in `a11y.spec.ts`.
+  - Left: a redirect sent without CORS headers still reads as a network
+    failure (to sharer and receiver alike, as before; the browser hides it).
