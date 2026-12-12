@@ -2442,3 +2442,28 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
   - Left: the browser shows no "Details" for the engine's words (UI is the
     experience lane's); robot-level builds (`main.ts`) still use
     `friendlyLoadError`, unreachable for a part that passed the gate.
+- 2026-12-12 (fix #257, share & policy lane): a running program keeps real
+  time when the browser's own drawing work starves messages. No milestone
+  box was open in this lane that an agent can finish (A6 box 2 waits on the
+  owner's "on open" vs "on tap" call; A7 waits on a walking brain), no
+  `sev:high` issue was open, so this fixes the newest `sev:medium`
+  `lane:core` issue that an agent can finish without the owner (#75, #174's
+  Python half and #213 wait on the owner).
+  - Cause: on a 2-CPU machine with SwiftShader, frames came every 33–50 ms,
+    so `SimLoop`'s "drawing is slow" test (next frame > 50 ms) never fired,
+    but a message posted after a drawn frame waited ~57 ms (the worker
+    answered at once; the main thread was 95% busy in the browser's own
+    work). A program got one control tick per frame: ~0.5× real time, alone
+    or under load (reproduced here, not just in the full suite).
+  - `src/app/loop.ts`: after each drawn frame the loop posts itself a
+    message (`ChannelProbe`, a MessageChannel) and times the wait.
+    `messagesStarved()`: over 20 ms and at least 75% of the frame, taking
+    the shorter of the last two samples, counts as slow drawing, so the
+    existing "skip drawing while held and behind, draw at least every
+    250 ms" path applies. Physics stepping is unchanged (determinism).
+  - Measured here: the three program real-time gates went from failing alone
+    (0.52–0.74) to 9/9 passing, and 6/6 with a CPU hog alongside; drawn fps
+    25 → 23.
+  - Tests: `tests/unit/loop-message-delay.test.ts`.
+  - Left: #80 (the product's real-time factor on a throttled phone) may
+    improve too; not re-measured with the critic's 4× throttle.
