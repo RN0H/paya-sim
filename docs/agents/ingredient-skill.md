@@ -79,8 +79,14 @@ file names are read from the folder you run it in).
 
 Add `--json` to `check` or `pack` to get one JSON object on standard
 output, whatever happens:
-`{ "ok": true|false, "results": [{ "file", "ok", "reasons": [...], "name", "massKg", "triangles", "notes" }] }`,
+`{ "ok": true|false, "results": [{ "file", "ok", "reasons": [...], "details": [...], "name", "massKg", "triangles", "notes" }] }`,
 or `{ "ok": false, "error": "..." }` for a usage or file problem.
+`details` appears only when the physics engine itself refused the part: it
+holds the engine's own words behind the plain reason (the checker also
+prints them as "The physics engine said: …"), in case they help you find
+the value to fix. Names in them start with `ing_` (the checker's own prefix),
+and they never give a line number, since the engine checks the part inside
+a test scene, not your file as written.
 
 Exit codes: **0** accepted, **1** refused (the reasons are printed, one per
 line, in plain language), **2** a usage or file problem (a typo in the

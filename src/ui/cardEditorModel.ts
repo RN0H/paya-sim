@@ -8,7 +8,8 @@
  * package: it goes through the same A3 gate (`validateIngredient`) as any
  * other file before it's kept.
  */
-import { Sim, friendlyLoadError, type Mujoco } from "../physics/engine";
+import { Sim, type Mujoco } from "../physics/engine";
+import { partCompileProblem } from "../robot/compileError";
 import {
   MATERIALS,
   MAX_EXTENT_M,
@@ -330,7 +331,8 @@ export function openPreview(mj: Mujoco, part: UploadedPart, draft: CardDraft = p
   try {
     return { ok: true, value: new Sim(mj, previewScene(prep.value)) };
   } catch (err) {
-    return { ok: false, reasons: [`The part can't be simulated: ${friendlyLoadError(err)}`] };
+    const problem = partCompileProblem(err);
+    return { ok: false, reasons: [problem.plain], details: [problem.engine] };
   }
 }
 
@@ -415,7 +417,8 @@ export function partMass(mj: Mujoco, part: UploadedPart, draft: CardDraft = part
   try {
     sim = new Sim(mj, `<mujoco><compiler angle="radian" autolimits="true"/><asset>${asset}</asset><worldbody><body name="part"><freejoint/>${body}</body></worldbody></mujoco>`);
   } catch (err) {
-    return { ok: false, reasons: [`The part can't be simulated: ${friendlyLoadError(err)}`] };
+    const problem = partCompileProblem(err);
+    return { ok: false, reasons: [problem.plain], details: [problem.engine] };
   }
   try {
     let mass = 0;

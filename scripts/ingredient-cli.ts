@@ -60,6 +60,8 @@ export interface CheckResult {
   ok: boolean;
   /** Plain-language reasons the file was refused, or couldn't be read (empty when accepted). */
   reasons: string[];
+  /** The physics engine's own words behind a reason, when it refused the part (#30). */
+  details?: string[];
   name?: string;
   massKg?: number;
   triangles?: number;
@@ -140,17 +142,29 @@ function summary(file: string, v: ValidIngredient): CheckResult {
   return r;
 }
 
+function refusal(file: string, v: { reasons: string[]; details?: string[] }): CheckResult {
+  return v.details?.length ? { file, ok: false, reasons: v.reasons, details: v.details } : { file, ok: false, reasons: v.reasons };
+}
+
 const round = (x: number) => Number(x.toPrecision(4));
+
+/**
+ * Reasons and names can quote the file being checked: drop control characters (C0 including
+ * newlines, DEL, C1) so a hostile file can't send escape sequences to the terminal (clear it,
+ * retitle it) or forge an extra "OK" line.
+ */
+export const terminalSafe = (text: string): string => text.replace(/[\u0000-\u001f\u007f-\u009f]/g, "");
 
 function describe(r: CheckResult, io: CliIo): void {
   if (r.ok) {
     const parts = [`${r.massKg} kg`];
     if (r.triangles !== undefined) parts.push(`${r.triangles} triangles`);
     parts.push("stable in the drop test");
-    io.out(`OK ${r.file}: "${r.name}" passed every check.\n   ${parts.join(", ")}.`);
-    for (const n of r.notes ?? []) io.out(`   Note: ${n}`);
+    io.out(`OK ${terminalSafe(r.file)}: "${terminalSafe(r.name ?? "")}" passed every check.\n   ${parts.join(", ")}.`);
+    for (const n of r.notes ?? []) io.out(`   Note: ${terminalSafe(n)}`);
   } else {
-    io.out(`REFUSED ${r.file}:\n${r.reasons.map((why, i) => `   ${i + 1}. ${why}`).join("\n")}`);
+    io.out(`REFUSED ${terminalSafe(r.file)}:\n${r.reasons.map((why, i) => `   ${i + 1}. ${terminalSafe(why)}`).join("\n")}`);
+    for (const d of r.details ?? []) io.out(`   The physics engine said: ${terminalSafe(d)}`);
   }
 }
 
@@ -216,7 +230,7 @@ export async function runIngredientCli(argv: string[], io: CliIo): Promise<numbe
       }
       mj ??= await io.engine();
       const v = validateIngredient(mj, bytes);
-      results.push(v.ok ? summary(file, v.value) : { file, ok: false, reasons: v.reasons });
+      results.push(v.ok ? summary(file, v.value) : refusal(file, v));
     }
     const ok = report(results);
     return ok ? EXIT_OK : unreadable ? EXIT_USAGE : EXIT_REFUSED;
@@ -255,7 +269,7 @@ export async function runIngredientCli(argv: string[], io: CliIo): Promise<numbe
     const text = `${JSON.stringify(pkg, null, 2)}\n`;
     const v = validateIngredient(await io.engine(), text);
     if (!v.ok) {
-      report([{ file: model, ok: false, reasons: v.reasons }]);
+      report([refusal(model, v)]);
       return EXIT_REFUSED;
     }
     try {
