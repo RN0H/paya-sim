@@ -26,6 +26,61 @@ export const BEHIND_SECONDS = 0.05;
 export const MAX_RENDER_GAP_MS = 250;
 /** If the frame after a drawn one comes later than this (ms), drawing is slow. */
 export const SLOW_RENDER_MS = 50;
+// Frames can come quickly and still leave no room for messages: the browser's
+// own work after our callback (compositing a software-GL canvas, say) can
+// keep the main thread busy until the next frame. Seen on a 2-CPU machine
+// with SwiftShader (#257): frames every 33-50 ms, yet a message posted after
+// a drawn frame waited ~57 ms, so a program got one tick per frame and ran at
+// half speed. So the loop also measures that directly: right after each drawn
+// frame it posts itself a message and times how long it waits.
+/**
+ * If a message posted right after a drawn frame waits longer than this (ms),
+ * drawing is slow: more than one control tick (1/50 s) per drawn frame
+ * means a held program can't keep real time while every frame is drawn.
+ */
+export const SLOW_MESSAGE_MS = 20;
+
+/**
+ * Measures how long a message posted to this thread waits before it's
+ * handled. One measurement at a time; `delayMs` keeps the last result.
+ */
+export interface MessageDelayProbe {
+  /** Start a measurement (ignored while one is already waiting). */
+  ping(): void;
+  /** The last measured wait (ms), or 0 before the first. */
+  readonly delayMs: number;
+}
+
+/** A probe that posts itself a message through a MessageChannel. */
+export class ChannelProbe implements MessageDelayProbe {
+  delayMs = 0;
+  private sentAt = -1;
+  private readonly channel: MessageChannel | null;
+
+  constructor() {
+    this.channel = typeof MessageChannel === "function" ? new MessageChannel() : null;
+    if (!this.channel) return;
+    this.channel.port1.onmessage = () => {
+      if (this.sentAt < 0) return;
+      this.delayMs = performance.now() - this.sentAt;
+      this.sentAt = -1;
+    };
+  }
+
+  ping(): void {
+    if (!this.channel || this.sentAt >= 0) return;
+    this.sentAt = performance.now();
+    this.channel.port2.postMessage(0);
+  }
+
+  /** Close the channel (so a test process can exit). */
+  close(): void {
+    if (!this.channel) return;
+    this.channel.port1.onmessage = null;
+    this.channel.port1.close();
+    this.channel.port2.close();
+  }
+}
 
 export interface LoopStats {
   fps: number;
@@ -64,10 +119,15 @@ export class SimLoop {
    *   holds physics (e.g. while a controller program computes its next
    *   command); call `pump()` to continue once it's ready.
    */
+  /**
+   * @param probe measures how long messages wait after a drawn frame (see
+   *   SLOW_MESSAGE_MS). Made on `start()` if not given; tests pass a fake.
+   */
   constructor(
     private sim: Sim,
     private readonly beforeStep: (sim: Sim) => boolean | void,
     private readonly onFrame: (sim: Sim) => void,
+    private probe: MessageDelayProbe | null = null,
   ) {}
 
   setSim(sim: Sim): void {
@@ -76,6 +136,7 @@ export class SimLoop {
   }
 
   start(): void {
+    const probe = (this.probe ??= new ChannelProbe());
     this.last = performance.now();
     this.windowStart = this.last;
     const tick = (now: number) => {
@@ -87,9 +148,12 @@ export class SimLoop {
         this.run();
       }
       if (this.drewLast) this.renderMs = now - this.lastRender;
-      const behind = !this.paused && !this.standby && this.held && this.accum > BEHIND_SECONDS && this.renderMs > SLOW_RENDER_MS;
+      // Measured only after drawn frames, so skipping doesn't hide the cost of drawing.
+      const slowDrawing = this.renderMs > SLOW_RENDER_MS || probe.delayMs > SLOW_MESSAGE_MS;
+      const behind = !this.paused && !this.standby && this.held && this.accum > BEHIND_SECONDS && slowDrawing;
       if (!behind || now - this.lastRender >= MAX_RENDER_GAP_MS) {
         this.onFrame(this.sim);
+        probe.ping();
         this.drewLast = true;
         this.lastRender = now;
         this.frames++; // fps counts frames drawn
@@ -133,5 +197,9 @@ export class SimLoop {
 
   stop(): void {
     cancelAnimationFrame(this.raf);
+    if (this.probe instanceof ChannelProbe) {
+      this.probe.close();
+      this.probe = null; // the next start() makes a fresh one
+    }
   }
 }
