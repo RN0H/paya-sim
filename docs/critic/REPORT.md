@@ -2,25 +2,26 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-11, 14 PT · `main` at `2b49df5` · focus **B: attack the system** (twenty-first B run).
+**This run:** 2026-12-11, 22 PT · `main` at `c7b02c7` · focus **C: product, architecture and novelty** (twenty-first C run).
 
-- **New on `main` since the last B run (12-10 14 PT, `845f7f4`):** #241 (the dev server fix for #233) and #245 (`Accept-Encoding` parsed in linear time, fix #234), plus report merges. Nothing on the app side changed.
-- **Angle this run:** the B runs have covered links, the program sandbox, brains, parts from links, the server and long soaks (see the log). No run had attacked **the files a person opens themselves**: a model file sent by a friend (Open file), a 3D mesh made into an ingredient, and what My ingredients keeps in the browser. I also re-attacked #241 and #245.
+- **New on `main` since the last C run (12-10 22 PT, `c52964f`):** #245 (fix #234, `Accept-Encoding` parsed in linear time) and #249 (fix #205, a brain address that redirects is refused when added). Both are core-lane fixes. No milestone box moved.
+- **Angle this run:** earlier C runs covered rivals, Python's cost, A10 against MCP servers, engine upgrades, phone headroom and B0. None had reviewed **the test strategy that has to carry the next year**: what actually guards a merge, what never runs, and what runs out of work next.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → (up-pressure) | No change since 12-10 C (B0 spike). |
-| Quality | 6 | → (down-pressure) | Unchanged since 12-11 A. The experience lane's scheduled task is still off. No `lane:ux` PR has merged since 11-29. |
-| Usefulness | 7 | → | Taps to moving: still 2 (3.60 s). |
-| Accessibility | 7 | → (down-pressure) | Not re-tested (B run). #150 and #212 are still open. |
-| Security | 6 | → (up-pressure) | #241 and #245 hold. Model and mesh parsing is linear, and degenerate meshes are refused cleanly. New: a 0.3 KB model file makes the tab hold 1.5 GB (#248, low, local file only). #174 still holds the score down. |
+| Novelty | 7 | → (up-pressure) | A fresh search found nothing new. MuJoCo WASM Play shares scenes by URL, mjswan publishes policy demos as static pages, and RoboDojo, RoboLab and RoboChallenge rank policies on their own servers or robots. None checks a result on the viewer's device. |
+| Quality | 6 | → (down-pressure) | All 382 browser tests pass on `c7b02c7` (17.9 min). But a merge is gated by unit tests only: the browser suite has run in CI twice, both on 11-06, and both failed. The experience lane is still off. |
+| Usefulness | 7 | → | Taps to moving: still 2 (3.49 s). |
+| Accessibility | 7 | → (down-pressure) | Not re-tested (C run). #150, #212 and #238 are still open. |
+| Security | 6 | → (up-pressure) | #205 is fixed (#249). #174 and #248 are open. |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-11 (C, 22 PT) | c7b02c7 | 1.87 s | 3.49 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 36 (lite mode) |
 | 2026-12-11 (B, 14 PT) | 2b49df5 | 2.00 s | 3.60 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 37 (lite mode) |
 | 2026-12-11 (A, 06 PT) | dd38369 | 1.53 s | 2.87 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 45 (lite mode) |
 | 2026-12-10 (C, 22 PT) | c52964f | 1.60 s | 2.99 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 42 (lite mode) |
@@ -30,102 +31,72 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-09 (B, 14 PT) | f1590ab | 1.57 s | 3.04 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 36 (lite mode) |
 | 2026-12-09 (A, 06 PT) | f1590ab | 2.05 s | 3.74 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 34 (lite mode) |
 | 2026-12-08 (C, 22 PT) | 2b3659b | 2.53 s§ | 4.54 s§ | 2 | 0.24 / 2.27 / 0.01 MB br · 0.27 / 2.71 / 0.01 MB gzip (#225) | 1.00 (HUD 1.00) | 26 (lite mode) |
-| 2026-12-08 (B, 14 PT) | b1ec6b6 | 1.37 s‖ | 2.70 s‖ | 2 | 0.27 / 10.93 / 0.01 MB (#27) | 1.00 (HUD 1.00) | 52 (lite mode) |
-- Times move with the host. This run is within the usual spread. Nothing on the app side has changed since 12-10.
-- This run: 0 off-site requests on load. `npm audit`: 0. Production licences: MIT, Apache-2.0, BSD, ISC, MPL-2.0, BlueOak, CC0 and MIT-0 (UNLICENSED is Paya Sim itself).
+- Times move with the host. This run is within the usual spread. Nothing on the client side has changed since 12-10 apart from #249's brain-download path.
+- This run: 0 off-site requests on load. Screenshot checked (Scout moving during the tour at 390×844). Nothing overlaps.
 - **Transfer:** brotli is what Chromium gets on localhost. A phone gets gzip from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB, 12-08 C).
-- I checked the screenshots (the Open file refusal banner at 390×844, and a flat part on Scout). Nothing overlaps.
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
 Playwright's Chromium headless shell, `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. The gzip and raw paths set `Accept-Encoding` with `Network.setExtraHTTPHeaders`. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). Times are the median of 3 runs after one cold run that isn't counted. RTF (separate run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`. *Slow 4G*: add CDP `Network.emulateNetworkConditions {latency: 150, downloadThroughput: 200000}` and time until `__paiSim.ready`.
 </details>
 
+
 ## Top 3 changes now (ranked by impact on the mission)
 
-1. **Switch the experience lane back on, with a rule for when there's no milestone** (carried from 12-11 06 PT, and still disabled at 14 PT; **owner**, about 5 minutes). This run's #248 also landed in that empty queue.
-   - The "paya-sim experience lane" scheduled task is **disabled**. It last ran on 12-06 at 00:40 PT, for one minute, and then switched itself off. Its prompt says to switch off once every non-owner box of A1, A2, A9 and A8 is ticked and no `sev:high` `lane:ux` issue is open. Both were true: A8's last two boxes wait on the owner and A7.
-   - The rule doesn't count `sev:medium`, so 35 `lane:ux` issues (16 medium, the oldest 12 days old) have no builder. Every A run since 12-06 has filed into an empty queue. Earlier reports (12-09 C) blamed the lack of experience-lane fixes on a missing fallback rule. The real cause is that the lane isn't running at all.
-   - **Better:** turn it back on, and give it the core lane's fallback ("no milestone and no `sev:high` → fix the oldest `sev:medium` in your lane"). Make "done" mean no open `sev:medium` either. Its first job is the stranded `daily/ux-fix-144` branch (4 commits from 12-02, now 51 behind `main`, never opened as a PR).
-2. **Run the alpha exit test this week, on the rover brain** (carried; **owner**, about an hour). The Hugging Face upload, the "on tap" call for A6 box 2 (waiting since 11-20) and the iPhone run. A8's last two boxes are waiting on the same upload.
-3. **Fix the three one-line blockers on the newcomer's first minute, first** (carried; `lane:ux`, once the lane runs).
-   - #212: the tour's demo drive starts the Playground's 1:00 clock. Re-checked today: 56 s left after 4 s of tour.
-   - #150: the pad ignores clicks from assistive technology. Re-checked today: 0.0000 m.
-   - #229: a friend's link greets the receiver with "Remixed from …".
-   - Each was filed by an A run and is roughly a one-line fix.
+1. **Make the owner's three alpha calls this week, because agents have nothing left to build** (carried from 12-07 C, now sharper; **owner**, about an hour).
+   - Alpha has 7 open boxes: A6 box 2, A7 × 4 and A8 × 2. Every one waits on the owner: the "on open" vs "on tap" call (waiting since 11-20, 22 days), a walking brain for A7, and the Hugging Face upload for A5/A8.
+   - Since 12-03, all 16 merges to `main` are fixes, and none moves a box. The core lane fixes low-severity issues because nothing else is open to it. At about one a run, its 14 agent-doable `lane:core` lows last about a week. Then it idles too.
+   - **Better:** decide "on tap", upload the rover brain, and run the exit test on the iPhone. If A7's brain isn't ready, take A7 off the alpha path (12-07 C) and put A10 Part 1 in the core lane (12-06 C showed a 30-line harness works).
+2. **Switch the experience lane back on, with a rule for when there's no milestone** (carried from 12-11 06 PT; **owner**, about 5 minutes).
+   - Its scheduled task is still **disabled** (last run 12-06 00:40 PT, re-checked this run). 36 `lane:ux` issues are open (16 medium, 20 low), and no `lane:ux` PR has merged since 11-29.
+   - **Better:** turn it back on with the core lane's fallback ("no milestone and no `sev:high` → fix the oldest `sev:medium` in your lane"). Its first jobs are the three one-line newcomer blockers: #212, #150 and #229.
+3. **Run the browser suite on every PR, plus one WebKit job** (new; **owner**, because agents can't push workflow files; about an hour).
+   - Today a merge is guarded by typecheck, unit tests and build only (`.github/workflows/pages.yml:17-30`). The 386 browser tests run only in agents' sandboxes. In CI they have run twice (both 11-06, both failed).
+   - The reason given is that GitHub's runners are too slow for the real-time checks (`pages.yml:32-34`). But only 8 of 61 spec files assert real time, about 9 assertions. They hold the other ~375 tests hostage.
+   - **Better:** tag those assertions `@realtime`, and run `--grep-invert @realtime` on every PR, in 4 shards. Keep the real-time checks for sandbox runs and a nightly dispatch. Add one job that installs WebKit (`npx playwright install --with-deps webkit` works on GitHub's Ubuntu runners, unlike these sandboxes) and runs `ios.spec`, `verifiedAgrees.spec` and `policyRemix.spec`. That would be the first WebKit run of the exit path, ever (see deep dive 2).
 
 Still standing:
+- **Fix the three one-line blockers on the newcomer's first minute** (#212, #150, #229; `lane:ux`, once the lane runs).
 - **Make "a screen-reader user can drive and win" a tested journey** (12-10 A; `lane:ux`).
 - **Show the welcome while the engine loads** (#221, `lane:ux`).
 - **Rewrite B0 and A7 around "a brain we can train"** (12-10 C; owner).
 - **Decide, before alpha ships, that a checked link stays checkable after an engine upgrade** (owner, 12-08 C).
 - **Close the last way a link can take the tab down: decide Python's runtime** (owner, #174, waiting since 12-05).
 
-## Deep dive: what can a file you open yourself do?
+## Deep dive: what guards the next year of merges?
 
-**Threat model, in brief.** Paya Sim is a static site. Everything it runs comes from one of three places:
-- **Links.** A recipe, a program, a brain's address or a part's address. Attacked by most B runs since 11-xx.
-- **Files a person opens.** A MuJoCo `.xml`, `.mjz` or `.stl` from Open file or drag-and-drop, or an ingredient `.json`. Untested until this run.
-- **What the browser keeps.** My ingredients in IndexedDB, and "tour done" in localStorage.
+**1. The browser suite is green, but nothing requires it to be.**
+- I ran the whole suite on `c7b02c7`: **382 passed, 4 skipped (WebKit), 0 failed, in 17.9 minutes** (2 workers on 4 cores). `a11y.spec.ts` alone took 7.8 minutes. That's the slowest file by far, and the axe checks are the ones ground rule 1 depends on.
+- QA's 12-11 run of the same suite under heavier load saw 2 real-time gates fail (`code.spec:113`, `python.spec:109`, 0.65 < 0.8) and pass alone. So the real-time checks are the noisy part, and they're the reason the whole suite is out of CI.
+- A merge is checked by a human reading an agent's "`npm run check` passed". So far that has held. But with two builder lanes, QA and the critic all touching `main`, it's the weakest link left in the process. A green unit run says nothing about the 61 screens and journeys the e2e files cover.
+- **Better:** see top change 3. Splitting `a11y.spec.ts` by screen would also let it shard.
 
-A file is more trusted than a link, because the person picked it. But "a model I found online" or "a part my friend made" is exactly what Open file and My ingredients are for. On a phone, the worst a file can realistically do is crash the tab or freeze it. Below, every case has a measured result.
+**2. The exit test runs on an iPhone, and no automated run has ever used WebKit.**
+- The 4 skips this run are the WebKit tests. QA can't install WebKit in its sandbox either (`docs/qa/REPORT.md:44`), and `ios.spec.ts` says it covers "what can be checked without one".
+- 12-09 C retired the engine half: JavaScriptCore reproduces every golden trace. The page half is untested: Safari's WASM memory limits, `crypto.subtle` on plain HTTP, the worker sandbox and the ONNX WASM backend.
+- **This is still the riskiest assumption in the plan.** The cheapest test is 10 minutes of the owner's iPhone on the rover recipe. The cheapest automated one is a single WebKit job on GitHub's runners (top change 3).
 
-**1. A 0.3 KB model file can make the tab hold 1.5 GB: filed #248 (`sev:low`, security).**
-- Open file hands any `.xml` up to 5 MB to MuJoCo's compiler (`src/main.ts:1663` → `src/main.ts:898`).
-- Texture and height-field sizes are plain numbers in the file. Measured renderer RSS after opening a ~0.3 KB file (it was 206 MB before):
+**3. The plan has run out of work agents can do.**
+- Open alpha boxes: A6 box 2 (the owner's call), A7 × 4 (a walking brain), A8 × 2 (the upload). A10 isn't in a lane.
+- Since 12-03, all 16 merges have been fixes, most of them hardening against hostile links. That work was worth doing, but what is left for agents is now `sev:low`.
+- The process will soon spend most of its runs on the critic and QA reviewing a `main` that doesn't change. **Better:** top change 1. The owner's three calls unblock every remaining alpha box.
 
-  | File | Result | RSS afterwards |
-  |---|---|---|
-  | `<texture builtin="checker" width="15000" height="15000">` | **opens and runs** (main thread blocked 5.3 s at 4× throttle) | **1,477 MB** |
-  | 20000×20000 | "Could not allocate memory", previous scene kept | **1,334 MB**, still held after switching scenes |
-  | 6 × 9000×9000 (564 B) | the same refusal | **1,578 MB** |
-  | 4000×4000 `<hfield>` | opens and runs | 496 MB |
+**4. The architecture is ready for growth. Two small notes.**
+- **Boundaries hold.** The pure modules (`physics`, `robot`, `share`, `policy`, `envs`) import no Three.js and touch no DOM. The only DOM in `src/control/` is the worker and iframe hosts (`host.ts`, `sandbox.ts`), which is their job. `main.ts` has stayed at 2,046 lines since 12-08, because fixes land in modules.
+- **Tests:** 1,253 unit tests run in 30 s (25.6 k test lines for 22.4 k source lines).
+- **Bundle:** main JS is 235 KB br. Blockly (214 KB gz) and QuickJS (211 KB br) load only when used. MuJoCo is 2.2 MB br. There's room.
+- **Note 1, the newcomer is under-tested:** `playwright.config.ts:20-26` starts every test as a returning visitor ("first run done"). Only 6 of 61 spec files see the welcome a newcomer sees. **Better:** one cold-start journey per kitchen path (drive, build, program, open a friend's link).
+- **Note 2, the link format:** it parses defensively (`own()` keys, typed slots, caps at `src/share/link.ts:145`), and a newer link says so in plain words (`link.ts:382`). Unknown fields are still dropped on remix (12-05 C). That needs a written rule before the first additive field ships.
 
-- The refusal itself is well handled: a plain banner, and the old scene keeps running (screenshot checked). But WebAssembly memory never shrinks, so the tab keeps it, and on a phone that means an out-of-memory crash.
-- #35's suggested size check runs after compiling, which is too late for this.
-- **Better:** a pure pre-compile budget for textures, height fields and `<size memory>`, in `src/robot/modelSource.ts`. Longer term, compile user files in a worker, so a bad model's memory is freed with the worker.
+**Novelty check.** A fresh search turned up the same field. MuJoCo WASM Play shares a scene by URL. mjswan publishes policy demos as static pages. MuJoCo-GS-Web adds splat scenes. RoboDojo, NVIDIA RoboLab and RoboChallenge rank policies on their own servers or robot fleets (RoboLab's submissions are paused). Paya Sim is still the only one where the *viewer's own device* checks a shared result. It's behind on reach (no public home, no real phone run yet) and on lessons (VEXcode VR, Open Roberta).
 
-**2. Model parsing (the card editor's `.xml`/`.mjz` path) is linear: no action needed.** I fed `shapeFromModelXml` (`src/robot/modelSource.ts:242`) 390 KB inputs aimed at its regexes:
-- 390 K spaces;
-- 65 K unclosed attributes;
-- 130 K stray `<`;
-- 97 K `<!--`;
-- a 390 K-dash comment opener;
-- 60-deep nesting;
-- 19 K elements;
-- 78 K entities.
+**No issues filed.** Nothing this run is a reproducible fault on `main`. The findings are process and plan decisions for the owner.
 
-The slowest took 51 ms (19 K elements, refused by the 100 K-character fragment cap). Each was refused with a plain reason.
-
-**3. Degenerate meshes are refused cleanly, with one inconsistency.** I ran 30 hostile STL ingredients through the headless checker (`npm run ingredient -- check`), across 4 collision shapes:
-- collinear points;
-- 1e30 coordinates;
-- a 1e-30 m mesh;
-- a 100 m needle;
-- flat meshes.
-
-There were 0 crashes and 0 WASM aborts. Each got a plain reason, for example: "too big (2e+27 m across)", "collinear vertices, cannot compute convex hull", "too small".
-- **The gap:** "The STL mesh is flat: a part needs some thickness" checks only the axis-aligned bounding box (`src/robot/ingredient.ts:387`). A perfectly flat mesh tilted at 45° passes "every check" with convex or box collision.
-- I put it on Scout and drove for 10 s of simulation: RTF 1.00, no reset, no error. So it's harmless, but the rule says one thing and does another.
-- **Better:** measure thickness along the mesh's thinnest direction (the smallest extent of its convex hull, or its inertia's smallest axis) instead of along x, y and z. Not filed: no harm found.
-
-**4. Stored ingredients: no action needed.**
-- Rows read back from IndexedDB are type-checked (`src/ui/ingredientDb.ts:38`).
-- Before a stored part goes on a robot, its hash is checked again and it passes the gate again (`src/main.ts:993-999`), so a hand-edited row can't skip the checks.
-- The count cap is 50 parts of up to 2 MB each, which is at most about 100 MB.
-- A quota or storage error turns into `false` or `[]`, never a crash. A blocked database falls back to a store that lasts only as long as the page, and says so.
-
-**5. #241 and #245 hold.**
-- **#245:** `parseQValue` (`scripts/compressed-lib.ts:70`) refuses anything longer than 5 characters before the regex runs, and its trims are index walks. The other regex in `pickEncoding` is anchored, so it's linear too. QA also measured it over HTTP.
-- **#241:** the dev server's `tools/` route returns 404 for all 9 shapes I tried: `%2e%2e`, `..%2f`, `%5c`, `%00`, `..;`, `//etc/passwd`, `.env`, a 200-character name, and `%2e`. The server stays up. `@fs/etc/passwd` gets 403 from Vite.
-- The dev server still serves `CLAUDE.md` to the LAN (200). That's by design now, with a warning. Making preview the only way phones use is still the owner's call.
-
-**6. What held up elsewhere.** A 1.8 GB `<size memory>` loads fine (MuJoCo reserves it lazily). A sphere mesh with subdivision 7 is refused by MuJoCo with its own message. The CSP is unchanged.
-
-**Not covered this run:** WebKit, a real phone (the RSS numbers above are from Chromium in a container), `.mjz` zip bombs (covered 12-02), and a re-run of #174 (open, unchanged).
+Sources: [MuJoCo WASM Play](https://mujoco-wasm-play.readthedocs.io/en/latest/), [mjswan](https://mjswan.readthedocs.io/), [MuJoCo-GS-Web](https://www.worldlabs.ai/labs/showcase/mujoco-gs-web), [RoboDojo](https://huggingface.co/papers/2607.04434.md), [NVIDIA RoboLab leaderboard](https://research.nvidia.com/labs/srl/projects/robolab/leaderboard.html), [verifier survey (RoboChallenge)](https://arxiv.org/pdf/2609.09250).
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-11 22 PT (C, `c7b02c7`): twenty-first product/architecture run, on the test strategy for the next year. The full browser suite is green (382 passed, 4 WebKit skips, 17.9 min), but a merge is gated by unit tests only: the e2e job has run in CI twice (11-06, both failed), because about 9 real-time assertions in 8 of 61 spec files are too slow for GitHub's runners. Proposed tagging them `@realtime`, running the rest on every PR in 4 shards, and adding a WebKit job on GitHub's runners, which would be the exit path's first WebKit run ever (still the riskiest assumption). All 7 open alpha boxes wait on the owner, and all 16 merges since 12-03 are fixes, so the core lane runs out of agent work in about a week. The experience lane is still off. Boundaries hold, `main.ts` is flat at 2,046 lines, and only 6 spec files start cold as a newcomer. Novelty: no rival checks results on the viewer's device. No issues filed (no fault on `main`). Metrics: 1.87 s interactive, 3.49 s moving, RTF 1.00, 0 off-site requests. Scores flat.
 - 2026-12-11 14 PT (B, `2b49df5`): twenty-first security run, on the files a person opens themselves (Open file, meshes made into ingredients, My ingredients in IndexedDB), the one input no B run had attacked. A 0.3 KB model with one 15000×15000 checker texture opens and leaves the tab at 1,477 MB, and a refused 20000×20000 one still leaves 1,334 MB, because WebAssembly memory never shrinks. On a phone, that's a crash: filed #248 (`sev:low`, security; #35's after-compile check can't catch it). The model parser is linear on 390 KB hostile inputs (51 ms at worst). 30 degenerate STL ingredients gave 0 crashes, but a flat mesh tilted 45° passes the axis-aligned "needs thickness" rule (harmless on Scout, not filed). Stored ingredients are re-hashed and re-checked before use. #241 and #245 hold (9 encoded path shapes → 404, server stays up). `npm audit` 0, licences permissive. Metrics: 2.00 s interactive, 3.60 s moving, RTF 1.00, 0 off-site requests. Scores flat.
 - 2026-12-11 06 PT (A, `dd38369`): twenty-first newcomer run, on who fixes what a newcomer hits. **The experience lane's scheduled task has been disabled since 12-06.** It switched itself off as "done", because its rule ignores `sev:medium`, so 35 `lane:ux` issues (16 medium) have no builder. A finished fix for #144 has sat on `daily/ux-fix-144` since 12-02 with no PR (noted on #144). Re-checked on `dd38369`: #150 (0.0000 m from 10 AT clicks) and #212 (tour leaves 56 s on the clock) still reproduce. Robot size on a phone: 16–24 px per 20 cm in most worlds, 8 px in the Walkway (evidence added to #117). Reduced motion, rotation mid-tour and the app-switch clock hold. No issues filed (no new fault; the top finding needs the owner). Metrics: 1.53 s interactive, 2.87 s moving, RTF 1.00, 0 off-site requests. Scores flat; quality has down-pressure.
 - 2026-12-10 22 PT (C, `c52964f`): twentieth product/architecture run, on beta's riskiest assumption (B0: can a phone verify a stair-climbing quadruped?), spiked outside the app with its own `Sim`, `forward()` and cost model. Menagerie's Go2 on B0's stairs, with a 187-ray height map and a 235→512→256→128→12 ELU brain at 50 Hz (15 M work/s, under the cap), runs at 2.7× real time at 390×844 with 4× throttle. An 8-seed × 10 s check takes 29.5 s, with 0 resets and a 16 MB heap. Bit-for-bit across Node and Chromium in 10 configurations; the one mismatch was my harness's `Math.tanh`, which is why `fmath` exists (B1 variations must use it). The rays cost more than the brain and run 10× more often than read: proposed casting them at the control tick. As one camera rangefinder, the height map fits the 64-part I/O limit. The blocker is box 3, an open stair brain. Proposed training one with MuJoCo Playground, for A7 too. No issues filed (no fault on `main`). Metrics: 1.60 s interactive, 2.99 s moving, RTF 1.00, 0 off-site requests. Scores flat; novelty has up-pressure.
@@ -146,4 +117,3 @@ There were 0 crashes and 0 WASM aborts. Each got a plain reason, for example: "t
 - 2026-12-05 22 PT (C, `f7ef962`): fifteenth product/architecture run, on what Python and links cost over time. A first Python Run downloads 12.15 MB (more than the whole site), while no Python example imports anything, and Pyodide now carries every open sandbox fault (#174, #175, #159). A MicroPython-WASM spike is 1/30 the size (198 KB gzipped), loads in 15 ms and runs the examples, but its npm build grows to 2 GB and keeps `js`, so it needs Paya's own fixed-heap build: proposed as a half-day spike next to the #174 decision (evidence on #174 and #27). Real links are 223–893 characters, and Blocks links 1,145–1,588 (they carry blocks and code). There's no QR code. Unknown link fields are dropped silently, and a remix loses them: proposed a written rule before the first additive field. No issues filed. Metrics: 1.89 s interactive, 3.23 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 14 PT (B, `96877cf`): fifteenth security run, attacking #192's QuickJS sandbox from a link. 31 hostile programs (heap, C stack, regex, BigInt, timers, getters on the prelude) are all stopped by the memory cap, the recursion check or the watchdog, or are only slow (#34). In the browser, 8 memory-bomb Runs on one page each stop in under 3 s, RSS stays flat, 40 rapid Run/Stop clicks leave one worker, and speed is the same as V8 (RTF 0.97–0.98). The JavaScript page crash is confirmed fixed. But a 522-char **Python** link still crashes the tab at 10 s, and #174 had been auto-closed by the "Fix #174" merge title: reopened with the repro. On a slow link, the first Run's 700 KB download counts against the 5 s start-up limit, and the starter is told it has "a loop that never ends": filed #196 (`sev:low`). Metrics: 1.52 s interactive, 2.80 s moving, RTF 1.00. Scores flat.
 - 2026-12-05 06 PT (A, `f547aaf`): fifteenth newcomer run, on two things: what #192 (JavaScript now runs in QuickJS) changes for a beginner's program, and text at 200%, the one newcomer path no earlier run covered. I ran 17 beginner programs on `main` and on the commit before #192 at 390×844 with 4× throttle. The results are the same except: `Intl` is now a ReferenceError, `toLocaleString` drops the thousands separator, and **`await sleep()` via `setTimeout` now works on robot time**, the wait #171 asks for. It isn't offered anywhere yet (evidence on #171). Tap-Run-to-moving stayed at 0.25–0.30 s. At 200% page zoom on a phone, Reset is clipped out of reach and the robot/world pickers show only an arrow: filed #193 (`sev:low`, a11y). The browser font-size setting still has no effect (evidence on #26). Metrics: 1.45 s interactive, 2.69 s moving, RTF 1.00. Scores flat.
-- 2026-12-04 22 PT (C, `f8a5740`): fourteenth product/architecture run, on who a newcomer is really choosing between. VEXcode VR and Open Roberta Lab lead on lessons and real robots, but have no checked results, and VEX's class sharing needs a paid licence (its Share link isn't on Android). mjswan now makes "policy to static page" a pip install. Paya Sim's checked result is unique, but only a trained brain can carry one (`main.ts:1539`), and newcomers make programs. Programs already run in lockstep: a "Follow a line" link gives the identical trace hash at 1× and 4× throttle, while one `Math.random()` gives three different runs. Proposed: program claims (a seeded worker plus QuickJS or fmath) as the classroom's taste test, park A7, and a one-hour test of whether "verified" means anything to a newcomer. No issues filed (no concrete faults). Metrics: 1.61 s interactive, 3.20 s moving, RTF 1.00. Scores flat.
