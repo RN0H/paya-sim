@@ -2,12 +2,12 @@
 
 Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 
-**Last run:** 2026-12-11 (late). `main` is `c7b02c7`. Since the last run, #245 (fix #234) and #249 (fix #205) merged, plus report merges. **No builder PR is open.** #249 merged between QA runs, so it was reviewed on `main`.
-- **`main` is fully green:** typecheck OK; unit 1253/1253; build OK; e2e 382 passed, 4 skipped (WebKit), no failures and no retries, in 33 minutes with system Chrome on 2 CPUs. The real-time gates passed in the full suite this time.
-- **#205 is confirmed fixed** (#249), against a real HTTPS redirecting server rather than route mocks. Add brain refuses 301, 302, 307 and 308 with the new reason. A receiver's Watch and Check name the redirect, not the connection. The redirect's target is never asked. Evidence is on #205.
-- **New:** #251 (qa, low, core). A redirect sent *without* CORS headers still tells the sharer "Check your connection". This is #249's stated known limit; nothing broken is shared.
-- No `sev:high` issues are open. New critic issue since the last report: #248 (low, security: a tiny model file makes the tab hold 1.5 GB).
-- **For the owner (carried from the critic's 12-11 report):** the experience lane's scheduled task is still off. No `daily/ux-*` PR has been opened since 11-29, and `daily/ux-fix-144` still has no PR.
+**Last run:** 2026-12-12. `main` is `4390ca8`. Since the last run, #254 (fix #30) merged, plus report merges. **No builder PR is open.** #254 merged between QA runs, so it was reviewed on `main`.
+- **`main` is green apart from load flakes:** typecheck OK; unit 1271/1271; build OK; e2e 383 passed, 4 skipped (WebKit), 2 failed, in 31 minutes with system Chrome on 2 CPUs. The two failures are real-time gates (`blocks.spec:128`, `python.spec:109`), and both passed 2/2 when rerun alone.
+- **#30 is confirmed fixed** (#254). The engine's refusals (tiny, negative mass, `fromto`, wrong number of values, repeated names) now get plain sentences in My ingredients at 390×844, and the headless checker prints the engine's words under the reason, with no line number and no terminal escapes. Evidence is on #30. One note there: the validator's own messages still say "The MJCF fragment can't be used".
+- **New:** #257 (qa, medium, core). The program real-time gates fail under full-suite load and pass alone. `python.spec:109` has now failed in two separate runs.
+- No `sev:high` issues are open. New critic issue since the last report: #255 (low: text passed to `setWheels` is shown as numbers).
+- **For the owner (carried from the critic's 12-12 report):** every open alpha box waits on you ("on open" vs "on tap", the Hugging Face upload, a walking brain for A7). The experience lane's scheduled task is still off.
 
 ## Milestones
 
@@ -15,7 +15,7 @@ Living report from the QA agent (see "QA" in `MILESTONES.md`). Newest run first.
 |---|---|---|---|
 | A1 Identity + design system | 6/6 boxes | `main`: axe passes on every screen | #58 (low); critic #150, #151, #153 (medium, a11y), #182 and #193 (low, a11y); #221 (medium, a11y: no progress shown while loading. The download is now 3 MB, since #225) |
 | A2 First-run experience | 4/4 boxes (#13) | **pass with notes** (earlier run). The tour is green on `main`. | critic #212 (medium: the tour's demo drive starts the Playground's clock), #214 (medium, a11y, new: the goal tip covers the builder's Close after a link) |
-| A3 Share v2 | 8/8 boxes | `main` green. #70 is closed by #200. | #30 (low); critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
+| A3 Share v2 | 8/8 boxes | `main` green. #70 is closed by #200. #30 is fixed by #254 (confirmed on `main`). | critic #152 (medium, pasting a link), #161 (medium, the phone's Back gesture leaves the app) |
 | A4 Policy runner | 7/7 boxes | `main` green. The goldens and claim traces reproduce in Node and Chromium. No claim or hash changed. | #185 (low) |
 | A5 Line-follow policy | 4/4 boxes (#36) | The claim reproduces in Node and Chromium. The Hugging Face upload is an **(owner)** step. | critic #160 (medium, dark mode: the line is nearly invisible); #230 (low) |
 | A6 Policy share + verify | 5/6 boxes. Left: box 2, the owner's "on open" vs "on tap" decision. | `main` green. Critic #205 is fixed by #249 and confirmed on `main` (real redirecting server). | #92, #163, #189, #223 and #251 (low, new); critic #61 (low) |
@@ -33,22 +33,23 @@ Outside the milestones:
 - Left from #225, by its own note: `npm run dev` still serves raw files, and `dist/tools/` isn't compressed. Neither is on a phone's path.
 - Hosting on the LAN: #233 is fixed by #241. The dev server still serves the source with `--host` (now warned about); making preview the only documented way is the owner's call. #234 is fixed by #245 (merged); `compressed.test.ts` holds on `main`.
 - Opening files yourself: critic #248 (low, security: texture and height-field sizes aren't checked before compiling).
-- Test flake: #213 (medium), `memoryPlain.spec:82`. It didn't flake in this run, and the real-time gates (#80) passed in the full suite.
+- Test flakes: #213 (medium), `memoryPlain.spec:82`, didn't flake in this run. #257 (medium, new): the program real-time gates failed under load again (evidence also on #80).
+- Programs: critic #255 (low, new: text passed to `setWheels` is reported as numbers), #170 (medium, a11y) and #172 (low).
 
-## Checks on `main` (full run on `c7b02c7`)
+## Checks on `main` (full run on `4390ca8`)
 
 - A full `npm run check` with system Chrome on 2 CPUs:
   - Typecheck and build are OK.
-  - Unit tests are 1253/1253, including the golden traces, the hashes and the claim traces, all in Node.
-  - e2e: 382 passed and 4 skipped (WebKit), in 33 minutes, with no failures. The axe checks (including #249's new step), the performance test and the real-time gates all passed.
+  - Unit tests are 1271/1271, including the golden traces, the hashes and the claim traces, all in Node.
+  - e2e: 383 passed, 4 skipped (WebKit) and 2 failed, in 31 minutes. The failures are `blocks.spec:128` (median 0.52) and `python.spec:109` (median 0.48) at the 0.8 real-time gate. Both passed 2/2 in an isolated rerun (#257). The axe checks (including #254's new phone/desktop and light/dark steps) and the performance test passed.
 - **Determinism:** the goldens reproduce in Node and Chromium. No golden, hash or claim changed.
 - **Ground rules:** `@mujoco/mujoco` is exactly `3.17.0`. There's no WebGPU, and the network is mocked.
-  - Since `dd38369`, `tests/` only gained `brainRedirect.test.ts`, `brainRedirect.spec.ts`, one a11y step and new `compressed.test.ts` cases. The one removed line is an import list widened by one name. Nothing was weakened.
+  - Since `c7b02c7`, `tests/` only gained `compileError.test.ts` and `plainPartErrors.spec.ts`, with no lines removed.
 - **WebKit is still unavailable.** `npx playwright install webkit` is blocked (the Playwright CDN isn't reachable from this sandbox), so every WebKit check is an **(owner)** check.
 
 ## Alpha exit test progress
 
-Unchanged since 12-04 (the exit-test path is green in the full e2e run on `main` `c7b02c7`). The rover runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. A humanoid link runs the same open, check, run and share flow, and waits for a brain.
+Unchanged since 12-04 (the exit-test path is green in the full e2e run on `main` `4390ca8`). The rover runs in Chromium at 390×844 touch, standing in for WebKit, with the Hugging Face fetch mocked from the fixture. A humanoid link runs the same open, check, run and share flow, and waits for a brain.
 
 1. **Open a shared recipe with a policy and a claim: works.**
 2. **Weights download and the hash checks out: works, with the network mocked.**
@@ -66,15 +67,19 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
 
 - **High:** none.
 - **Medium:**
-  - qa: #213 (core: a flaky test); #174 (core; the JavaScript half is fixed, Python is the owner's call); #165 (ux).
+  - qa: #257 (core, new: the real-time gates flake under load); #213 (core: a flaky test); #174 (core; the JavaScript half is fixed, Python is the owner's call); #165 (ux).
   - critic: #229 (ux: a link greets its receiver with version-control words); #221 (ux, a11y); #214 (ux, a11y); #212 (ux); #201 (ux, a11y: a quarter-second press on the pad turns the robot about 85°); #170 and #171 (ux; #170 is a11y); #160 and #161 (ux; #160 is a11y); #150, #151, #152 and #153 (ux; #150, #151 and #153 are a11y); #144 (ux, security); #139 (ux); #75 (core).
 - **Low:**
-  - qa: #251 (core, new: a redirect without CORS headers says "Check your connection"); #223 (core); #217 (ux); #207 (ux); #189, #185 and #175 (core; #175 is fixed for JavaScript but still open from Python); #166 (ux); #163, #155, #117, #92 and #30 (core); #118, #119, #58 and #50 (ux).
-  - critic: #248 (ux, security, new: a 0.3 KB model file makes the tab hold 1.5 GB); #238 (ux, a11y: welcome card buttons drop focus); #230 (ux); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #80 and #61 (core); and #46, #35, #34 and #26.
-- **Closed since the last run:** #234 (by #245) and #205 (by #249, confirmed by QA on `main`).
+  - qa: #251 (core, new: a redirect without CORS headers says "Check your connection"); #223 (core); #217 (ux); #207 (ux); #189, #185 and #175 (core; #175 is fixed for JavaScript but still open from Python); #166 (ux); #163, #155, #117 and #92 (core); #118, #119, #58 and #50 (ux).
+  - critic: #255 (core, new: text passed to `setWheels` is reported as numbers); #248 (ux, security: a 0.3 KB model file makes the tab hold 1.5 GB); #238 (ux, a11y: welcome card buttons drop focus); #230 (ux); #202 (ux); #196 (core); #193 (ux, a11y); #182 (ux, a11y) and #183 (ux); #172 (ux); #140 and #123 (ux); #80 and #61 (core); and #46, #35, #34 and #26.
+- **Closed since the last run:** #30 (by #254, confirmed by QA on `main`).
 
 ## Log
 
+- 2026-12-12:
+  - No open builder PRs. `main` `4390ca8` (#254 merged): unit 1271/1271; e2e 383 passed + 4 WebKit skips + 2 real-time gates failed under load (`blocks.spec:128`, `python.spec:109`), both passed 2/2 alone.
+  - #254 reviewed on `main`: pass with notes. #30 confirmed fixed with 8 broken parts at 390×844 and in the headless checker (evidence on #30).
+  - Filed #257 (medium): the program real-time gates flake under full-suite load (second separate run for `python.spec:109`).
 - 2026-12-11 (late):
   - No open builder PRs. `main` `c7b02c7` (#245 and #249 merged): unit 1253/1253; e2e 382 passed + 4 WebKit skips, with no failures or retries.
   - #249 reviewed on `main`: pass with notes. #205 was confirmed fixed against a real HTTPS redirecting server (301, 302, 307 and 308 at Add brain; Watch and Check on a link).
@@ -121,7 +126,3 @@ Related: critic #152 (a pasted link with a trailing period is refused) affects h
   - PR #197 (fix #60): **pass with notes**. Unit 1020/1020; e2e 351 passed + 4 WebKit skips + 1 flake (`memoryPlain.spec:82`, which passed 3/3 on rerun).
   - 2 low notes: a refused redirect says "check your connection", and the `xn--` name is hard to read.
   - `main` `96877cf` (docs only since `f547aaf`) wasn't re-run separately. No new issues.
-- 2026-12-05:
-  - No open builder PRs. `main` f547aaf (#192 fix #174 for JavaScript, merged directly) was fully green. Unit 1013/1013; e2e 345 passed + 4 WebKit skips, with no retries.
-  - #174's JavaScript half was confirmed with hostile programs (evidence on the issue). It stays open for Python.
-  - #175 still reproduces from Python's `run_js` (evidence on the issue). No new issues.
