@@ -60,6 +60,8 @@ export interface CheckResult {
   ok: boolean;
   /** Plain-language reasons the file was refused, or couldn't be read (empty when accepted). */
   reasons: string[];
+  /** The physics engine's own words behind a reason, when it refused the part (#30). */
+  details?: string[];
   name?: string;
   massKg?: number;
   triangles?: number;
@@ -140,6 +142,10 @@ function summary(file: string, v: ValidIngredient): CheckResult {
   return r;
 }
 
+function refusal(file: string, v: { reasons: string[]; details?: string[] }): CheckResult {
+  return v.details?.length ? { file, ok: false, reasons: v.reasons, details: v.details } : { file, ok: false, reasons: v.reasons };
+}
+
 const round = (x: number) => Number(x.toPrecision(4));
 
 function describe(r: CheckResult, io: CliIo): void {
@@ -151,6 +157,7 @@ function describe(r: CheckResult, io: CliIo): void {
     for (const n of r.notes ?? []) io.out(`   Note: ${n}`);
   } else {
     io.out(`REFUSED ${r.file}:\n${r.reasons.map((why, i) => `   ${i + 1}. ${why}`).join("\n")}`);
+    for (const d of r.details ?? []) io.out(`   The physics engine said: ${d}`);
   }
 }
 
@@ -216,7 +223,7 @@ export async function runIngredientCli(argv: string[], io: CliIo): Promise<numbe
       }
       mj ??= await io.engine();
       const v = validateIngredient(mj, bytes);
-      results.push(v.ok ? summary(file, v.value) : { file, ok: false, reasons: v.reasons });
+      results.push(v.ok ? summary(file, v.value) : refusal(file, v));
     }
     const ok = report(results);
     return ok ? EXIT_OK : unreadable ? EXIT_USAGE : EXIT_REFUSED;
@@ -255,7 +262,7 @@ export async function runIngredientCli(argv: string[], io: CliIo): Promise<numbe
     const text = `${JSON.stringify(pkg, null, 2)}\n`;
     const v = validateIngredient(await io.engine(), text);
     if (!v.ok) {
-      report([{ file: model, ok: false, reasons: v.reasons }]);
+      report([refusal(model, v)]);
       return EXIT_REFUSED;
     }
     try {

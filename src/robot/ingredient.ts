@@ -25,7 +25,8 @@
  * Units: metres, kilograms, and angles in radians (MJCF `euler`, `range` and
  * `axisangle` values are read as radians, unlike MuJoCo's degree default).
  */
-import { Sim, friendlyLoadError, type Mujoco } from "../physics/engine";
+import { Sim, type Mujoco } from "../physics/engine";
+import { partCompileProblem } from "./compileError";
 import { xmlAttr } from "./compile";
 
 export const INGREDIENT_FORMAT = "paya-ingredient";
@@ -109,7 +110,11 @@ export interface IngredientPackage {
   shape: IngredientShape;
 }
 
-export type Checked<T> = { ok: true; value: T } | { ok: false; reasons: string[] };
+/**
+ * `details` (optional) holds the physics engine's own words behind a plain
+ * reason, for makers; it is never shown by default (#30).
+ */
+export type Checked<T> = { ok: true; value: T } | { ok: false; reasons: string[]; details?: string[] };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const own = (o: Record<string, unknown>, k: string): unknown => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
@@ -635,7 +640,8 @@ export function dropTest(mj: Mujoco, prep: PreparedIngredient): Checked<DropRepo
   try {
     sim = new Sim(mj, dropScene(prep, 0));
   } catch (err) {
-    return { ok: false, reasons: [`The part can't be simulated: ${friendlyLoadError(err)}`] };
+    const problem = partCompileProblem(err);
+    return { ok: false, reasons: [problem.plain], details: [problem.engine] };
   }
   try {
     const m = sim.model;
