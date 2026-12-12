@@ -6,7 +6,7 @@
  * wait over SLOW_MESSAGE_MS as slow drawing.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ChannelProbe, MAX_RENDER_GAP_MS, SLOW_MESSAGE_MS, SimLoop, type MessageDelayProbe } from "../../src/app/loop";
+import { ChannelProbe, MAX_RENDER_GAP_MS, SLOW_MESSAGE_MS, SimLoop, messagesStarved, type MessageDelayProbe } from "../../src/app/loop";
 import type { Sim } from "../../src/physics/engine";
 
 afterEach(() => {
@@ -119,6 +119,22 @@ describe("SimLoop: messages that wait after drawing count as slow drawing (#257)
     expect(d.steps()).toBeGreaterThan(500 * 0.9);
   });
 
+  it("keeps drawing on a 30 fps phone whose messages wait less than most of a frame", () => {
+    // A slow program on a decent phone: skipping frames wouldn't help, so don't.
+    const probe = new FakeProbe(22);
+    const d = device(probe, 33, false);
+    d.run(2000);
+    expect(d.drawn()).toBe(d.frames());
+  });
+
+  it("draws every frame on standby, whatever the probe says", () => {
+    const probe = new FakeProbe(500);
+    const d = device(probe, 40, false);
+    d.loop.standby = true;
+    d.run(1000);
+    expect(d.drawn()).toBe(d.frames());
+  });
+
   it("measures only after drawn frames", () => {
     const probe = new FakeProbe(57);
     const d = device(probe, 40, false);
@@ -135,21 +151,49 @@ describe("SimLoop: messages that wait after drawing count as slow drawing (#257)
   });
 });
 
+describe("messagesStarved", () => {
+  it("needs a wait that is both long and most of the frame", () => {
+    expect(messagesStarved(57, 40)).toBe(true); // #257's machine
+    expect(messagesStarved(57, 50)).toBe(true);
+    expect(messagesStarved(22, 33)).toBe(false); // most of a 30 fps frame is still free
+    expect(messagesStarved(15, 16)).toBe(false); // under SLOW_MESSAGE_MS: never
+    expect(messagesStarved(SLOW_MESSAGE_MS, 1)).toBe(false);
+    expect(messagesStarved(0, 0)).toBe(false);
+  });
+});
+
+/** Wait until the probe's message has been handled (or give up after 2 s). */
+async function settled(probe: ChannelProbe): Promise<void> {
+  const until = Date.now() + 2000;
+  while (probe.waiting && Date.now() < until) await new Promise((r) => setTimeout(r, 5));
+  expect(probe.waiting).toBe(false);
+}
+
+function busy(ms: number): void {
+  const until = performance.now() + ms;
+  while (performance.now() < until) {
+    // keep the thread busy, as drawing would
+  }
+}
+
 describe("ChannelProbe", () => {
-  it("times how long a message waits behind busy work on this thread", async () => {
+  it("times how long a message waits behind busy work, ignoring one spike", async () => {
     const probe = new ChannelProbe();
     try {
       expect(probe.delayMs).toBe(0);
       probe.ping();
-      const until = performance.now() + 40;
-      while (performance.now() < until) {
-        // keep the thread busy, as drawing would
-      }
-      await new Promise((r) => setTimeout(r, 20));
-      expect(probe.delayMs).toBeGreaterThanOrEqual(35);
+      busy(40);
+      await settled(probe);
+      expect(probe.delayMs).toBe(0); // one slow sample alone doesn't count
       probe.ping();
-      await new Promise((r) => setTimeout(r, 20));
-      expect(probe.delayMs).toBeLessThan(35); // a free thread answers quickly
+      busy(40);
+      await settled(probe);
+      expect(probe.delayMs).toBeGreaterThanOrEqual(35); // two in a row do
+      probe.ping();
+      await settled(probe);
+      probe.ping();
+      await settled(probe);
+      expect(probe.delayMs).toBeLessThan(35); // a free thread answers sooner
     } finally {
       probe.close();
     }
@@ -158,13 +202,12 @@ describe("ChannelProbe", () => {
   it("ignores a ping while one is already waiting", async () => {
     const probe = new ChannelProbe();
     try {
-      probe.ping();
-      const until = performance.now() + 30;
-      while (performance.now() < until) {
-        // busy
+      for (let i = 0; i < 2; i++) {
+        probe.ping();
+        busy(30);
+        probe.ping(); // must not restart the clock
+        await settled(probe);
       }
-      probe.ping(); // must not restart the clock
-      await new Promise((r) => setTimeout(r, 20));
       expect(probe.delayMs).toBeGreaterThanOrEqual(25);
     } finally {
       probe.close();

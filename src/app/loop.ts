@@ -32,28 +32,36 @@ export const SLOW_RENDER_MS = 50;
 // with SwiftShader (#257): frames every 33-50 ms, yet a message posted after
 // a drawn frame waited ~57 ms, so a program got one tick per frame and ran at
 // half speed. So the loop also measures that directly: right after each drawn
-// frame it posts itself a message and times how long it waits.
-/**
- * If a message posted right after a drawn frame waits longer than this (ms),
- * drawing is slow: more than one control tick (1/50 s) per drawn frame
- * means a held program can't keep real time while every frame is drawn.
- */
+// frame it posts itself a message and times how long it waits. Drawing
+// counts as slow when that wait fills most of the frame (little main-thread
+// time is left for round trips), and is long in absolute terms too.
+/** A message wait (ms) after a drawn frame below this never counts as slow drawing. */
 export const SLOW_MESSAGE_MS = 20;
+/** ...and it must also be at least this share of the time to the next frame. */
+export const SLOW_MESSAGE_SHARE = 0.75;
+
+/** Whether messages wait so long after drawing that drawing is what's slow. */
+export function messagesStarved(delayMs: number, frameMs: number): boolean {
+  return delayMs > SLOW_MESSAGE_MS && delayMs >= SLOW_MESSAGE_SHARE * frameMs;
+}
 
 /**
  * Measures how long a message posted to this thread waits before it's
- * handled. One measurement at a time; `delayMs` keeps the last result.
+ * handled. One measurement at a time.
  */
 export interface MessageDelayProbe {
   /** Start a measurement (ignored while one is already waiting). */
   ping(): void;
-  /** The last measured wait (ms), or 0 before the first. */
+  /**
+   * The shorter of the last two measured waits (ms), so one spike (garbage
+   * collection, say) doesn't count; 0 before the first.
+   */
   readonly delayMs: number;
 }
 
 /** A probe that posts itself a message through a MessageChannel. */
 export class ChannelProbe implements MessageDelayProbe {
-  delayMs = 0;
+  private last = [0, 0];
   private sentAt = -1;
   private readonly channel: MessageChannel | null;
 
@@ -62,9 +70,18 @@ export class ChannelProbe implements MessageDelayProbe {
     if (!this.channel) return;
     this.channel.port1.onmessage = () => {
       if (this.sentAt < 0) return;
-      this.delayMs = performance.now() - this.sentAt;
+      this.last = [this.last[1]!, performance.now() - this.sentAt];
       this.sentAt = -1;
     };
+  }
+
+  get delayMs(): number {
+    return Math.min(this.last[0]!, this.last[1]!);
+  }
+
+  /** A measurement is waiting. */
+  get waiting(): boolean {
+    return this.sentAt >= 0;
   }
 
   ping(): void {
@@ -118,8 +135,6 @@ export class SimLoop {
    * @param beforeStep called before every physics step. Returning `false`
    *   holds physics (e.g. while a controller program computes its next
    *   command); call `pump()` to continue once it's ready.
-   */
-  /**
    * @param probe measures how long messages wait after a drawn frame (see
    *   SLOW_MESSAGE_MS). Made on `start()` if not given; tests pass a fake.
    */
@@ -149,7 +164,7 @@ export class SimLoop {
       }
       if (this.drewLast) this.renderMs = now - this.lastRender;
       // Measured only after drawn frames, so skipping doesn't hide the cost of drawing.
-      const slowDrawing = this.renderMs > SLOW_RENDER_MS || probe.delayMs > SLOW_MESSAGE_MS;
+      const slowDrawing = this.renderMs > SLOW_RENDER_MS || messagesStarved(probe.delayMs, this.renderMs);
       const behind = !this.paused && !this.standby && this.held && this.accum > BEHIND_SECONDS && slowDrawing;
       if (!behind || now - this.lastRender >= MAX_RENDER_GAP_MS) {
         this.onFrame(this.sim);
