@@ -43,8 +43,14 @@ export function partCompileProblem(err: unknown): PartCompileProblem {
   // The engine's messages are short; a cap keeps the patterns cheap whatever comes in.
   const raw = (err instanceof Error ? err.message : String(err)).slice(0, 4 * MAX_ENGINE_DETAIL_CHARS);
   const tidied = raw.replace(/^(\s*(MuJoCo Error|Loading error|Error)\s*:\s*)+/i, "").replace(/\s+/g, " ").trim();
-  // Drop control and direction-override characters a part's names could carry into the message.
-  const engine = tidied.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").slice(0, MAX_ENGINE_DETAIL_CHARS);
+  // Drop control and direction-mark characters a part's names could carry into the message.
+  // The engine's "Element …, line N" points into the test scene the gate builds around the part, not
+  // into the maker's file, so it's dropped rather than sending them to a line that isn't theirs.
+  const engine = tidied
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, "")
+    .replace(/\s*Element\s+(name\s+'[^']*',\s*id\s+\d+|'[^']*'),\s*line\s+\d+\s*$/i, "")
+    .trim()
+    .slice(0, MAX_ENGINE_DETAIL_CHARS);
   for (const [pattern, plain] of KNOWN) if (pattern.test(raw)) return { plain, engine };
   return { plain: PLAIN_FALLBACK, engine };
 }

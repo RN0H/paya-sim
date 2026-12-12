@@ -11,7 +11,7 @@ import { MAX_ENGINE_DETAIL_CHARS, partCompileProblem } from "../../src/robot/com
 import { validateIngredient, type IngredientPackage } from "../../src/robot/ingredient";
 import { readModelFile } from "../../src/robot/modelSource";
 import { openPreview, partMass, startDraft } from "../../src/ui/cardEditorModel";
-import { EXIT_REFUSED, runIngredientCli, type CliIo } from "../../scripts/ingredient-cli";
+import { EXIT_REFUSED, runIngredientCli, terminalSafe, type CliIo } from "../../scripts/ingredient-cli";
 
 let mj: Mujoco;
 beforeAll(async () => {
@@ -59,7 +59,9 @@ describe("the gate's reasons are plain words (#30)", () => {
     const p = partCompileProblem(new Error("MuJoCo Error: Loading error: something new went wrong Element name 'ingredient', id 1, line 7"));
     expect(p.plain).toBe("The simulator couldn't build this part from its shape. Check its sizes and values.");
     expect(p.plain).not.toMatch(JARGON);
-    expect(p.engine).toBe("something new went wrong Element name 'ingredient', id 1, line 7");
+    // The location points into the gate's test scene, not the maker's file, so it's dropped.
+    expect(p.engine).toBe("something new went wrong");
+    expect(partCompileProblem(new Error("XML Error: attribute 'rgba' does not have enough data Element 'geom', line 9")).engine).toBe("XML Error: attribute 'rgba' does not have enough data");
     expect(partCompileProblem("plain string").engine).toBe("plain string");
     expect(partCompileProblem(undefined).plain).toMatch(/couldn't build this part/);
   });
@@ -130,5 +132,15 @@ describe("the headless checker (#30)", () => {
     const result = JSON.parse(json.text()) as { results: { reasons: string[]; details?: string[] }[] };
     expect(result.results[0]!.reasons).toEqual(["The part is too small or too light to simulate. Make it bigger or give it a mass."]);
     expect(result.results[0]!.details?.[0]).toMatch(/mjMINVAL/);
+    expect(result.results[0]!.details?.[0]).not.toMatch(/line \d/);
+  });
+
+  it("a hostile file can't send escape sequences to the terminal through a quoted value", async () => {
+    const files = { "evil.json": withShape('<geom type="box" size="0.01 0.01 0.01" pos="\u001b[2J\u001b]0;x\u0007\u009b31m"/>') };
+    const cli = io(files);
+    expect(await runIngredientCli(["check", "evil.json"], cli)).toBe(EXIT_REFUSED);
+    expect(cli.text()).toMatch(/REFUSED evil\.json:\n {3}1\. /);
+    expect(cli.text()).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/);
+    expect(terminalSafe("ok\nOK forged.json: passed")).toBe("okOK forged.json: passed");
   });
 });

@@ -83,8 +83,10 @@ output, whatever happens:
 or `{ "ok": false, "error": "..." }` for a usage or file problem.
 `details` appears only when the physics engine itself refused the part: it
 holds the engine's own words behind the plain reason (the checker also
-prints them as "The physics engine said: …"), in case you need them to find
-the line to fix.
+prints them as "The physics engine said: …"), in case they help you find
+the value to fix. Names in them start with `ing_` (the checker's own prefix),
+and they never give a line number, since the engine checks the part inside
+a test scene, not your file as written.
 
 Exit codes: **0** accepted, **1** refused (the reasons are printed, one per
 line, in plain language), **2** a usage or file problem (a typo in the
