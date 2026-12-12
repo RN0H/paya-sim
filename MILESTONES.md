@@ -2419,3 +2419,26 @@ _(Agents: add dated notes here when stopping partway through a milestone.)_
     Watch, Check; axe), a step in `a11y.spec.ts`.
   - Left: a redirect sent without CORS headers still reads as a network
     failure (to sharer and receiver alike, as before; the browser hides it).
+- 2026-12-11 (fix #30, share & policy lane): a part the physics engine
+  won't build is refused in plain words. No milestone box was open in this
+  lane that an agent can finish (A6 box 2 waits on the owner's "on open" vs
+  "on tap" call; A7 waits on a walking brain), no `sev:high` issue was open,
+  and no `lane:core` security issue an agent can finish was open, so this
+  fixes the oldest open `lane:core` issue.
+  - `partCompileProblem()` (`src/robot/compileError.ts`, pure) maps MuJoCo
+    3.17.0's compile refusals (too small or light, zero size, two ends at one
+    point, fromto on the wrong shape, repeated name, impossible inertia,
+    negative density, wrong number of numbers) to one plain sentence, with a
+    plain fallback. The gate (`dropTest`) and the card editor use it.
+  - The engine's own words stay as an optional `details` on the refusal:
+    `npm run ingredient -- check` prints them as "The physics engine said: …"
+    and adds them to `--json`. The "Element …, line N" part is dropped (it
+    points into the gate's test scene, not the maker's file).
+  - The checker strips control characters from every line it prints, since
+    a reason can quote a value from the file (an escape sequence in `pos=`
+    reached the terminal before).
+  - Tests: `tests/unit/compileError.test.ts`, `tests/e2e/plainPartErrors.spec.ts`
+    (phone light and dark, desktop; axe).
+  - Left: the browser shows no "Details" for the engine's words (UI is the
+    experience lane's); robot-level builds (`main.ts`) still use
+    `friendlyLoadError`, unreachable for a part that passed the gate.
