@@ -124,9 +124,10 @@ export function compressedPlugin(): Plugin {
   };
 }
 
-// Served from https://rn0h.github.io/pai-sim/, so assets live under /pai-sim/.
+// Assets live under /pai-sim/ locally and in tests. The GitHub Pages build
+// (.github/workflows/deploy.yml) sets PAYA_BASE=/paya-sim/, the repo's Pages path.
 export default defineConfig({
-  base: "/pai-sim/",
+  base: process.env.PAYA_BASE ?? "/pai-sim/",
   // Python programs: Pyodide is served from our own site, loaded on first use.
   plugins: [cspPlugin(), pyodidePlugin(), toolsDevPlugin(), compressedPlugin()],
   // Older iPhones can't update Safari past iOS 15/16, and Safari < 16.4 rejects

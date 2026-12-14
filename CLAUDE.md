@@ -3,11 +3,12 @@
 Paya Sim (formerly PAI Sim) is a robotics simulator that runs entirely in the browser. The goal is
 **accessibility**: anyone with a link and a cheap laptop or phone can build a
 robot, program it, run it, and share it, with no install and no robotics
-background. Hosting is local for now: the repo is private and the site runs on
-the owner's laptop (`npm run dev -- --host` or `npm run build && npm run
-preview -- --host`, then open the printed Network URL on a phone on the same
-Wi-Fi). GitHub Pages is not the target. Code identifiers, the `/pai-sim/`
-base path and the `__paiSim` test hooks keep the old name.
+background. The repo is open source and `main` deploys to GitHub Pages at
+https://rn0h.github.io/paya-sim/ (`.github/workflows/deploy.yml`, which builds
+with `PAYA_BASE=/paya-sim/`). Locally, `npm run dev -- --host` or `npm run
+build && npm run preview -- --host` and the printed Network URL work on a phone
+on the same Wi-Fi. Code identifiers, the local `/pai-sim/` base path and the
+`__paiSim` test hooks keep the old name.
 
 Most implementation is done by agents. A human reviews and merges every PR.
 Read this file fully before changing anything, then read `MILESTONES.md`.
