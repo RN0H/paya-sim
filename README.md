@@ -10,8 +10,6 @@
 
 **Build, run and share robots in your browser. No install.**
 
-Runs locally for now: see [Develop](#develop). The repository is private.
-
 Paya Sim makes robotics simulation accessible to everyone: anyone with a link
 and a cheap laptop or phone can build a robot, program it, and share it.
 Physics runs locally in the browser with [MuJoCo](https://mujoco.org) compiled
