@@ -2,25 +2,27 @@
 
 This is the principal critic's living report. It covers product judgment, deep security work, novelty and usefulness, one layer above QA (`docs/qa/REPORT.md`). It is rewritten on every run.
 
-**This run:** 2026-12-12, 22 PT · `main` at `2918700` (no app change since `4390ca8`; only report merges) · focus **C: product, architecture and novelty** (twenty-second C run).
+**This run:** 2026-12-13, 14 PT · `main` at `8c4c9dd` · focus **B: attack the system** (twenty-third B run).
 
-- **New on `main` since the last C run (12-11 22 PT, `c7b02c7`):** nothing in `src/`. Open: #261 (core fix for QA's #257).
-- **Angle this run:** the one part of the C brief no run had taken as a whole: **code quality for the next year of growth. Where does change land, and is it guarded?** Earlier C runs covered tests (12-11), phone headroom (12-09), engine longevity (12-08) and the share format (12-05). None looked at the app's integration layer.
+- **New on `main` since the last B run (12-12 14 PT, `4390ca8`):** #261 (the loop skips drawing when messages are starved, so a held program keeps real time; the fix for QA's #257). It is the only `src/` change: `src/app/loop.ts`.
+- **Angle this run:** what #261 lets a program do to the view (QA's open "watch" note on #261), what a link's JavaScript program can do inside the QuickJS sandbox (#192) that no B run had attacked as a battery, and the `.mjz` zip reader, the one untrusted parser no B run had fuzzed.
 
 ## Scores
 
 | Dimension | Score | Trend | Evidence (this run) |
 |---|---|---|---|
-| Novelty | 7 | → (up-pressure) | Re-searched: MuJoCo WASM Play still shares a model by URL, and mjswan still ships a policy as a web app. Neither checks a result on the viewer's device. |
-| Quality | 6 | → (down-pressure, stronger) | `src/main.ts` holds 66% of all `src/` change since 11-01 and is guarded only by e2e, which doesn't gate merges (12-11 C). One state bug found in it this run (#263). |
-| Usefulness | 7 | → | Still 2 taps to moving (3.56 s). |
-| Accessibility | 7 | → (down-pressure) | Not re-tested (C run). #170, #150, #212 and #238 are still open, and the experience lane is still off. |
-| Security | 6 | → | No new surface since 12-12 B. #259 (blocks freeze) is still open. |
+| Novelty | 7 | → | Not re-tested (B run). Still: a friend's page replays a program's winning lap bit-for-bit, but the link doesn't carry it (#265). |
+| Quality | 6 | → (down-pressure) | #261 works where it was aimed (a quick program at 4× throttle: RTF 0.78 → 1.00). But a program needing ≥ 18 ms a tick now drops the view from 35–48 fps to 4 fps, for 0–30% more sim speed (#269, regression). |
+| Usefulness | 7 | → | Not re-tested (B run). Cold page to a program winning the Line track is still 5 taps (12-13 A). |
+| Accessibility | 7 | → (down-pressure) | #269 lands on exactly the cheap-phone case. The experience lane is still disabled, and its 30+ open issues include #170, #150, #212 and #229. |
+| Security | 6 | → (up-pressure) | Every program attack in the battery was contained, the zip reader took 20,000 mutations with 0 throws, and `npm audit` is 0. Held at 6 by #259 (a Blocks link freezes the tab) and #174 (Python). |
 
 ## Metrics (390×844 touch, 4× CPU throttle, SwiftShader, built site via `vite preview`)
 
 | Date | SHA | Interactive | First robot moving | Taps to moving | Transfer (JS / WASM / other) | RTF over 20 s driving | fps |
 |---|---|---|---|---|---|---|---|
+| 2026-12-13 (B, 14 PT) | 8c4c9dd | 1.87 s | 3.26 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 35 (lite mode) |
+| 2026-12-13 (A, 06 PT) | 8c4c9dd | 1.65 s | 2.89 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 46 (lite mode) |
 | 2026-12-12 (C, 22 PT) | 2918700 | 1.83 s | 3.56 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 33 (lite mode) |
 | 2026-12-12 (B, 14 PT) | 4390ca8 | 1.46 s | 2.84 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 46 (lite mode) |
 | 2026-12-12 (A, 06 PT) | 4390ca8 | 2.13 s | 4.06 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 29 (lite mode) |
@@ -29,36 +31,35 @@ This is the principal critic's living report. It covers product judgment, deep s
 | 2026-12-11 (A, 06 PT) | dd38369 | 1.53 s | 2.87 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 45 (lite mode) |
 | 2026-12-10 (C, 22 PT) | c52964f | 1.60 s | 2.99 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 42 (lite mode) |
 | 2026-12-10 (B, 14 PT) | 845f7f4 | 1.81 s | 3.50 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 34 (lite mode) |
-| 2026-12-10 (A, 06 PT) | 845f7f4 | 2.29 s | 3.78 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 36 (lite mode) |
-| 2026-12-09 (C, 22 PT) | a8edd87 | 1.73 s | 3.32 s | 2 | 0.24 / 2.27 / 0.01 MB br | 1.00 (HUD 1.00) | 42 (lite mode) |
-- Times move with the host. This run is mid-spread. Nothing on the load path changed since 12-11.
-- This run: 0 off-site requests on load. Screenshot checked (Scout moving during the tour at 390×844, tour card and goal pill clear of each other).
+- Times move with the host. This run is mid-range. Transfer bytes are identical to every run since #225.
+- This run: 0 off-site requests on load. Screenshot checked (Scout moving at 390×844).
+- **New this run: fps while a slow program drives** (#269), at the same throttle. A program costing 30 ms a tick: 4 fps on `main`, 44 fps before #261. A quick program: 42 fps (35 before), RTF 1.00 (0.78 before).
 - **Transfer:** brotli is what Chromium gets on localhost. A phone gets gzip from the owner's laptop over plain HTTP (0.27 / 2.71 / 0.01 MB, 12-08 C).
-
 
 <details><summary>How the metrics are measured (kept so the numbers stay comparable)</summary>
 
 Playwright's Chromium headless shell, `--use-gl=swiftshader`, a new browser per run, a `390×844` context with `hasTouch`/`isMobile`, and CDP `Emulation.setCPUThrottlingRate {rate: 4}`. Bytes are summed from CDP `Network.loadingFinished.encodedDataLength`, split by `.wasm` / `.js` / other. The gzip and raw paths set `Accept-Encoding` with `Network.setExtraHTTPHeaders`. *Interactive* is `goto` until the "Drive a robot" button is visible **and** `__paiSim.ready`. Then tap "Drive a robot", tap the first "Scout" button, and poll `__paiSim.bodyPos('rover')` every 50 ms until it has moved 1 cm (*moving*). Times are the median of 3 runs after one cold run that isn't counted. RTF (separate run): wait 8 s, then 20 × `setDrive(1,0)` (every fourth round `setDrive(0.2,1)`) for 1 s each. RTF = Δ`time()` / wall seconds; fps and HUD come from `stats()`. *Slow 4G*: add CDP `Network.emulateNetworkConditions {latency: 150, downloadThroughput: 200000}` and time until `__paiSim.ready`.
 </details>
 
-
 ## Top 3 changes now (ranked by impact on the mission)
 
 1. **Make the owner's three alpha calls, because agents have nothing left to build on the alpha path** (carried from 12-07 C; **owner**, about an hour).
-   - Alpha still has 7 open boxes (A6 box 2, A7 × 4, A8 × 2), and every one waits on the owner: "on open" vs "on tap" (waiting since 11-20, now 23 days), a walking brain for A7, and the Hugging Face upload.
-   - Nothing in `src/` has merged since 12-12 06 PT. The core lane is on its third fix-only week (#261 is QA's #257).
+   - Alpha still has 7 open boxes (A6 box 2, A7 × 4, A8 × 2), and every one waits on the owner: "on open" vs "on tap" (waiting since 11-20, now 24 days), a walking brain for A7, and the Hugging Face upload.
    - **Better:** decide "on tap", upload the rover brain, run the exit test on the iPhone, and take A7 off the alpha path if its brain isn't ready.
-2. **Make a beginner's mistakes visible and teachable** (12-12 A; split across lanes, mostly agent work).
-   - On a phone, **no** program error is on screen (#170), and 10 of 20 common mistakes get engine wording, no hint or silence (table on #172).
-   - **Better, in order:** (a) #170: scroll the error into view (experience lane). (b) #172's runner half: list what `robot` has and suggest the near-miss (`src/control/quickProgram.ts:418`). (c) #255. (b) and (c) can be done by the core lane now. Moving #172 to `lane:core` is the owner's call.
+2. **Let a program's win travel with its link: "18.7 s, can you beat it?"** (12-13 A; #265, `lane:core`; scope is the **owner's** call, about 2 days of agent work).
+   - Today only a trained brain can carry a checked result. A newcomer doesn't have a brain, but they do have a program. The friend's page already replays the program exactly, so checking it is free.
+   - This is the cheapest way to make Paya's one new idea ("check it on your own device") reach people with no robotics background, and to give them a reason to share.
+   - **Better:** as in 12-13 A's deep dive (sender banner, receiver's "Run it to check", the `result` slot). It reuses the `result` slot, the verdict words and #263's scoping, and needs no leaderboard or server.
 3. **Switch the experience lane back on, with a fallback rule** (carried from 12-11 06 PT; **owner**, about 5 minutes).
-   - Its scheduled task is still **disabled** (re-checked this run: last run 12-06 00:40 PT). No `lane:ux` PR has merged since 11-29. Its open issues include every newcomer blocker in this report: #170, #212, #150, #229 and #139.
+   - Its scheduled task has been **disabled** since 12-06, so no `lane:ux` PR has merged since 11-29. Its open issues include every newcomer blocker in this report: #170, #212, #150, #229, #139 and now #266.
    - **Better:** turn it on with the core lane's fallback ("no milestone and no `sev:high` → fix the oldest `sev:medium` in your lane"). Its first job is #170.
 
 Still standing:
-- **Give "the recipe on screen" one pure, tested state module before beta adds more slots** (new, this run; core lane when it runs out of fixes, about 2 days). See the deep dive. #263 is the first bug this shape has produced since #64.
-- **Give every link one "cost to open" budget, starting with blocks** (#259; `lane:core`, agent work now).
-- **Run the browser suite on every PR, plus one WebKit job** (12-11 C; owner, because agents can't push workflow files). This run makes it more urgent: the file that changes most is the one only e2e covers.
+- **Make a beginner's mistakes visible and teachable** (12-12 A: #170, #172, #255). Was top change 2. It drops one place only because the experience lane, which owns most of it, is off.
+- **Give "the recipe on screen" one pure, tested state module before beta adds more slots** (12-12 C, #263).
+- **Give every link one "cost to open" budget, starting with blocks** (#259; `lane:core`).
+- **Run the browser suite on every PR, plus one WebKit job** (12-11 C; owner). It would also decide #80: its throttled real-time gate is what should close it. Give those gates an fps floor next to RTF, or a fix that trades frames for sim speed (#269) passes them.
+- **Skip drawing only when skipping helps** (12-13 B, #269, `lane:core`): skip only when the worker's reply is waiting on the main thread, not while the worker is still computing.
 - **Keep the newcomer's work across a reload** (#139, `lane:ux`).
 - **Make "a screen-reader user can drive and win" a tested journey** (12-10 A; `lane:ux`).
 - **Show the welcome while the engine loads** (#221, `lane:ux`).
@@ -66,41 +67,54 @@ Still standing:
 - **Decide, before alpha ships, that a checked link stays checkable after an engine upgrade** (owner, 12-08 C).
 - **Close the last way a link can take the tab down: decide Python's runtime** (owner, #174, waiting since 12-05).
 
-## Deep dive: where will the next year of change land, and is it guarded?
+## Deep dive: what can a link's program do to the page, after #261?
 
-**The question.** Beta adds scenarios, captured sites, generated assets and a quadruped (B1–B6). Every one of those becomes a new thing a link carries and the screen shows. So the code question that decides the next year is: when a feature or a fix lands, where does it go, and what stops it breaking the rest?
+**Threat model (unchanged, restated briefly).** A link is untrusted input that runs on the receiver's device after one tap. It carries a robot, a program (JavaScript, Python or Blocks), maybe a brain and a claim, and home-made parts. Files the person opens themselves (`.xml`, `.mjz`, `.stl`) are a second input. What we protect: the page's integrity (no markup or code escape, no false "verified"), the person's device (CPU, memory, storage, network, privacy), and the honesty of what the page says. This run took the program, the render loop it now steers (#261), and the zip reader.
 
-**1. The pure modules are in good shape.** I checked the import graph of `src/`.
-- No pure module (`share`, `policy`, `robot`, `envs`, `physics`, `control`) imports `ui/` or `render/`, or touches the DOM. The rule in `CLAUDE.md` holds. That's why 78 unit test files can test the link format, the runners, the compiler and the claims in Node.
-- There are a few small two-way imports between modules: `policy`↔`share` (`src/share/details.ts:12` reads `policy/score`), `envs`↔`policy` (`src/envs/fingerprint.ts:38`), and `robot`↔`share` (`src/robot/modelSource.ts:21`, `src/robot/humanoid.ts:36`). They're harmless today. **Better:** move `score`'s phrase helpers next to `details.ts`, and `zip` into its own leaf module, so `share` stays the bottom layer that a long-lived link format needs.
+**1. #261 makes a slow program freeze the view on a cheap phone (#269, `sev:medium`, `lane:core`, regression).**
+- At 390×844 with 4× throttle, an A/B of `main` against `4390ca8` (the only `src/` difference is `src/app/loop.ts`):
+  - a quick program goes from RTF 0.78 to **1.00**, which is #261's win;
+  - a program costing 18 ms or more a tick goes from 35–48 fps to **4–8 fps**, for 0–30% more sim speed. At 30 ms: RTF 0.43 → 0.57, at 44 → 4 fps. At 60 ms: RTF 0.29 → 0.31, at 45 → 4 fps.
+- It isn't only busy-waits. Refilling and summing a 120,000-entry array each tick gives RTF 0.71 at **7.7 fps** (before: 0.50 at 44 fps). On a real phone the worker is slow too, so a program costing about 5 ms on a laptop lands here.
+- **Cause, measured.** I wrapped `MessageChannel` with an init script. The probe's message waits a median 21 ms on frames of about 25 ms, which just clears both thresholds (`> 20 ms` and `≥ 75%` of the frame). The main thread is mostly idle, waiting on the worker. The loop's own comment (`src/app/loop.ts:20-22`) says this case must not skip frames.
+- Without the throttle, 390×844 is unaffected (56–58 fps on both builds). On desktop SwiftShader at 1280×800 both builds were already at 4–6 fps (the older `SLOW_RENDER_MS` path), so only the phone case is new.
+- QA's note 2 on #261 asked for exactly this re-measure.
+- **Better:** skip drawing only while a worker reply is *queued* on the main thread, not while the worker is computing. Or keep skipping only if the last window's RTF actually rose. Give the throttled real-time e2e gates an fps floor (say ≥ 15) next to RTF, so the next fix can't trade one for the other unseen.
+- **Harmless as an attack.** A hostile link can make the view stutter, but Stop and Reset answered in 100–130 ms in every case.
 
-**2. Almost all of the change lands in one function that no unit test can reach.**
-- `src/main.ts` is 2,046 lines. 1,833 of them (lines 196–2028) are **one function, `main()`**. It holds about 55 distinct mutable `let` variables (65 `let` lines) and 63 inner handlers, and they all share one closure. The recipe's state alone is spread over `opened`, `live`, `liveMlp`, `liveOwn`, `ownBrain`, `linkBrainFits`, `originalFits`, `checkVerdict`, `checkVerdictEnv`, `checking`, `timing`, `program`, `programCode` and more (`src/main.ts:600-660`).
-- **Since 11-01, 77 of the 116 commits that touched `src/` touched `main.ts` (66%).** The next file is `style.css` (39), then `ui/share.ts` (19). 23 of the 77 are `Fix #…` merges, and most of them are about whether two places on screen agree (#64, #95, #104, #129, #147, #220).
-- No unit test imports `main.ts`. It's only exercised by the e2e suite, and that suite doesn't gate merges (12-11 C: the CI e2e job last ran on 11-06).
-- **So the file where two-thirds of the change lands is guarded by the one suite that doesn't run on PRs.**
+**2. The QuickJS program sandbox (#192) held against everything I threw at it.** I ran nine hostile programs from links at 390×844 with 4× throttle, each for 15 s, then tapped Reset.
 
-**3. The failure this shape produces, found this run (#263, `sev:medium`).**
-- Whether the "✓ Verified" verdict applies is an expression held together by hand: `inVerdictWorld()` (`src/main.ts:635`) checks the *world* (#64's fix), and `linkBrainFits` and `refreshPolicyFit()` check the *body*. Nothing combines them.
-- Repro (390×844, Hugging Face mocked from the fixture): verify the A5 rover, then pick **Small chassis** in the builder. The bar still headlines "✓ Verified on this device: average lap time 12.26 s over 8 runs, exactly as claimed", right above "This recipe's brain was made for the body you opened, so it won't drive this one". `__paiSim.check()` still says `verified`.
-- The share path gets this right: `snapshot()` drops the claim for a changed body (`src/main.ts:1498-1510`). So the sharer sees ✓ and sends a link with no result at all.
-- This is the same class of bug as #64 and #129. One closure flag was fixed, and the next axis (body) was missed.
+| Program | Outcome | Page main-thread lag (max) | Reset |
+|---|---|---|---|
+| endless microtask chain | stopped: "loop() didn't finish within 1 second" | 30 ms | 337 ms |
+| 100,000 timers a tick | stopped: the plain memory message | 28 ms | 340 ms |
+| 20,000 `setInterval(…, 0)` | runs at RTF 0.09, page fine | 29 ms | 101 ms |
+| catastrophic regex `/^(a+)+$/` | stopped at the 1 s tick limit | 39 ms | 370 ms |
+| 2^40-character string | "Line 1: InternalError: string too long" | 25 ms | 292 ms |
+| 100,000 × 1 KB `console.log` a tick | capped, runs at RTF 0.06 | 31 ms | 103 ms |
+| holds 230 MB (under the 256 MB cap) | runs, tab peaks +260 MB, freed on Reset | 30 ms | 310 ms |
+| 30 ms and 900 ms busy ticks | run slow, page fine (but see #269) | 26–37 ms | 107–128 ms |
 
-**4. What better looks like.** Extract a **pure `RecipeView` module** (in `src/share/` or a new `src/recipe/`): one typed state object (`opened`, `body hash`, `world`, `brain`, `claim`, `verdict` along with *what it was for*, `timing`), one `update(state, event)` function with events like `openLink`, `bodyChanged`, `worldChanged`, `checkFinished` and `brainAttached`, and one `view(state)` that says what the bar, the hint and the share link each show.
-- `main()` then only wires DOM events to `update` and renders `view`. It shrinks by several hundred lines and stops being where logic lives.
-- "Every place agrees" becomes a unit test: one table of event sequences × expected `view`, run in Node in milliseconds. That's the class of bug behind about a third of the core lane's fixes since 11-01.
-- No library needed. A plain reducer is enough, and it keeps the first-load JavaScript flat (0.24 MB brotli in every row of the metrics table).
-- **Order:** do it before B1. Each beta slot (scenario, capture, quadruped) would otherwise add four or five more closure flags to `main()`.
-- **The cheap first step (half a day):** move the verdict scope alone (#263's fix) into a pure function with a test. If it lands cleanly, the rest follows the same path.
+- Zero crashes and zero page errors. `setWheels` rejects NaN, ±Infinity and non-numbers before clamping (`src/control/quickProgram.ts:182`).
+- **One rough edge, not filed.** The tab holds about 320 MB more while a program sits near its cap (budget + 25% margin). On a 2 GB phone, add a big model (#248) and that could be enough for the OS to kill the tab. Worth a line in #248's "cost to open" budget.
 
-**5. Novelty check (short, no change).** Re-searched browser MuJoCo tools. [MuJoCo WASM Play](https://mujoco-wasm-play.readthedocs.io/en/latest/) still shares "a reproducible link" made of model URL parameters. [mjswan](https://mjswan.readthedocs.io/) still turns a model and a policy into a static web app. Neither runs a claimed result again on the viewer's device and says whether it matches. Paya's moat is unchanged, and so is the risk that it's the only one: the owner still has to put a real checked brain behind it (top change 1).
+**3. The `.mjz` zip reader is careful (`src/share/zip.ts`).** I fuzzed it in Node with the shipped source:
+- 20,000 random byte mutations of a valid archive: **0 throws**, slowest read 0.49 ms.
+- A 200 MB deflate bomb declared as 1 MB: refused in 12 ms with 3 MB of memory.
+- 60 central entries pointing at one local file (an overlapping bomb): read, but bounded by the 2 MB total.
+- Names with `..`, absolute paths, backslashes and control characters are refused.
+- **One gap, low:** a name holding a right-to-left override (`evil\u202Egnp.xml`) is accepted and quoted in error text, the #85 class. Only the person's own file can do it, so it isn't filed. **Better:** reuse the link text filter for archive names.
 
-**Riskiest assumption (architecture).** That the e2e suite catches integration bugs before they merge. It can't while it doesn't run on PRs. #263 passed every existing test, including the 9 spec files that expect "Verified on this device". **Cheap test:** add the one #263 step to `checkOnDevice.spec.ts` (verify → change body → no ✓) and run the browser suite on PRs (12-11 C's plan).
+**4. Dependencies.** `npm audit` is 0 (also `--omit=dev`). 0 off-site requests on load.
 
-**Issues:** filed #263 (`sev:medium`, `lane:core`).
+**Riskiest assumption (security).** That the e2e real-time gates protect the phone experience. They assert RTF only, so #261 passed them all while it cut a slow program's frame rate tenfold on the throttled phone. Every performance gate should assert what the person sees (fps) as well as what the physics does (RTF). The cheap test: add `fps ≥ 15` to the existing three program gates and run them against a 30 ms program.
+
+**Issues:** filed #269 (`sev:medium`, `lane:core`, the #261 regression). Nothing else reproduced as a fault.
 
 ## Log (newest first, last 21 runs)
 
+- 2026-12-13 14 PT (B, `8c4c9dd`): twenty-third security run, on what a link's program can do to the page after #261, the QuickJS sandbox as a battery, and the `.mjz` zip reader. #261 makes a program costing ≥ 18 ms a tick drop the view from 35–48 fps to 4–8 fps at 390×844 with 4× throttle, for 0–30% more sim speed. A/B against `4390ca8`, with the probe instrumented (median wait 21 ms on 25 ms frames, both thresholds just cleared): filed #269 (`sev:medium`, `lane:core`, regression). Nine hostile programs (microtask chains, timer floods, catastrophic regex, 2^40 strings, log floods, holding 230 MB, busy ticks) gave 0 crashes and 0 page errors, and Reset answered in 0.1–0.4 s. Zip reader: 20,000 mutations with 0 throws, a 200 MB bomb refused in 12 ms, overlapping entries bounded. `npm audit` 0. Metrics: 1.87 s interactive, 3.26 s moving, RTF 1.00, 0 off-site requests. Scores flat; quality has down-pressure, security up-pressure.
+- 2026-12-13 06 PT (A, `8c4c9dd`): twenty-third newcomer run, on programming a robot to win a challenge and sharing the win, the one A journey no run had followed end to end. Fresh page → Take on a challenge → Code → "Follow a line" → Run is 5 taps, and the program wins the Line track 31.7 s after the page opened, at exactly 28.216 s in JavaScript, Python and Blocks, with RTF 1.00 at 4× throttle (#261 holds, and #80's repro now measures 1.00 where it was 0.72–0.75; evidence on #80). Changing `SPEED` 0.4 → 0.6 and tapping Restart wins in 18.7 s, which is the edit loop working as it should. But the win leaves no trace in the link: the friend's "Run its program" reproduces 18.732 s bit-for-bit, and neither page says so (filed #265, `sev:medium`). Only the Line track has an example that wins: "Avoid obstacles" times out in the Maze and leaves the Sumo ring in 3.4 s (filed #266, `sev:low`). The experience lane is still disabled.
 - 2026-12-12 22 PT (C, `2918700`): twenty-second product/architecture run, on where the next year of change lands. The pure modules hold their boundaries (none imports `ui`/`render` or the DOM; four small two-way imports between `share`, `policy`, `envs` and `robot`). But since 11-01, 77 of 116 `src/` commits touched `src/main.ts`, whose `main()` is one 1,833-line closure with about 55 mutable variables, no unit test, and only an e2e suite that doesn't gate merges. That shape produced #263 (`sev:medium`): after "✓ Verified", changing the body keeps the ✓ headline above "won't drive this one" (verdict scoped to the world since #64, but not to the body), while the share link silently drops the claim. Proposed a pure `RecipeView` reducer before B1, starting with the verdict scope. Novelty re-check: MuJoCo WASM Play and mjswan still don't check results. Experience lane still disabled. Metrics: 1.83 s interactive, 3.56 s moving, RTF 1.00, 0 off-site requests. Scores flat (quality's down-pressure stronger).
 - 2026-12-12 14 PT (B, `4390ca8`): twenty-second security run, on #249, #254 and the one link slot no B run had attacked: a program's Blockly blocks. `blocksLookSane` caps each `extraState` at 200 but never the total, so a 4,024-character link of 1,000 `controls_if` blocks (200 else-ifs each) freezes the tab for **349 s** on one tap of "Run its program" at 390×844 with 4× throttle (533 MB heap, 1.62 M DOM nodes). A 595-character link freezes it for 11.8 s: filed #259 (`sev:medium`, security). Markup and code injection through block fields and variable names hold, and what runs is always what the blocks show. #249 holds (one redirect rule for sharer and receiver, nothing sent to the redirect target, its reason can't be forged). #254 holds (input capped, worst pattern 0.15 ms, engine words never reach the page). `npm audit` 0. Proposed one "cost to open" budget for every link slot. Metrics: 1.46 s interactive, 2.84 s moving, RTF 1.00, 0 off-site requests. Security's up-pressure is gone; scores flat.
 - 2026-12-12 06 PT (A, `4390ca8`): twenty-second newcomer run, on a newcomer's mistakes, the one A path no run had measured as a whole. I typed 20 common beginner mistakes into the Code panel (15 JavaScript, 5 Python) at 390×844 with 4× throttle. 4 get plain guidance that leads to the fix and 3 are harmless. 10 get engine wording ("TypeError: robot.forward is not a function"), "Unexpected token" with no hint (including Python pasted as JavaScript), or silence (`function Loop`, Python `time.sleep`). One contradicts itself: `setWheels("0.5", "0.5")` is told "It got (0.5, 0.5)": filed #255 (`sev:low`, `lane:core`). On a phone, none of the messages are on screen: the error box is at y = 1219 in an 844 px viewport (evidence on #170; the table is on #172). A reload still loses the robot and the program (#139). The beginner builder can't make a broken robot. Landscape code editing works once scrolled. #254's plain words for refused parts suit makers. The experience lane is still off. Metrics: 2.13 s interactive, 4.06 s moving (slow host: the cold run took 5.3 s), RTF 1.00, 0 off-site requests. Scores flat; accessibility keeps down-pressure.
@@ -120,5 +134,3 @@ Still standing:
 - 2026-12-07 14 PT (B, `ec2286d`): seventeenth security run, attacking #211 (a link that arrives whole but can't be read now names the part, and Share refuses links a receiver would reject), plus the remix loop's other attack surfaces. A 20,000-link mutation fuzz of the six Offerings (prototype keys, markup, huge numbers, type flips, hostile parents) gave 0 throws, 0 pollution and 0 echoes beyond 20-character ids. Every link that opened re-shared unchanged and as a remix, and round-tripped exactly, so sender and receiver agree. The `.mjz` export, `?env=` with a link and "Verified" after a body change all hold. A 6-minute running-program soak with 30× Code/Build/Reset churn stayed flat (heap 10.3 → 10.8 MB, 1 worker, lap 28.216 s every time). But the verdict-word filter is a deny-list: "Lap time proven on your device" shows as written (evidence on #163). On a phone, after opening a link, the goal tip covers the builder's Close button and takes its taps: filed #214 (`sev:medium`, a11y). Metrics: 2.15 s interactive, 3.88 s moving, RTF 1.00. Scores flat.
 - 2026-12-07 06 PT (A, `1110905`): seventeenth newcomer run, on the whole loop: the guided tour, building your own, sharing, opening the link fresh, remixing and re-sharing, the one A path no run had followed end to end. The remix loop is solid: build-your-own to a link takes 8 taps and 11 s, a fresh browser opens it in 3.4 s with no welcome screen, remixing and re-sharing takes 5 taps, two-level lineage is kept, and the banner links open in a new tab, so edits are safe. But the tour's own demo drive starts the Playground's 1:00 clock. A newcomer who finishes the tour (8 taps, about 22 s) and reads the share sheet gets "Time's up! Press Reset to try again." without ever driving: filed #212 (`sev:medium`). The receiver's first words are "Remixed from … you're editing your own copy" (22% of a portrait screen, 28% in landscape) before they've done anything. There's no native share sheet. Metrics: 2.54 s interactive, 4.43 s moving, RTF 1.00. Scores flat.
 - 2026-12-06 22 PT (C, `1110905`): sixteenth product/architecture run, on A10 Part 1 ("plug in your own agent") against the MuJoCo MCP servers that already exist. Those servers let experts' agents drive desktop MuJoCo. None hands a newcomer a phone link with a result the phone can check, which is Paya's ground. A 30-line Node harness built from the app's own pure modules (no app changes) validated, ran and scored agent-written recipes in 0.4–1.2 s (≈ 68× real time). The Line-track win time, 28.216 s, matched the 4×-throttled phone exactly, so program claims are proven across runtimes. Riskiest A10 assumption: that newcomers can run a local MCP server; proposed a one-hour test with two friends. `encodeShare()` happily encodes a link `parseState` rejects, and receivers are told to "check the whole link was copied": filed #209 (`sev:low`). Metrics (new script): 2.34 s interactive, 3.99 s moving, RTF 1.00. Scores flat; novelty has up-pressure.
-- 2026-12-06 14 PT (B, `ff349f5`): sixteenth security run, attacking #197 (a shared brain's website must be named and agreed to) from a link. All 12 hostile addresses held: look-alike, `huggingface.co.`-prefixed, percent-encoded, port, `nip.io`, 150-character and redirecting hosts. Each was asked about by its real (`xn--`) name, with 0 requests before the answer and 0 after a No, and numeric 127.0.0.1 forms were refused. A 30-cycle Watch/Check soak was flat (heap 7.7 → 10.0 MB, 0 workers left, every check verified). But "Give it a brain" follows redirects while receivers refuse them, so a brain behind a redirect is "added" and shared, then fails for everyone with "Check your connection": filed #205 (`sev:low`). Suggested: ask with the registrable domain first. Metrics: 1.55 s interactive, 2.81 s moving, RTF 1.00. Scores flat; security has up-pressure, held by #174.
-- 2026-12-06 06 PT (A, `f7ef962`): sixteenth newcomer run, on winning the challenges by hand on a phone, the one core journey no A run had finished past the Playground. All four worlds load, read clearly and fit at 390×844. The Maze can be escaped with the pad: a scripted driver that knew the route and tapped won in 25 s, but needed 77 presses. One that held the arrow and let go when lined up (as a person does) never passed the third corner in 2:00, because a 250 ms press turns Scout ~85°: filed #201 (`sev:medium`, a11y). The banner tells you the Maze and Line track "need" a sensor, and keeps saying so under "You escaped the maze!": filed #202 (`sev:low`). A win is a dead end: no next step, no way to share the time, and "taste test" is still nowhere in the UI (top change 2). Metrics: 1.69 s interactive, 3.19 s moving, RTF 1.00. Scores flat.
