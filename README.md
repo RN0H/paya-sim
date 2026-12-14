@@ -2,7 +2,7 @@
   <img src="docs/paya-sim.jpeg" alt="Paya Sim" width="480">
 </p>
 
-*Pai-sim’s new name is paya-sim. Named after a south indian pudding made in batches especially during festivals and common celebrations. Offered to gods and distributed among devotees in temples. It is shared among everyone, making everyone happy. That is the objective.*
+*Pai-sim’s new name is paya-sim. Named after a south indian pudding (payasam) made in batches especially during festivals and common celebrations. Offered to gods and distributed among devotees in temples. It is shared among everyone, making everyone happy. That is the objective.*
 
 ---
 
