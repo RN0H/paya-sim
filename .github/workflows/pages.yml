@@ -1,21 +1,21 @@
-name: CI
+name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  # Fast gate on every PR (~3 min): typecheck, unit tests, build.
-  check:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -25,33 +25,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
       - run: npm test
+      # The repo's Pages path is /paya-sim/ (local builds and tests keep /pai-sim/).
       - run: npm run build
-
-  # Browser tests: manual only (Actions tab → CI → Run workflow).
-  # GitHub's free private-repo runners are too slow for the real-time
-  # checks; builders and QA run the full suite with `npm run check`.
-  e2e:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run build
-      - run: npm run test:e2e
         env:
-          CI: "true"
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
+          PAYA_BASE: /paya-sim/
+      # Pages compresses responses itself and ignores the .br/.gz copies
+      # that `vite preview` uses, so leave them out of the upload.
+      - run: find dist -name '*.br' -delete -o -name '*.gz' -delete
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: screenshots
-          path: test-results/
-          if-no-files-found: ignore
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
